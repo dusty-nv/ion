@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ion"
+version = "0.0.1"
+authors = [{name="none", email="none@none.com" }]
+description = "ion"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+  "jsonargparse[signatures]",
+  "termcolor"
+]
+
+[tool.setuptools.package-dir]
+ion = "python"
+
+[project.urls]
+"Homepage" = "https://localhost"
+"Bug Tracker" = "https://localhost"
