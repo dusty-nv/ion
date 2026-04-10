@@ -32,12 +32,7 @@ def run_jsonargparse_test(config):
     print("=" * 60)
     
     # Configure logging with the provided config
-    config_log(
-        level=config.level,
-        file=config.file,
-        format=config.format,
-        datefmt=config.datefmt
-    )
+    config_log(**config)
     logger = getLogger(__name__)
     
     print(f"\n--- Current Configuration ---")

@@ -7,13 +7,12 @@ with colored output and optional file logging. It's designed to work seamlessly
 with jsonargparse for configuration via CLI, config files, and environment variables.
 
 Example usage:
-    from ion.python.utils.logging import config_log, getLogger
+    from ion.python.utils import config_log, getLogger
     
-    # Configure logging with color and optional file output
-    config_log(level="DEBUG", file="app.log", datefmt="%y-%m-%d %H:%M:%S")
-    
-    # Get a logger and use it
-    logger = getLogger(__name__)
+    # Configure logging with color and optional file output (returns root logger)
+    logger = config_log(level="DEBUG", file="app.log", datefmt="%y-%m-%d %H:%M:%S")
+
+    # Log messages with the root logger (or use getLogger() to create another)
     logger.info("This appears in both terminal and file")
     logger.debug("Debug message")
 """
