@@ -5,13 +5,91 @@ Test script for the logging module.
 Run this script from the terminal to test:
     python -m ion.python.tests.test_logging
     python python/tests/test_logging.py
+
+With jsonargparse CLI options:
+    python python/tests/test_logging.py --level DEBUG --file /tmp/cli_test.log
+    python python/tests/test_logging.py --format "%(asctime)s - %(levelname)s: %(message)s"
+
+With a config file:
+    python python/tests/test_logging.py --config config.yaml
+
+With auto mode (runs all automated tests):
+    python python/tests/test_logging.py --auto
 """
 
 import os
 import sys
 
+from jsonargparse import ArgumentParser
+
 from ion.utils import config_log, getLogger
-     
+
+
+def run_jsonargparse_test(config):
+    """Run jsonargparse-based test with the given configuration."""
+    print("\n" + "=" * 60)
+    print("Logging Module Test Suite (jsonargparse mode)")
+    print("=" * 60)
+    
+    # Configure logging with the provided config
+    config_log(
+        level=config.level,
+        file=config.file,
+        format=config.format,
+        datefmt=config.datefmt
+    )
+    logger = getLogger(__name__)
+    
+    print(f"\n--- Current Configuration ---")
+    print(f"Level: {config.level}")
+    print(f"File: {config.file}")
+    print(f"Format: {config.format}")
+    print(f"Datefmt: {config.datefmt}")
+    print(f"----------------------------\n")
+    
+    # Test different log levels
+    logger.debug("This is a DEBUG message")
+    logger.info("This is an INFO message")
+    logger.warning("This is a WARNING message")
+    logger.error("This is an ERROR message")
+    logger.critical("This is a CRITICAL message")
+    
+    # If file output is enabled, show the file contents
+    if config.file and os.path.exists(config.file):
+        with open(config.file, 'r') as f:
+            content = f.read()
+        print(f"\n--- File Output ({config.file}) ---")
+        print(content)
+        print("-" * 40)
+    
+    print("\n" + "=" * 60)
+    print("All tests completed!")
+    print("=" * 60)
+
+
+def run_automated_tests():
+    """Run all automated tests."""
+    print("\n" + "=" * 60)
+    print("Logging Module Test Suite (automated mode)")
+    print("=" * 60)
+    
+    try:
+        test_basic_logging()
+        test_debug_logging()
+        test_file_logging()
+        test_custom_format()
+        test_jsonargparse_compatibility()
+        
+        print("\n" + "=" * 60)
+        print("All tests completed!")
+        print("=" * 60)
+        
+    except Exception as e:
+        print(f"\nTest failed with error: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
 
 def test_basic_logging():
     """Test basic logging to terminal."""
@@ -71,7 +149,7 @@ def test_custom_format():
     """Test custom log format."""
     print("\n=== Test 4: Custom Format ===")
   
-    format_str = "%(asctime)s - %(name)s - %(levelname)s: %(message)s"
+    format_str = "{asctime} - {process} - {name} - {levelname}: {message}"
     config_log(level="INFO", format=format_str)
     logger = getLogger("custom_logger")
     
@@ -86,7 +164,7 @@ def test_jsonargparse_compatibility():
     config_log(
         level="WARNING",
         file="/tmp/test_jsonargparse.log",
-        format="%(levelname)s - %(message)s",
+        format="{asctime} {levelname} - {message}",
         datefmt="%H:%M:%S"
     )
     logger = getLogger(__name__)
@@ -97,27 +175,23 @@ def test_jsonargparse_compatibility():
 
 
 def main():
-    """Run all tests."""
-    print("=" * 60)
-    print("Logging Module Test Suite")
-    print("=" * 60)
+    """Main entry point with jsonargparse configuration."""
+    parser = ArgumentParser(description="Test the logging module with jsonargparse")
     
-    try:
-        test_basic_logging()
-        test_debug_logging()
-        test_file_logging()
-        test_custom_format()
-        test_jsonargparse_compatibility()
-        
-        print("\n" + "=" * 60)
-        print("All tests completed!")
-        print("=" * 60)
-        
-    except Exception as e:
-        print(f"\nTest failed with error: {e}")
-        import traceback
-        traceback.print_exc()
-        sys.exit(1)
+    parser.add_argument('--auto', action='store_true',
+                        help='Run automated tests instead of jsonargparse mode')
+    parser.add_argument('--config', action='config')
+
+    parser.add_function_arguments(config_log, nested_key='log')
+
+    # Parse arguments from CLI, config files, and environment variables
+    config = parser.parse_args()
+
+    # Run automated tests if --auto flag is set
+    if config.auto:
+        run_automated_tests()
+    else:
+        run_jsonargparse_test(config.log)
 
 
 if __name__ == "__main__":
