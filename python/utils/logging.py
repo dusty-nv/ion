@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Colorized logging utilities with support for terminal and file output.
 
