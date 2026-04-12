@@ -1,9 +1,9 @@
 import openai
-import copy
 import pprint
+import copy
 import os
 
-from ion.utils import load_config, is_config
+from ion.utils import load_config, is_config, parse_media_type, encode_media_url
 
 
 MessageType = str | dict | list[dict | str]
@@ -21,7 +21,7 @@ class ChatModel:
                  parallel_tool_calls: bool=None, response_format: str | dict=None,
                  extra_body: dict=None, extra_headers: dict=None, 
                  messages: MessageType=None, default_messages: MessageType=None, 
-                 **kwargs):
+                 store: bool=True, **kwargs):
 
         self.name = name
         self.base_url = base_url
@@ -38,6 +38,7 @@ class ChatModel:
         self.response_format = response_format
         self.extra_body = extra_body
         self.extra_headers = extra_headers
+        self.store = store
         self.kwargs = kwargs
 
         # check environment variables for required settings
@@ -61,6 +62,10 @@ class ChatModel:
 
         # create client interface to the endpoint
         self.client = openai.OpenAI(base_url=self.base_url, api_key=self.api_key)
+        
+        #for info in self.client.models.list():
+        #    if info.id == self.name:
+        #        pprint.pprint(dict(info))
 
         # load the default message state
         self.default_messages = self.load_messages(default_messages)
@@ -74,13 +79,16 @@ class ChatModel:
             self.response_format = load_config(self.response_format)
 
         
-    def query(self, messages: MessageType=None, role='user', store: bool=True, response_type='message', **kwargs):
+    def query(self, messages: MessageType=None, role='user', store=None, response_type='message', **kwargs):
         """ 
         Request a reply from the model after adding the given message(s) to the chat history. 
         """
-        kwargs = self.get_config(header=False, messages=False) | kwargs
-        messages = self.messages + self.format_messages(messages, role=role)
+        kwargs = self.get_config(header=False, messages=False) | kwargs 
+        messages = self.messages + self.convert_messages(messages, role=role)
         response = self.client.chat.completions.create(messages=messages, **kwargs)
+
+        if store is None:
+            store = self.store
 
         if store:
             reply = { k:v for k,v in dict(response.choices[0].message).items() if v is not None }
@@ -166,6 +174,99 @@ class ChatModel:
         return config
 
 
+    def reset(self):
+        """
+        Reset the chat and message history back to the defaults.
+        """
+        self.messages = copy.deepcopy(self.default_messages)
+
+
+    def load_messages(self, messages: MessageType, role='user'):
+        """
+        Load one or more messages from a config file or list.
+        """
+        if isinstance(messages, str) and is_config(messages):
+            messages = load_config(messages)
+ 
+        return self.format_messages(messages, role=role)
+
+
+    def convert_messages(self, messages: MessageType, role='user'):
+        """
+        Assure that messages have the correct object structure, and encode
+        inline media like images.  Returns a list[dict] of messages with keys 
+        in each for 'role' and 'content' parts, which is also a list[dict]
+        """
+        if messages is None:
+            return []
+        elif isinstance(messages, (str, dict)):
+            messages = [messages]
+        elif not isinstance(messages, list):
+            raise ValueError(f"ChatModel.format_messages() expected messages of type str, list, or dict (was {type(messages)})")
+ 
+        # apply the proper message structure around prompt strings
+        # and load inline content encoded within URLs like images
+        for idx, message in enumerate(messages):
+            if isinstance(message, str):
+                messages[idx] = message = {'role': role, 'content': message}
+
+            if not isinstance(message, dict):
+                raise ValueError(f"Unknown message type {type(message)} {message}")
+
+            message['content'] = self.convert_content(message['content'])
+
+        # merge sequential messages from the same role to preserve turn order
+        for i in range(len(messages)):
+            if messages[i] is None:
+                continue
+
+            for j in range(i+1, len(messages)):
+                if messages[j] is None:
+                    continue
+
+                if messages[i]['role'] != messages[j]['role']:
+                    break
+
+                messages[i]['content'] += messages[j]['content']
+                messages[j] = None  # remove merged
+
+        return [x for x in messages if x is not None]
+
+
+    def convert_content(content: str|list):
+        """
+        Convert references to media that may have been entered as strings
+        or URLs into the appropriate image, video, or audio content types.
+        If the media is local, it'll be loaded from disk and base64 encoded.
+        """
+        if isinstance(content, str):
+            content = [{'type': 'text', 'text': content}]
+
+        if not isinstance(content, list):
+            raise ValueError(f"ChatModel.convert_content() expected str or list (was {type(content)}")
+
+        for idx, part in enumerate(content):
+            if isinstance(part, str):
+                part = {'type': 'text', 'text': part}
+
+            if part['type'] == 'text':
+                media_type = parse_media_type(part['text'])
+
+                if 'image' in media_type:
+                    part = {'type': 'image_url', 'image_url': part['text']}
+                elif 'video' in media_type:
+                    part = {'type': 'video_url', 'video_url': part['text']}
+
+            if part['type'] == 'image_url':
+                part['image_url'] = encode_media_url(part['image_url'])
+            elif part['type'] == 'video_url':
+                part['video_url'] = encode_media_url(part['video_url'])
+
+            content[idx] = part
+
+        return content
+
+
     def parse_response(self, response, response_type='message'):
         """
         Parse a chat.completion response and return the desired portions.
@@ -180,44 +281,3 @@ class ChatModel:
             return response.choices[0].message.content
         else:
             raise ValueError(f"ChatModel.parse_response() got unexpected value response_type='{return_as}' (accepted values are:  completion, choice, message, content)")
-
-
-    def format_messages(self, messages: MessageType, role='user'):
-        """
-        Assure that messages have the correct object structure,
-        and encode inline media like images.  Returns list[dict]
-        with keys in each dict for 'role' and 'content'.
-        """
-        if messages is None:
-            return []
-        elif isinstance(messages, (str, dict)):
-            messages = [messages]
-        elif not isinstance(messages, list):
-            raise ValueError(f"ChatModel.format_messages() expected messages of type str, list, or dict (was {type(messages)})")
-        
-        for idx, message in enumerate(messages):
-            if isinstance(message, str):
-                message = {'role': role, 'content': message}
-                messages[idx] = message
-
-            if not isinstance(message, dict):
-                raise ValueError(f"Unknown message type {type(message)} {message}")
-
-        return messages
-
-
-    def load_messages(self, messages: MessageType, role='user'):
-        """
-        Load one or more messages from a config file or list.
-        """
-        if isinstance(messages, str) and is_config(messages):
-            messages = load_config(messages)
- 
-        return self.format_messages(messages, role=role)
-
-
-    def reset_messages(self):
-        """
-        Reset the message history back to the defaults.
-        """
-        self.messages = copy.deepcopy(self.default_messages)
