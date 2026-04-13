@@ -28,7 +28,7 @@ def main():
 
     response = model(config.prompt)
 
-    print(response.content)
+    #print(response.content)
 
 
 if __name__ == "__main__":

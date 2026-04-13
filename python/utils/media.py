@@ -54,7 +54,7 @@ def parse_media_type(url: str, default="") -> str:
     Example types:  text/plain, image/jpg, video/mp4, audio/aac
     """
     url = url.strip()
-    ext = os.path.splitext(url.lower())
+    ext = os.path.splitext(url.lower())[1]
 
     if ' ' in url or not ext:
         return default
@@ -62,10 +62,10 @@ def parse_media_type(url: str, default="") -> str:
     return MIME_TYPES.get(ext, default)
 
 
-def encode_media_url(url: str, download: bool=False) -> str:
+def embed_media_url(url: str, download: bool=False) -> str:
     """
-    Embed local files referred to by URLs with base64 encoding applied.
-    If download=True, remote files will also be converted to inline data.
+    Embed local files referred to by URLs as inline data with base64 encoding.
+    If download=True, remote files will also be fetched and then inlined.
     If the content type was unrecognized, the original URL will be returned. 
     """
     media_type = parse_media_type(url)
@@ -77,20 +77,20 @@ def encode_media_url(url: str, download: bool=False) -> str:
 
     # support http:// and https:// prefixes, along with local paths
     # and absolute file:// prefixed with arbitrary number of slashes
-    if url.beginswith('http'):
+    if url.startswith('http'):
         if not download:
             return url
         else:
             content = requests.get(url).content
     else:
-        if url.beginswith('file:/'):
+        if url.startswith('file:/'):
             url = '/' + url.removeprefix('file:/').strip('/')
 
         with open(url, "rb") as f:
             content = f.read()
 
-    content = base64.b64encode().decode('utf-8')
+    content = base64.b64encode(content).decode('utf-8')
     return f"data:{media_type};base64," + content
 
 
-__all__ = ['MIME_TYPES', 'parse_media_type', 'encode_media_url']
+__all__ = ['MIME_TYPES', 'parse_media_type', 'embed_media_url']

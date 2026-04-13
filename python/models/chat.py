@@ -3,7 +3,7 @@ import pprint
 import copy
 import os
 
-from ion.utils import load_config, is_config, parse_media_type, encode_media_url
+from ion.utils import load_config, is_config, parse_media_type, embed_media_url
 
 
 MessageType = str | dict | list[dict | str]
@@ -94,6 +94,8 @@ class ChatModel:
             reply = { k:v for k,v in dict(response.choices[0].message).items() if v is not None }
             self.messages = messages + [reply]
             
+        #print(f"\nRESPONSE:\n\n{pprint.pformat(dict(response), indent=2, sort_dicts=False)}\n")
+
         return self.parse_response(response, response_type=response_type)
 
 
@@ -188,7 +190,7 @@ class ChatModel:
         if isinstance(messages, str) and is_config(messages):
             messages = load_config(messages)
  
-        return self.format_messages(messages, role=role)
+        return self.convert_messages(messages, role=role)
 
 
     def convert_messages(self, messages: MessageType, role='user'):
@@ -233,7 +235,7 @@ class ChatModel:
         return [x for x in messages if x is not None]
 
 
-    def convert_content(content: str|list):
+    def convert_content(self, content: str|list):
         """
         Convert references to media that may have been entered as strings
         or URLs into the appropriate image, video, or audio content types.
@@ -258,9 +260,9 @@ class ChatModel:
                     part = {'type': 'video_url', 'video_url': part['text']}
 
             if part['type'] == 'image_url':
-                part['image_url'] = encode_media_url(part['image_url'])
+                part['image_url'] = embed_media_url(part['image_url'])
             elif part['type'] == 'video_url':
-                part['video_url'] = encode_media_url(part['video_url'])
+                part['video_url'] = embed_media_url(part['video_url'])
 
             content[idx] = part
 
