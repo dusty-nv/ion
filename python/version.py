@@ -16,4 +16,4 @@ PACKAGE_NAME = 'ion'
 VERSION = get_package_version(PACKAGE_NAME)
 
 __version__ = VERSION
-__all__ = ['__version__', 'VERSION', 'PACKAGE_NAME']
+__all__ = ['__version__', 'VERSION', 'PACKAGE_NAME', 'get_package_version']
