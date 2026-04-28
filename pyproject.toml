@@ -11,9 +11,13 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
   "jsonargparse[signatures]",
+  "python-dateutil",
+  "pytimeparse",
   "termcolor",
   "requests",
-  "openai"
+  "openai",
+  "tzlocal",
+  "pytz",
 ]
 
 [tool.setuptools.package-dir]
