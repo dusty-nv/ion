@@ -98,7 +98,7 @@ def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT,
     root_logger.setLevel(level)
     
     # Remove any existing handlers
-    for handler in root_logger.handlers[:]:
+    for handler in root_logger.handlers:
         root_logger.removeHandler(handler)
     
     # Create terminal handler
@@ -111,11 +111,31 @@ def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT,
     if file is not None:
         file_handler = logging.FileHandler(file)
         file_handler.setLevel(level)
+
         # File handler uses plain formatter (no colors in files)
         plain_formatter = logging.Formatter(fmt=format, datefmt=datefmt, style=style)
         file_handler.setFormatter(plain_formatter)
         root_logger.addHandler(file_handler)
 
+    # Reconfigure all existing loggers
+    manager = logging.root.manager
+
+    for name, logger in manager.loggerDict.items():
+        if not isinstance(logger, logging.Logger):
+            continue
+
+        logger.setLevel(level)
+
+        '''
+        for handler in logger.handlers:
+            logger.removeHandler(handler)
+
+        logger.addHandler(terminal_handler)
+
+        if file is not None:
+            logger.addHandler(file_handler)
+        '''
+        
     # Return a new logger if a name was specified
     if name:
         return logging.getLogger(name)
