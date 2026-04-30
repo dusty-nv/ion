@@ -1,0 +1,58 @@
+#
+# Dependencies:
+#   sudo apt install cmake
+#
+# Build:
+#   mkdir build
+#   cd build
+#   cmake -DCMAKE_INSTALL_PREFIX=~/workspace/dist ../
+#   make
+#   make install
+#
+cmake_minimum_required(VERSION 3.16)
+project(ion CXX)
+set(CMAKE_CXX_STANDARD 17)
+
+
+# setup build output dirs
+set(ION_SRC_DIR ${PROJECT_SOURCE_DIR}/cpp)
+set(ION_OUT_DIR ${PROJECT_BINARY_DIR}/dist)
+
+set(ION_BIN_DIR ${ION_OUT_DIR}/bin)
+set(ION_LIB_DIR ${ION_OUT_DIR}/lib)
+set(ION_INC_DIR ${ION_OUT_DIR}/include/ion)
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ION_BIN_DIR})
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${ION_LIB_DIR})
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${ION_LIB_DIR})
+
+file(MAKE_DIRECTORY ${ION_BIN_DIR})
+file(MAKE_DIRECTORY ${ION_LIB_DIR})
+file(MAKE_DIRECTORY ${ION_INC_DIR})
+
+
+# Collect lib sources + headers
+file(GLOB ION_SOURCES ${ION_SRC_DIR}/*/*.cpp)
+file(GLOB ION_HEADERS ${ION_SRC_DIR}/*/*.h)
+
+foreach(include ${ION_HEADERS})
+	message("-- Copying ${include}")
+	configure_file(${include} ${ION_INC_DIR} COPYONLY)
+endforeach()
+
+
+# Build shared library
+add_library(ion SHARED ${ION_SOURCES})
+
+target_include_directories(ion PUBLIC
+    $<BUILD_INTERFACE:${ION_INC_DIR}>
+    $<BUILD_INTERFACE:${ION_INC_DIR}/../>
+    $<INSTALL_INTERFACE:include>
+)
+
+#target_link_libraries(ion PRIVATE ...)
+
+# Installation (optional)
+install(TARGETS ion EXPORT ionConfig DESTINATION lib)
+install(EXPORT ionConfig DESTINATION share/ion/cmake)
+install(DIRECTORY ${ION_INC_DIR} DESTINATION include)
