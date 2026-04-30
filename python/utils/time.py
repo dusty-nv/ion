@@ -87,9 +87,10 @@ def localize(datetime: dt.datetime, tz: dt.timezone | str = None) -> dt.datetime
     if tz is None:
         tz = local_tz()
 
-    tz = pytz.timezone(tz)
+    #tz = pytz.timezone(tz)
+    #return tz.localize(datetime)
 
-    return tz.localize(datetime)
+    return datetime.astimezone(tz)
 
 def local_tz() -> dt.timezone:
     """
@@ -115,11 +116,14 @@ def parse_timedelta(time: str) -> dt.timedelta:
     """
     return dt.timedelta(seconds=pytimeparse.parse(time))
 
-def format(obj: dt.datetime | dt.time):
+def format(obj: dt.datetime | dt.time | int, local_tz: dt.timezone=None):
     """
     Generic time/date formatting for a variety of objects.
     """
-    if isinstance(obj, dt.datetime):
+    if isinstance(obj, int):
+        t = localize(dt.datetime.fromtimestamp(obj/1000.0, tz=dt.timezone.utc), local_tz)
+        return t.strftime("%Y-%m-%d %H:%M:%S") + f".{t.microsecond // 1000:03d}"
+    elif isinstance(obj, dt.datetime):
         return obj.strftime('%Y-%m-%d %H:%M:%S %Z')
     elif isinstance(obj, dt.time):
         return obj.strftime('%H:%M%p %Z')
