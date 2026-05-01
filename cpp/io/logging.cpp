@@ -11,6 +11,7 @@ FILE* Log::mFile = stdout;
 std::string Log::mFilename = "stdout";
 
 
+#if 0
 // ParseCmdLine
 void Log::ParseCmdLine( const int argc, char** argv )
 {
@@ -42,7 +43,7 @@ void Log::ParseCmdLine( const commandLine& cmdLine )
 	if( mFile == stdout )
 		setbuf(stdout, NULL);
 }
-
+#endif
 
 // SetFile
 void Log::SetFile( FILE* file )
@@ -88,6 +89,19 @@ void Log::SetFile( const char* filename )
 		}
 	}	
 }
+
+
+// GetLevels
+std::vector<std::string> Log::GetLevels()
+{
+	std::vector<std::string> levels;
+
+	for( int i=0; i <= Log::DEBUG; i++ )
+		levels.emplace_back(LevelToStr((Log::Level)i));
+
+	return levels;
+}
+
 
 // LevelToStr
 const char* Log::LevelToStr( Log::Level level )

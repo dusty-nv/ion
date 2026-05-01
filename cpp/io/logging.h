@@ -4,10 +4,10 @@
 #ifndef __ION_LOGGING_UTILS_H_
 #define __ION_LOGGING_UTILS_H_
 
-#include "ion/commandLine.h"
 
 #include <stdio.h>
 #include <string>
+#include <vector>
 
 
 /**
@@ -48,7 +48,7 @@ public:
 		INFO,           /**< Informational messages that are more important than VERBOSE messages */
 		VERBOSE,        /**< Verbose details about program execution */
 		DEBUG,          /**< Low-level debugging (disabled by default) */
-		DEFAULT=VERBOSE /**< The default level is `VERBOSE` */
+		DEFAULT=INFO 	/**< The default level is `VERBOSE` */
 	};
 
 	/**
@@ -90,6 +90,7 @@ public:
 	 */
 	static inline const char* Usage() 			{ return LOG_USAGE_STRING; }
 	
+#if 0
 	/**
 	 * Parse command line options (see Usage() above)
 	 */
@@ -99,6 +100,12 @@ public:
 	 * Parse command line options (see Usage() above)
 	 */
 	static void ParseCmdLine( const commandLine& cmdLine );
+#endif
+
+	/**
+	 * Return a list of the log levels.
+	 */
+	static std::vector<std::string> GetLevels();
 
 	/**
 	 * Convert a logging level to string.

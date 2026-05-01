@@ -328,6 +328,21 @@ namespace argparse
                 return std::move(*this);
             }
 
+            auto add_logging() -> ArgumentParser &&
+            {
+                std::vector<std::any> levels;
+
+                for( int i=0; i <= Log::DEBUG; i++ )
+		            levels.emplace_back(std::string(Log::LevelToStr((Log::Level)i)));
+
+                add_argument("--log_file").help("Path to save log output");
+                add_argument("--log_level").choices(levels).default_(std::string(Log::LevelToStr(Log::GetLevel()))).help("Set the logging level");
+                add_argument("--verbose").action(store_true).help("Enable verbose logging");
+                add_argument("--debug").action(store_true).help("Enable debug logging");
+
+                return std::move(*this);
+            }
+
             auto handle(Handle handle) -> ArgumentParser &&
             {
                 m_handle = handle;
@@ -379,7 +394,33 @@ namespace argparse
                 check_excluded_arguments(arguments);
                 check_missing_arguments(arguments);
 
-                return get_parameters(arguments);
+                auto params = get_parameters(arguments);
+                config_log(params);
+                return params;
+            }
+
+            static void config_log(Parameters& params)
+            {
+                try 
+                {
+                    Log::Level log_level = Log::LevelFromStr(params.get_value("log_level").c_str());
+
+                    if( params.get_value<bool>("verbose") )
+                        log_level = Log::VERBOSE;
+                    else if( params.get_value<bool>("debug") )
+                        log_level = Log::DEBUG;
+
+                    Log::SetLevel(log_level);
+
+                    auto log_file = params.get("log_file");
+
+                    if( log_file )
+                        Log::SetFile(log_file.get().c_str());
+                }
+                catch (name_error const &) 
+                {
+                    return;
+                }
             }
 
             static auto get_tokens(int argc, char const * const argv[]) -> Tokens
