@@ -11,40 +11,6 @@ FILE* Log::mFile = stdout;
 std::string Log::mFilename = "stdout";
 
 
-#if 0
-// ParseCmdLine
-void Log::ParseCmdLine( const int argc, char** argv )
-{
-	ParseCmdLine(commandLine(argc, argv));
-}
-
-
-// ParseCmdLine
-void Log::ParseCmdLine( const commandLine& cmdLine )
-{
-	const char* levelStr = cmdLine.GetString("log-level");
-
-	if( levelStr != NULL )
-	{
-		SetLevel(LevelFromStr(levelStr));
-	}
-	else
-	{
-		if( cmdLine.GetFlag("verbose") )
-			SetLevel(VERBOSE);
-
-		if( cmdLine.GetFlag("debug") )
-			SetLevel(DEBUG);		
-	}
-
-	SetFile(cmdLine.GetString("log-file"));
-	
-	// disable buffering so that the post-newline color resets are used (https://stackoverflow.com/a/1716621)
-	if( mFile == stdout )
-		setbuf(stdout, NULL);
-}
-#endif
-
 // SetFile
 void Log::SetFile( FILE* file )
 {
@@ -57,6 +23,11 @@ void Log::SetFile( FILE* file )
 		mFilename = "stdout";
 	else if( mFile == stderr )
 		mFilename = "stderr";
+	else
+		return;
+
+	// disable buffering so that the post-newline color resets are used (https://stackoverflow.com/a/1716621)
+	setbuf(stdout, NULL);
 }
 
 

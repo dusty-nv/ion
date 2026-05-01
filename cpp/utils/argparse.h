@@ -28,6 +28,7 @@
 #include <variant>
 #include <vector>
 #include <cstdlib>
+#include <ion/logging.h>
 
 
 namespace argparse

@@ -1,31 +1,14 @@
 /*
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
-#ifndef __ION_LOGGING_UTILS_H_
-#define __ION_LOGGING_UTILS_H_
-
+#ifndef __ION_LOGGING_H_
+#define __ION_LOGGING_H_
 
 #include <stdio.h>
 #include <string>
 #include <vector>
 
-
-/**
- * Standard command-line options able to be passed to videoOutput::Create()
- * @ingroup log
- */
-#define LOG_USAGE_STRING  "logging arguments: \n" 									\
-		  "  --log-file=FILE        output destination file (default is stdout)\n"			\
-		  "  --log-level=LEVEL      message output threshold, one of the following:\n"		\
-		  "                             * silent\n"									\
-		  "                             * error\n"									\
-		  "                             * warning\n"									\
-		  "                             * success\n"									\
- 		  "                             * info\n"									\
-		  "                             * verbose (default)\n"							\
-		  "                             * debug\n"									\
-		  "  --verbose              enable verbose logging (same as --log-level=verbose)\n"  \
-		  "  --debug                enable debug logging   (same as --log-level=debug)\n\n"
+#include <ion/datetime.h>
 
 
 /**
@@ -86,28 +69,6 @@ public:
 	static void SetFile( const char* filename );
 
 	/**
-	 * Usage string for command line arguments to Create()
-	 */
-	static inline const char* Usage() 			{ return LOG_USAGE_STRING; }
-	
-#if 0
-	/**
-	 * Parse command line options (see Usage() above)
-	 */
-	static void ParseCmdLine( const int argc, char** argv );
-
-	/**
-	 * Parse command line options (see Usage() above)
-	 */
-	static void ParseCmdLine( const commandLine& cmdLine );
-#endif
-
-	/**
-	 * Return a list of the log levels.
-	 */
-	static std::vector<std::string> GetLevels();
-
-	/**
 	 * Convert a logging level to string.
 	 */
 	static const char* LevelToStr( Level level );
@@ -117,19 +78,17 @@ public:
 	 */
 	static Level LevelFromStr( const char* str );
 
+	/**
+	 * Return a list of the log levels.
+	 */
+	static std::vector<std::string> GetLevels();
+
 protected:
 	static Level       mLevel;
 	static FILE*       mFile;
 	static std::string mFilename;
 };
 
-
-/**
- * Log a printf-style message with the provided level.
- * @ingroup log
- * @internal
- */
-#define GenericLogMessage(level, format, args...) if( level <= Log::GetLevel() ) fprintf(Log::GetFile(), format, ## args)
 
 /**
  * Log a printf-style error message (Log::ERROR)
@@ -159,13 +118,14 @@ protected:
  * Log a printf-style verbose message (Log::VERBOSE)
  * @ingroup log
  */
-#define LogVerbose(format, args...)   GenericLogMessage(Log::VERBOSE, LOG_LEVEL_PREFIX_VERBOSE format, ## args)
+#define LogVerbose(format, args...)   GenericLogMessage(Log::VERBOSE, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_VERBOSE format LOG_COLOR_RESET, ## args)
 
 /**
  * Log a printf-style debug message (Log::DEBUG)
  * @ingroup log
  */
-#define LogDebug(format, args...)     GenericLogMessage(Log::DEBUG, LOG_LEVEL_PREFIX_DEBUG format, ## args)
+#define LogDebug(format, args...)     GenericLogMessage(Log::DEBUG, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_DEBUG format LOG_COLOR_RESET, ## args)
+
 
 
 ///////////////////////////////////////////////////////////////////
@@ -175,6 +135,24 @@ protected:
 ///////////////////////////////////////////////////////////////////
 
 ///@{
+
+#ifdef LOG_DISABLE_TIMESTAMP
+	#define GenericLogMessage(level, format, args...) \
+		if( level <= Log::GetLevel() ) \
+			fprintf(Log::GetFile(), format LOG_NEWLINE, ## args)
+#else
+	#define GenericLogMessage(level, format, args...) \
+		if( level <= Log::GetLevel() ) \
+			fprintf(Log::GetFile(), \
+				LOG_COLOR_DARK_GRAY "[%s]" LOG_COLOR_RESET format LOG_NEWLINE, \
+				localtime_str().c_str(), ## args)
+#endif
+
+#ifdef LOG_DISABLE_NEWLINE
+	#define LOG_NEWLINE ""
+#else
+	#define LOG_NEWLINE "\n"
+#endif
 
 #ifdef LOG_DISABLE_COLORS
 	#define LOG_COLOR_RESET      ""
@@ -199,20 +177,20 @@ protected:
 	#define LOG_COLOR_DARK_GRAY  "\033[0;90m"
 #endif
 
-#ifdef LOG_ENABLE_LEVEL_PREFIX
-	#define LOG_LEVEL_PREFIX_ERROR	"[E]"
-	#define LOG_LEVEL_PREFIX_WARNING	"[W]"
-	#define LOG_LEVEL_PREFIX_SUCCESS	"[S]"
-	#define LOG_LEVEL_PREFIX_INFO		"[I]"
-	#define LOG_LEVEL_PREFIX_VERBOSE	"[V]"
-	#define LOG_LEVEL_PREFIX_DEBUG	"[D]"
+#ifdef LOG_DISABLE_LEVEL_PREFIX
+	#define LOG_LEVEL_PREFIX_ERROR    ""
+	#define LOG_LEVEL_PREFIX_WARNING  ""
+	#define LOG_LEVEL_PREFIX_SUCCESS  ""
+	#define LOG_LEVEL_PREFIX_INFO     ""
+	#define LOG_LEVEL_PREFIX_VERBOSE  ""
+	#define LOG_LEVEL_PREFIX_DEBUG    ""
 #else
-	#define LOG_LEVEL_PREFIX_ERROR	""
-	#define LOG_LEVEL_PREFIX_WARNING	""
-	#define LOG_LEVEL_PREFIX_SUCCESS	""
-	#define LOG_LEVEL_PREFIX_INFO		""
-	#define LOG_LEVEL_PREFIX_VERBOSE	""
-	#define LOG_LEVEL_PREFIX_DEBUG	""
+	#define LOG_LEVEL_PREFIX_ERROR	 "[E] "
+	#define LOG_LEVEL_PREFIX_WARNING "[W] "
+	#define LOG_LEVEL_PREFIX_SUCCESS "[S] "
+	#define LOG_LEVEL_PREFIX_INFO    "[I] "
+	#define LOG_LEVEL_PREFIX_VERBOSE "[V] "
+	#define LOG_LEVEL_PREFIX_DEBUG   "[D] "
 #endif
 
 ///@}
