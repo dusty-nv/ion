@@ -1,7 +1,7 @@
 /*
     Copyright 2018 - 2025 Krzysztof Karbowiak
 
-    cpp-argparse v3.4.0
+    cpp-argparse v3.1.0
 
     See https://github.com/kkarbowiak/cpp-argparse
 
@@ -14,10 +14,10 @@
 #include <any>
 #include <format>
 #include <functional>
+#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
-#include <print>
 #include <ranges>
 #include <sstream>
 #include <stdexcept>
@@ -25,7 +25,6 @@
 #include <string_view>
 #include <type_traits>
 #include <typeinfo>
-#include <utility>
 #include <variant>
 #include <vector>
 #include <cstdlib>
@@ -92,12 +91,12 @@ namespace argparse
 
     inline auto operator|(Handle lhs, Handle rhs) -> Handle
     {
-        return static_cast<Handle>(std::to_underlying(lhs) | std::to_underlying(rhs));
+        return static_cast<Handle>(static_cast<int>(lhs) | static_cast<int>(rhs));
     }
 
     inline auto operator&(Handle lhs, Handle rhs) -> int
     {
-        return std::to_underlying(lhs) & std::to_underlying(rhs);
+        return static_cast<int>(lhs) & static_cast<int>(rhs);
     }
 
     template<typename T>
@@ -257,7 +256,7 @@ namespace argparse
                 {
                     if (m_handle & Handle::help)
                     {
-                        std::println("{}", format_help());
+                        std::cout << format_help() << std::endl;
                         std::exit(EXIT_SUCCESS);
                     }
 
@@ -267,7 +266,7 @@ namespace argparse
                 {
                     if (m_handle & Handle::version)
                     {
-                        std::println("{}", format_version());
+                        std::cout << format_version() << std::endl;
                         std::exit(EXIT_SUCCESS);
                     }
 
@@ -277,8 +276,8 @@ namespace argparse
                 {
                     if (m_handle & Handle::errors)
                     {
-                        std::println("{}", e.what());
-                        std::println("{}", format_help());
+                        std::cout << e.what() << '\n';
+                        std::cout << format_help() << std::endl;
                         std::exit(EXIT_FAILURE);
                     }
 
@@ -395,20 +394,31 @@ namespace argparse
 
             static auto join(std::ranges::view auto strings, std::string_view separator) -> std::string
             {
-                auto const joined = std::ranges::fold_left_first(strings, [=](auto l, auto const & r) { l += separator; l += r; return std::move(l); });
-                return joined.value_or(std::string());
+                auto result = std::string();
+
+                for (auto const & string : strings | std::views::take(1))
+                {
+                    result += string;
+                }
+                for (auto const & string : strings | std::views::drop(1))
+                {
+                    result += separator;
+                    result += string;
+                }
+
+                return result;
             }
 
             static auto parse_optional_arguments(std::ranges::view auto arguments, Tokens & tokens) -> void
             {
                 for (auto & argument : arguments
-                    | std::views::filter([](auto const & argument) { return !argument.is_positional() && argument.expects_argument(); }))
+                    | std::views::filter([](auto const & arg) { return !arg.is_positional() && arg.expects_argument(); }))
                 {
                     argument.parse_tokens(tokens);
                 }
 
                 for (auto & argument : arguments
-                    | std::views::filter([](auto const & argument) { return !argument.is_positional() && !argument.expects_argument(); }))
+                    | std::views::filter([](auto const & arg) { return !arg.is_positional() && !arg.expects_argument(); }))
                 {
                     argument.parse_tokens(tokens);
                 }
@@ -435,7 +445,7 @@ namespace argparse
             static auto check_unrecognised_arguments(Tokens const & tokens) -> void
             {
                 auto unconsumed = tokens
-                    | std::views::filter(std::not_fn(&Token::m_consumed));
+                    | std::views::filter([](auto const & token) { return !token.m_consumed; });
                 if (!unconsumed.empty())
                 {
                     throw parsing_error(std::format("unrecognised arguments: {}", join(unconsumed | std::views::transform(&Token::m_token), " ")));
@@ -444,7 +454,7 @@ namespace argparse
 
             static auto check_excluded_arguments(std::ranges::view auto arguments) -> void
             {
-                auto const filter = [](auto const & argument) { return argument.is_present() && argument.is_mutually_exclusive(); };
+                auto const filter = [](auto const & arg) { return arg.is_present() && arg.is_mutually_exclusive(); };
 
                 for (auto const & argument1 : arguments | std::views::filter(filter))
                 {
@@ -463,7 +473,7 @@ namespace argparse
                 auto error_message = OptString();
 
                 for (auto const & argument : arguments
-                    | std::views::filter([](auto const & argument) { return argument.is_required() && !argument.has_value(); }))
+                    | std::views::filter([](auto const & arg) { return arg.is_required() && !arg.has_value(); }))
                 {
                     if (!error_message)
                     {
@@ -568,10 +578,9 @@ namespace argparse
 
                     auto transform(std::vector<std::any> const & values) const -> std::any override
                     {
-                        return std::any(
-                            values
-                            | std::views::transform([](auto const & value) { return std::any_cast<T>(value); })
-                            | std::ranges::to<std::vector>());
+                        auto const transformation = values
+                            | std::views::transform([](auto const & value) { return std::any_cast<T>(value); });
+                        return std::any(std::vector(transformation.begin(), transformation.end()));
                     }
 
                     auto append(std::any const & value, std::any & values) const -> void override
@@ -643,280 +652,6 @@ namespace argparse
                 std::unique_ptr<TypeHandler> type_handler = std::make_unique<TypeHandlerT<std::string>>();
             };
 
-            class ArgumentImpl;
-
-            class StoreAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & impl, std::any & value, std::string const & val, std::ranges::view auto tokens) const -> void
-                    {
-                        if (impl.has_nargs())
-                        {
-                            if (impl.has_nargs_number())
-                            {
-                                value = parse_arguments_number(impl, tokens);
-                            }
-                            else
-                            {
-                                value = parse_arguments_option(impl, tokens);
-                            }
-                        }
-                        else
-                        {
-                            if (val.empty())
-                            {
-                                value = impl.consume_token(tokens.front());
-                            }
-                            else
-                            {
-                                value = impl.process_token(val);
-                            }
-                        }
-                    }
-
-                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto tokens) const -> void
-                    {
-                        if (!impl.has_nargs() && value.empty() && tokens.empty())
-                        {
-                            throw parsing_error(std::format("argument {}: expected one argument", impl.get_joined_names()));
-                        }
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
-                    {
-                        value = impl.get_default();
-                    }
-
-                private:
-                    auto parse_arguments_number(ArgumentImpl const & impl, std::ranges::view auto tokens) const -> std::any
-                    {
-                        auto const nargs_number = impl.get_nargs_number();
-                        auto const values = impl.consume_tokens(tokens | std::views::take(nargs_number));
-                        if (values.size() < nargs_number)
-                        {
-                            throw parsing_error(std::format("argument {}: expected {} argument{}", impl.get_joined_names(), std::to_string(nargs_number), nargs_number > 1 ? "s" : ""));
-                        }
-                        return impl.get_transformed(values);
-                    }
-
-                    auto parse_arguments_option(ArgumentImpl const & impl, std::ranges::view auto tokens) const -> std::any
-                    {
-                        switch (impl.get_nargs_option())
-                        {
-                            case zero_or_one:
-                            {
-                                if (!tokens.empty())
-                                {
-                                    return impl.consume_token(tokens.front());
-                                }
-                                else
-                                {
-                                    return impl.get_const();
-                                }
-                            }
-                            case zero_or_more:
-                            {
-                                return impl.parse_arguments(tokens);
-                            }
-                            case one_or_more:
-                            {
-                                if (auto const values = impl.consume_tokens(tokens); !values.empty())
-                                {
-                                    return impl.get_transformed(values);
-                                }
-                                else
-                                {
-                                    throw parsing_error(std::format("argument {}: expected at least one argument", impl.get_joined_names()));
-                                }
-                            }
-                        }
-
-                        std::unreachable();
-                    }
-            };
-
-            class StoreConstAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & impl, std::any & value, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        value = impl.get_const();
-                    }
-
-                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        if (!value.empty())
-                        {
-                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
-                        }
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
-                    {
-                        value = impl.get_default();
-                    }
-            };
-
-            class StoreTrueAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        value = true;
-                    }
-
-                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        if (!value.empty())
-                        {
-                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
-                        }
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
-                    {
-                        value = false;
-                    }
-            };
-
-            class StoreFalseAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        value = false;
-                    }
-
-                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        if (!value.empty())
-                        {
-                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
-                        }
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
-                    {
-                        value = true;
-                    }
-            };
-
-            class HelpAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        value = true;
-                        throw HelpRequested();
-                    }
-
-                    auto check_errors(ArgumentImpl const & /* impl */, std::string_view /* value */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        // skip
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
-                    {
-                        value = false;
-                    }
-            };
-
-            class VersionAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        value = true;
-                        throw VersionRequested();
-                    }
-
-                    auto check_errors(ArgumentImpl const & /* impl */, std::string_view /* value */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        // skip
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
-                    {
-                        value = false;
-                    }
-            };
-
-            class CountAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        if (!value.has_value())
-                        {
-                            value = 1;
-                        }
-                        else
-                        {
-                            ++std::any_cast<int &>(value);
-                        }
-                    }
-
-                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
-                    {
-                        if (!value.empty())
-                        {
-                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
-                        }
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
-                    {
-                        value = impl.get_default();
-                    }
-            };
-
-            class AppendAction
-            {
-                public:
-                    auto perform(ArgumentImpl const & impl, std::any & value, std::string const & val, std::ranges::view auto tokens) const -> void
-                    {
-                        if (val.empty())
-                        {
-                            if (!value.has_value())
-                            {
-                                auto const values = impl.consume_tokens(tokens | std::views::take(1));
-                                value = impl.get_transformed(values);
-                            }
-                            else
-                            {
-                                auto const v = impl.consume_token(tokens.front());
-                                impl.append_value(v, value);
-                            }
-                        }
-                        else
-                        {
-                            if (!value.has_value())
-                            {
-                                auto const values = impl.consume_tokens(std::views::single(Token{val}));
-                                value = impl.get_transformed(values);
-                            }
-                            else
-                            {
-                                auto const v = impl.process_token(val);
-                                impl.append_value(v, value);
-                            }
-                        }
-                    }
-
-                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto tokens) const -> void
-                    {
-                        if (value.empty() && tokens.empty())
-                        {
-                            throw parsing_error(std::format("argument {}: expected one argument", impl.get_joined_names()));
-                        }
-                    }
-
-                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
-                    {
-                        value = impl.get_default();
-                    }
-            };
-
             class ArgumentImpl
             {
                 public:
@@ -975,6 +710,11 @@ namespace argparse
                         return m_options.action == store || m_options.action == append;
                     }
 
+                    auto has_version_action() const -> bool
+                    {
+                        return m_options.action == version;
+                    }
+
                     auto get_help() const -> std::string const &
                     {
                         return m_options.help;
@@ -1005,29 +745,9 @@ namespace argparse
                         return m_options.required;
                     }
 
-                    auto get_action() const -> std::variant<StoreAction, StoreConstAction, StoreTrueAction, StoreFalseAction, HelpAction, VersionAction, CountAction, AppendAction>
+                    auto get_action() const -> Action
                     {
-                        switch (m_options.action)
-                        {
-                            case store:
-                                return StoreAction();
-                            case store_true:
-                                return StoreTrueAction();
-                            case store_false:
-                                return StoreFalseAction();
-                            case store_const:
-                                return StoreConstAction();
-                            case help:
-                                return HelpAction();
-                            case version:
-                                return VersionAction();
-                            case count:
-                                return CountAction();
-                            case append:
-                                return AppendAction();
-                        }
-
-                        std::unreachable();
+                        return m_options.action;
                     }
 
                     auto has_choices() const -> bool
@@ -1040,36 +760,36 @@ namespace argparse
                         return join(m_options.choices | std::views::transform([&](auto const & choice) { return m_options.type_handler->to_string(choice); }), separator);
                     }
 
-                    auto parse_arguments(std::ranges::view auto tokens) const -> std::any
+                    auto parse_arguments(std::ranges::view auto tokens, std::function<std::string()> name_for_error) const -> std::any
                     {
-                        auto const values = consume_tokens(tokens);
+                        auto const values = consume_tokens(tokens, name_for_error);
                         return m_options.type_handler->transform(values);
                     }
 
-                    auto consume_token(Token & token) const -> std::any
+                    auto consume_token(Token & token, std::function<std::string()> name_for_error) const -> std::any
                     {
                         token.m_consumed = true;
-                        return process_token(token.m_token);
+                        return process_token(token.m_token, name_for_error);
                     }
 
-                    auto process_token(std::string const & token) const -> std::any
+                    auto process_token(std::string const & token, std::function<std::string()> name_for_error) const -> std::any
                     {
                         auto const value = m_options.type_handler->from_string(token);
                         if (!value.has_value())
                         {
-                            throw parsing_error(std::format("argument {}: invalid value: '{}'", get_joined_names(), token));
+                            throw parsing_error(std::format("argument {}: invalid value: '{}'", name_for_error(), token));
                         }
                         check_choices(value);
                         return value;
                     }
 
-                    auto consume_tokens(std::ranges::view auto tokens) const -> std::vector<std::any>
+                    auto consume_tokens(std::ranges::view auto tokens, std::function<std::string()> name_for_error) const -> std::vector<std::any>
                     {
                         auto result = std::vector<std::any>();
                         auto consumed = std::vector<Token *>();
                         for (auto & token : tokens)
                         {
-                            result.push_back(process_token(token.m_token));
+                            result.push_back(process_token(token.m_token, name_for_error));
                             consumed.push_back(&token);
                         }
                         std::ranges::for_each(consumed, [](auto token) { token->m_consumed = true; });
@@ -1124,10 +844,281 @@ namespace argparse
                     Options m_options;
             };
 
+            class StoreAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & impl, std::any & value, std::function<std::string()> name_for_error, std::string const & val, std::ranges::view auto tokens) const -> void
+                    {
+                        if (impl.has_nargs())
+                        {
+                            if (impl.has_nargs_number())
+                            {
+                                parse_arguments_number(impl, value, name_for_error, tokens);
+                            }
+                            else
+                            {
+                                parse_arguments_option(impl, value, name_for_error, tokens);
+                            }
+                        }
+                        else
+                        {
+                            if (val.empty())
+                            {
+                                value = impl.consume_token(tokens.front(), name_for_error);
+                            }
+                            else
+                            {
+                                value = impl.process_token(val, name_for_error);
+                            }
+                        }
+                    }
+
+                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto tokens) const -> void
+                    {
+                        if (!impl.has_nargs() && value.empty() && tokens.empty())
+                        {
+                            throw parsing_error(std::format("argument {}: expected one argument", impl.get_joined_names()));
+                        }
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
+                    {
+                        value = impl.get_default();
+                    }
+
+                private:
+                    auto parse_arguments_number(ArgumentImpl const & impl, std::any & value, std::function<std::string()> name_for_error, std::ranges::view auto tokens) const -> void
+                    {
+                        auto const nargs_number = impl.get_nargs_number();
+                        auto const values = impl.consume_tokens(tokens | std::views::take(nargs_number), name_for_error);
+                        if (values.size() < nargs_number)
+                        {
+                            throw parsing_error(std::format("argument {}: expected {} argument{}", impl.get_joined_names(), std::to_string(nargs_number), nargs_number > 1 ? "s" : ""));
+                        }
+                        value = impl.get_transformed(values);
+                    }
+
+                    auto parse_arguments_option(ArgumentImpl const & impl, std::any & value, std::function<std::string()> name_for_error, std::ranges::view auto tokens) const -> void
+                    {
+                        switch (impl.get_nargs_option())
+                        {
+                            case zero_or_one:
+                            {
+                                if (!tokens.empty())
+                                {
+                                    value = impl.consume_token(tokens.front(), name_for_error);
+                                }
+                                else
+                                {
+                                    value = impl.get_const();
+                                }
+                                break;
+                            }
+                            case zero_or_more:
+                            {
+                                value = impl.parse_arguments(tokens, name_for_error);
+                                break;
+                            }
+                            case one_or_more:
+                            {
+                                if (auto const values = impl.consume_tokens(tokens, name_for_error); !values.empty())
+                                {
+                                    value = impl.get_transformed(values);
+                                }
+                                else
+                                {
+                                    throw parsing_error(std::format("argument {}: expected at least one argument", impl.get_joined_names()));
+                                }
+                                break;
+                            }
+                        }
+                    }
+            };
+
+            class StoreConstAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & impl, std::any & value, std::function<std::string()> /* name_for_error */, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        value = impl.get_const();
+                    }
+
+                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        if (!value.empty())
+                        {
+                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
+                        }
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
+                    {
+                        value = impl.get_default();
+                    }
+            };
+
+            class StoreTrueAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::function<std::string()> /* name_for_error */, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        value = true;
+                    }
+
+                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        if (!value.empty())
+                        {
+                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
+                        }
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
+                    {
+                        value = false;
+                    }
+            };
+
+            class StoreFalseAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::function<std::string()> /* name_for_error */, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        value = false;
+                    }
+
+                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        if (!value.empty())
+                        {
+                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
+                        }
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
+                    {
+                        value = true;
+                    }
+            };
+
+            class HelpAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::function<std::string()> /* name_for_error */, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        value = true;
+                        throw HelpRequested();
+                    }
+
+                    auto check_errors(ArgumentImpl const & /* impl */, std::string_view /* value */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
+                    {
+                        value = false;
+                    }
+            };
+
+            class VersionAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::function<std::string()> /* name_for_error */, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        value = true;
+                        throw VersionRequested();
+                    }
+
+                    auto check_errors(ArgumentImpl const & /* impl */, std::string_view /* value */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & /* impl */, std::any & value) const -> void
+                    {
+                        value = false;
+                    }
+            };
+
+            class CountAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & /* impl */, std::any & value, std::function<std::string()> /* name_for_error */, std::string const & /* val */, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        if (!value.has_value())
+                        {
+                            value = 1;
+                        }
+                        else
+                        {
+                            ++std::any_cast<int &>(value);
+                        }
+                    }
+
+                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto /* tokens */) const -> void
+                    {
+                        if (!value.empty())
+                        {
+                            throw parsing_error(std::format("argument {}: ignored explicit argument '{}'", impl.get_joined_names(), value));
+                        }
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
+                    {
+                        value = impl.get_default();
+                    }
+            };
+
+            class AppendAction
+            {
+                public:
+                    auto perform(ArgumentImpl const & impl, std::any & value, std::function<std::string()> name_for_error, std::string const & val, std::ranges::view auto tokens) const -> void
+                    {
+                        if (val.empty())
+                        {
+                            if (!value.has_value())
+                            {
+                                auto const values = impl.consume_tokens(tokens | std::views::take(1), name_for_error);
+                                value = impl.get_transformed(values);
+                            }
+                            else
+                            {
+                                auto const v = impl.consume_token(tokens.front(), name_for_error);
+                                impl.append_value(v, value);
+                            }
+                        }
+                        else
+                        {
+                            if (!value.has_value())
+                            {
+                                auto const values = impl.consume_tokens(std::views::single(Token{val}), name_for_error);
+                                value = impl.get_transformed(values);
+                            }
+                            else
+                            {
+                                auto const v = impl.process_token(val, name_for_error);
+                                impl.append_value(v, value);
+                            }
+                        }
+                    }
+
+                    auto check_errors(ArgumentImpl const & impl, std::string_view value, std::ranges::view auto tokens) const -> void
+                    {
+                        if (value.empty() && tokens.empty())
+                        {
+                            throw parsing_error(std::format("argument {}: expected one argument", impl.get_joined_names()));
+                        }
+                    }
+
+                    auto assign_non_present_value(ArgumentImpl const & impl, std::any & value) const -> void
+                    {
+                        value = impl.get_default();
+                    }
+            };
+
             class PositionalArgument final : public Argument, public Formattable
             {
                 private:
-                    auto parse_arguments_option(std::ranges::view auto tokens) -> std::any
+                    auto parse_arguments_option(std::ranges::view auto tokens) -> void
                     {
                         switch (get_nargs_option())
                         {
@@ -1135,38 +1126,46 @@ namespace argparse
                             {
                                 if (!tokens.empty())
                                 {
-                                    return m_impl.consume_token(tokens.front());
+                                    m_value = m_impl.consume_token(tokens.front(), get_name_for_error());
                                 }
                                 else
                                 {
-                                    return m_impl.get_default();
+                                    m_value = m_impl.get_default();
                                 }
+                                break;
                             }
                             case zero_or_more:
                             {
-                                return m_impl.parse_arguments(tokens);
+                                m_value = m_impl.parse_arguments(tokens, get_name_for_error());
+                                break;
                             }
                             case one_or_more:
                             {
-                                if (auto const values = m_impl.consume_tokens(tokens); !values.empty())
+                                if (auto const values = m_impl.consume_tokens(tokens, get_name_for_error()); !values.empty())
                                 {
-                                    return m_impl.get_transformed(values);
+                                    m_value = m_impl.get_transformed(values);
                                 }
-                                else
-                                {
-                                    return std::any();
-                                }
+                                break;
                             }
                         }
+                    }
 
-                        std::unreachable();
+                    auto get_name_for_error() const -> std::function<std::string()>
+                    {
+                        return [&]() { return get_dest_name(); };
                     }
 
                     static auto get_consumable(Tokens & tokens)
                     {
                         return tokens
-                            | std::views::drop_while(&Token::m_consumed)
-                            | std::views::take_while(std::not_fn(&Token::m_consumed))
+                            | std::views::drop_while([](auto const & token)
+                                {
+                                    return token.m_consumed;
+                                })
+                            | std::views::take_while([](auto const & token)
+                                {
+                                    return !token.m_consumed;
+                                })
                             | std::views::filter([past_pseudo_arg = false](auto const & token) mutable
                                 {
                                     if (past_pseudo_arg && (token.m_token != "--"))
@@ -1208,25 +1207,27 @@ namespace argparse
                         {
                             if (has_nargs_number())
                             {
-                                m_value = m_impl.parse_arguments(consumable | std::views::take(get_nargs_number()));
+                                m_value = m_impl.parse_arguments(consumable | std::views::take(get_nargs_number()), get_name_for_error());
                             }
                             else
                             {
-                                m_value = parse_arguments_option(consumable);
+                                parse_arguments_option(consumable);
                             }
                         }
                         else
                         {
                             if (!consumable.empty())
                             {
-                                m_value = m_impl.consume_token(consumable.front());
+                                m_value = m_impl.consume_token(consumable.front(), get_name_for_error());
                             }
                         }
                     }
 
                     auto get_dest_name() const -> std::string override
                     {
-                        return get_name();
+                        return m_impl.get_dest().empty()
+                            ? get_name()
+                            : m_impl.get_dest();
                     }
 
                     auto get_metavar_name() const -> std::string override
@@ -1343,8 +1344,7 @@ namespace argparse
                 private:
                     auto perform_action(std::string const & value, std::ranges::view auto tokens) -> void
                     {
-                        auto const action = m_impl.get_action();
-                        std::visit([&](auto const & ac) { ac.perform(m_impl, m_value, value, tokens); }, action);
+                        std::visit([&](auto const & action) { action.perform(m_impl, m_value, get_name_for_error(), value, tokens); }, m_action);
                     }
 
                     auto has_arg(auto it) const -> std::string_view
@@ -1353,7 +1353,7 @@ namespace argparse
                         {
                             if (name[1] != '-')
                             {
-                                if (it->m_token.starts_with("-") && !it->m_token.starts_with("--") && it->m_token.contains(name[1]))
+                                if (it->m_token.starts_with("-") && !it->m_token.starts_with("--") && it->m_token.find(name[1]) != std::string::npos)
                                 {
                                     return name;
                                 }
@@ -1373,44 +1373,49 @@ namespace argparse
 
                     auto consume_name(auto it, std::string_view name) const -> std::string
                     {
-                        auto & token = *it;
-
-                        if (token.m_token.starts_with("--"))
+                        if (auto & arg = *it; arg.m_token.starts_with("--"))
                         {
-                            token.m_consumed = true;
-
-                            if (auto const pos = token.m_token.find('='); pos != std::string::npos)
+                            if (auto const pos = arg.m_token.find('='); pos != std::string::npos)
                             {
-                                return token.m_token.substr(pos + 1);
+                                arg.m_consumed = true;
+                                return arg.m_token.substr(pos + 1);
                             }
-
-                            return "";
-                        }
-
-                        if (token.m_token.size() == 2)
-                        {
-                            token.m_consumed = true;
-                            return "";
-                        }
-
-                        auto const pos = token.m_token.find(name[1]);
-                        token.m_token.erase(pos, 1);
-
-                        if (!expects_argument())
-                        {
-                            return "";
-                        }
-
-                        if (pos == 1)
-                        {
-                            token.m_consumed = true;
-                            return token.m_token.substr(pos);
+                            else
+                            {
+                                arg.m_consumed = true;
+                                return "";
+                            }
                         }
                         else
                         {
-                            auto const value = token.m_token.substr(pos);
-                            token.m_token.resize(pos);
-                            return value;
+                            if (arg.m_token.size() != 2)
+                            {
+                                auto const pos = arg.m_token.find(name[1]);
+                                arg.m_token.erase(pos, 1);
+                                if (expects_argument())
+                                {
+                                    if (pos == 1)
+                                    {
+                                        arg.m_consumed = true;
+                                        return arg.m_token.substr(pos);
+                                    }
+                                    else
+                                    {
+                                        auto const value = arg.m_token.substr(pos);
+                                        arg.m_token.resize(pos);
+                                        return value;
+                                    }
+                                }
+                                else
+                                {
+                                    return "";
+                                }
+                            }
+                            else
+                            {
+                                arg.m_consumed = true;
+                                return "";
+                            }
                         }
                     }
 
@@ -1427,22 +1432,25 @@ namespace argparse
                         return get_name().substr(1);
                     }
 
+                    auto get_name_for_error() const -> std::function<std::string()>
+                    {
+                        return [&]() { return get_joined_names(); };
+                    }
+
                     auto check_errors(std::string_view value, std::ranges::view auto tokens) const -> void
                     {
-                        auto const action = m_impl.get_action();
-                        std::visit([&](auto const & ac) { ac.check_errors(m_impl, value, tokens); }, action);
+                        std::visit([&](auto const & action) { action.check_errors(m_impl, value, tokens); }, m_action);
                     }
 
                     auto assign_non_present_value() -> void
                     {
-                        auto const action = m_impl.get_action();
-                        std::visit([&](auto const & ac) { ac.assign_non_present_value(m_impl, m_value); }, action);
+                        std::visit([&](auto const & action) { action.assign_non_present_value(m_impl, m_value); }, m_action);
                     }
 
                     static auto get_consumable(Tokens & tokens)
                     {
                         return tokens
-                            | std::views::drop_while(&Token::m_consumed)
+                            | std::views::drop_while([](auto const & token) { return token.m_consumed; })
                             | std::views::take_while([](auto const & token) { return token.m_token != "--"; });
                     }
 
@@ -1451,13 +1459,53 @@ namespace argparse
                         return std::ranges::subrange(std::ranges::next(it), consumable.end())
                             | std::views::take_while([](auto const & token)
                                 {
-                                    return !token.m_token.starts_with("-") || ArgumentImpl::is_negative_number(token.m_token);
+                                    if (!token.m_token.starts_with("-"))
+                                    {
+                                        return true;
+                                    }
+                                    if (ArgumentImpl::is_negative_number(token.m_token))
+                                    {
+                                        return true;
+                                    }
+                                    return false;
                                 });
                     }
+
+                    auto create_action() const -> std::variant<StoreAction, StoreConstAction, StoreTrueAction, StoreFalseAction, HelpAction, VersionAction, CountAction, AppendAction>
+                    {
+                        switch (m_impl.get_action())
+                        {
+                            case store:
+                                return StoreAction();
+                            case store_true:
+                                return StoreTrueAction();
+                            case store_false:
+                                return StoreFalseAction();
+                            case store_const:
+                                return StoreConstAction();
+                            case help:
+                                return HelpAction();
+                            case version:
+                                return VersionAction();
+                            case count:
+                                return CountAction();
+                            case append:
+                                return AppendAction();
+                            default:
+                                return StoreAction();
+                        }
+                    }
+
+                private:
+                    ArgumentImpl m_impl;
+                    std::any m_value;
+                    bool m_present = false;
+                    std::variant<StoreAction, StoreConstAction, StoreTrueAction, StoreFalseAction, HelpAction, VersionAction, CountAction, AppendAction> m_action;
 
                 public:
                     explicit OptionalArgument(Options options)
                       : m_impl(std::move(options))
+                      , m_action(create_action())
                     {
                     }
 
@@ -1501,9 +1549,9 @@ namespace argparse
 
                     auto get_dest_name() const -> std::string override
                     {
-                        if (auto const & dest = m_impl.get_dest(); !dest.empty())
+                        if (!m_impl.get_dest().empty())
                         {
-                            return dest;
+                            return m_impl.get_dest();
                         }
 
                         auto dest = get_name_for_dest();
@@ -1515,9 +1563,9 @@ namespace argparse
 
                     auto get_metavar_name() const -> std::string override
                     {
-                        if (auto const & metavar = m_impl.get_metavar(); !metavar.empty())
+                        if (!m_impl.get_metavar().empty())
                         {
-                            return metavar;
+                            return m_impl.get_metavar();
                         }
 
                         auto metavar = get_dest_name();
@@ -1621,11 +1669,6 @@ namespace argparse
                     {
                         return m_impl.get_nargs_option();
                     }
-
-                private:
-                    ArgumentImpl m_impl;
-                    std::any m_value;
-                    bool m_present = false;
             };
 
             using ArgumentVariant = std::variant<PositionalArgument, OptionalArgument>;
@@ -1704,7 +1747,7 @@ namespace argparse
                     {
                         auto usage_text = std::string();
 
-                        auto non_positionals = arguments | std::views::filter(std::not_fn(&Formattable::is_positional));
+                        auto non_positionals = arguments | std::views::filter([](auto const & arg) { return !arg.is_positional(); });
 
                         for (auto it = non_positionals.begin(); it != non_positionals.end(); ++it)
                         {
@@ -1781,7 +1824,7 @@ namespace argparse
                         auto help_text = std::string();
 
                         for (auto const & argument : arguments
-                            | std::views::filter(std::not_fn(&Formattable::is_positional)))
+                            | std::views::filter([](auto const & a) { return !a.is_positional(); }))
                         {
                             auto help_line = std::string("  ");
                             auto const formatted_arg = format(argument);
@@ -1835,11 +1878,15 @@ namespace argparse
 
                     static auto format_nargs(Formattable const & argument) -> std::string
                     {
+                        auto result = std::string();
                         auto const formatted_arg = format_arg(argument);
 
                         if (argument.has_nargs_number())
                         {
-                            return std::ranges::fold_left(std::views::repeat(" " + formatted_arg, argument.get_nargs_number()), std::string(), std::plus());
+                            for (auto n = 0u; n < argument.get_nargs_number(); n++)
+                            {
+                                result += " " + formatted_arg;
+                            }
                         }
                         else
                         {
@@ -1852,9 +1899,9 @@ namespace argparse
                                 case one_or_more:
                                     return std::format(" {0} [{0} ...]", formatted_arg);
                             }
-
-                            std::unreachable();
                         }
+
+                        return result;
                     }
 
                     static auto help_string_separation(std::size_t help_line_length) -> std::string_view
@@ -1897,13 +1944,8 @@ namespace argparse
                         m_options.mutually_exclusive_group = group;
                     }
 
-                    ~ArgumentBuilder() noexcept(false)
+                    ~ArgumentBuilder()
                     {
-                        if (is_mutually_exclusive() && !is_allowed_in_mutually_exclusive_group())
-                        {
-                            throw option_error("mutually exclusive arguments must be optional");
-                        }
-
                         if ((m_options.action == argparse::version) && m_options.help.empty())
                         {
                             m_options.help = "show program's version number and exit";
@@ -1911,11 +1953,11 @@ namespace argparse
 
                         if (is_positional())
                         {
-                            m_arguments.emplace_back(PositionalArgument(std::move(m_options)));
+                            m_arguments.push_back(PositionalArgument(std::move(m_options)));
                         }
                         else
                         {
-                            m_arguments.emplace_back(OptionalArgument(std::move(m_options)));
+                            m_arguments.push_back(OptionalArgument(std::move(m_options)));
                         }
                     }
 
@@ -1939,10 +1981,6 @@ namespace argparse
 
                     auto dest(std::string dest) -> ArgumentBuilder &
                     {
-                        if (is_positional())
-                        {
-                            throw option_error("'dest' is an invalid argument for positionals");
-                        }
                         m_options.dest = std::move(dest);
                         return *this;
                     }
@@ -2013,40 +2051,6 @@ namespace argparse
                     auto is_positional() const -> bool
                     {
                         return !m_options.names.front().starts_with('-');
-                    }
-
-                    auto is_mutually_exclusive() const -> bool
-                    {
-                        return m_options.mutually_exclusive_group != nullptr;
-                    }
-
-                    auto is_allowed_in_mutually_exclusive_group() const -> bool
-                    {
-                        if (is_positional())
-                        {
-                            return is_optional_by_nargs_option();
-                        }
-                        else
-                        {
-                            return !m_options.required;
-                        }
-                    }
-
-                    auto is_optional_by_nargs_option() const -> bool
-                    {
-                        if (!m_options.nargs.has_value())
-                        {
-                            return false;
-                        }
-
-                        if (!std::holds_alternative<Nargs>(*m_options.nargs))
-                        {
-                            return false;
-                        }
-
-                        auto const nargs = std::get<Nargs>(*m_options.nargs);
-
-                        return nargs == zero_or_one || nargs == zero_or_more;
                     }
 
                 private:
