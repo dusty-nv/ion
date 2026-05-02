@@ -32,7 +32,7 @@ file(MAKE_DIRECTORY ${ION_INC_DIR})
 
 # Collect lib sources + headers
 file(GLOB ION_SOURCES ${ION_SRC_DIR}/*/*.cpp)
-file(GLOB ION_HEADERS ${ION_SRC_DIR}/*/*.h)
+file(GLOB ION_HEADERS ${ION_SRC_DIR}/*/*.h ${ION_SRC_DIR}/*/*.hpp)
 
 foreach(include ${ION_HEADERS})
 	message("-- Copying ${include}")
