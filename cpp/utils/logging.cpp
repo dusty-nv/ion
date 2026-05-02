@@ -30,7 +30,6 @@ void Log::SetFile( FILE* file )
 	setbuf(stdout, NULL);
 }
 
-
 // SetFilename
 void Log::SetFile( const char* filename )
 {
@@ -61,7 +60,6 @@ void Log::SetFile( const char* filename )
 	}	
 }
 
-
 // GetLevels
 std::vector<std::string> Log::GetLevels()
 {
@@ -72,7 +70,6 @@ std::vector<std::string> Log::GetLevels()
 
 	return levels;
 }
-
 
 // LevelToStr
 const char* Log::LevelToStr( Log::Level level )
@@ -90,7 +87,6 @@ const char* Log::LevelToStr( Log::Level level )
 
 	return "default";
 }
-
 
 // LevelFromStr
 Log::Level Log::LevelFromStr( const char* str )
