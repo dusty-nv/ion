@@ -145,7 +145,7 @@ protected:
 		if( level <= Log::GetLevel() ) \
 			fprintf(Log::GetFile(), \
 				LOG_COLOR_DARK_GRAY "[%s]" LOG_COLOR_RESET format LOG_NEWLINE, \
-				localtime_str().c_str(), ## args)
+				ion::localtime_str().c_str(), ## args)
 #endif
 
 #ifdef LOG_DISABLE_NEWLINE
