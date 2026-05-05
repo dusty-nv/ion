@@ -18,13 +18,17 @@ namespace ion
 ///////////////////////////////////////////////////////////////////
 ///@{
 
-constexpr uint64_t NS_PER_SEC = 1000000000ULL;	/** Multiplier for nanoseconds to seconds  (1e+9) */
-constexpr uint64_t US_PER_SEC = 1000000ULL;		/** Multiplier for microseconds to seconds (1e+6) */
-constexpr uint64_t MS_PER_SEC = 1000ULL;		/** Multiplier for milliseconds to seconds (1e+3) */
+constexpr uint64_t NS_PER_SEC = 1000000000ULL;  /** Multiplier for seconds to nanoseconds  (1e+9) */
+constexpr uint64_t US_PER_SEC = 1000000ULL;     /** Multiplier for seconds to microseconds (1e+6) */
+constexpr uint64_t MS_PER_SEC = 1000ULL;        /** Multiplier for seconds to milliseconds (1e+3) */
 
-constexpr double NS_TO_SEC = 0.000000001;	    /** Multiplier for seconds to nanoseconds  (1e-9) */
-constexpr double US_TO_SEC = 0.000001;		    /** Multiplier for seconds to microseconds (1e-6) */
-constexpr double MS_TO_SEC = 0.001;		        /** Multiplier for seconds to milliseconds (1e-3) */
+constexpr double NS_TO_SEC = 0.000000001;       /** Multiplier for nanoseconds to seconds  (1e-9) */
+constexpr double US_TO_SEC = 0.000001;          /** Multiplier for microseconds to seconds (1e-6) */
+constexpr double MS_TO_SEC = 0.001;             /** Multiplier for milliseconds to seconds (1e-3) */
+
+constexpr double NS_TO_MS = 0.000001;           /** Multiplier for nanoseconds to milliseconds (1e-6) */
+constexpr double NS_TO_US = 0.001;              /** Multiplier for nanoseconds to microseconds (1e-3) */
+
 
 /**
  * Return the current system time in nanoseconds (UTC timezone)
@@ -57,16 +61,6 @@ inline timespec time_new( time_t seconds, long int nanoseconds );
 inline timespec time_new( uint64_t nanoseconds );
 
 /**
- * Return a string formatted with the local date/time.
- */
-inline std::string localtime_str();
-
-/**
- * Format a text representation of the timestamp.
- */
-inline char* time_str( const timespec& timestamp, char* buffer );
-
-/**
  * Convert a timespec to 32-bit float (in seconds)
  */
 inline float time_float( const timespec& time );
@@ -85,6 +79,30 @@ inline uint64_t time_int( const timespec& time );
  * Safe conversion of timespec into uint64 with underflow/overflow checks.
  */
 inline uint64_t time_int_safe( const timespec& time );
+
+/**
+ * Format a text representation of the timestamp.
+ */
+template<size_t MaxLength=20> 
+inline std::string timefmt( const timespec& time, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+
+/**
+ * Format a text representation of the timestamp.
+ */
+template<size_t MaxLength=20> 
+inline std::string timefmt( uint64_t nanoseconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+
+/**
+ * Format a text representation of the timestamp.
+ */
+template<size_t MaxLength=20> 
+inline std::string timefmt( double seconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+
+/**
+ * Return a string formatted with the current date/time.
+ */
+template<size_t MaxLength=20> 
+inline std::string timefmt(const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
 
 /**
  * Add two timespecs together to get time + delta.

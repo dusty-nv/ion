@@ -25,13 +25,13 @@ public:
 
     inline void start()
     {
-        time_now(&time[0]);
+        time[0] = timestamp();
     }
 
     inline double end( bool reset=false )
     {
-        time[1] = time_now();
-        const double duration = time[1] - time[0];
+        time[1] = timestamp();
+        const double duration = elapsed();
 
         if( reset )
             this->reset();
@@ -41,7 +41,7 @@ public:
 
     inline double elapsed() const
     {
-        return time[1] - time[0];
+        return (time[1] - time[0]) * NS_TO_SEC;
     }
 
     inline void reset()

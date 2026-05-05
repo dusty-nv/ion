@@ -51,20 +51,40 @@ inline timespec time_new( uint64_t nanoseconds )
     return time_new(sec, nanoseconds - sec * NS_PER_SEC); 
 }
 
-inline std::string localtime_str()
+template<size_t MaxLength>
+inline std::string timefmt( const timespec& time, const char* format, bool localize )
 {
-    char str[20];
+    char str[MaxLength]; 
+    struct tm timeinfo;
 
-    std::time_t t = std::time(nullptr);
-    std::strftime(str, sizeof(str), "%Y-%m-%d %H:%M:%S", std::localtime(&t));
+    const size_t len = strftime(
+        str, sizeof(str), format, 
+        localize ? localtime_r(&time.tv_sec, &timeinfo) : 
+                   gmtime_r(&time.tv_sec, &timeinfo)
+    );
 
     return std::string(str);
 }
 
-inline char* time_str( const timespec& timestamp, char* buffer )    
-{ 
-    sprintf(buffer, "%lus + %010luns", (uint64_t)timestamp.tv_sec, (uint64_t)timestamp.tv_nsec); 
-    return buffer; 
+template<size_t MaxLength>
+inline std::string timefmt( uint64_t nanoseconds, const char* format, bool localize )
+{
+    timespec t; t.tv_sec = nanoseconds / NS_PER_SEC;
+    return timefmt<MaxLength>(t, format, localize);
+}
+
+template<size_t MaxLength>
+inline std::string timefmt( double seconds, const char* format, bool localize )
+{
+    timespec t; t.tv_sec = seconds;
+    return timefmt<MaxLength>(t, format, localize);
+}
+
+template<size_t MaxLength>
+inline std::string timefmt( const char* format, bool localize )
+{
+    timespec t; time_now(&t);
+    return timefmt<MaxLength>(t, format, localize);
 }
 
 inline float time_float( const timespec& time )                     
