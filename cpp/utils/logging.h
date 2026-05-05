@@ -4,12 +4,28 @@
 #ifndef __ION_LOGGING_H_
 #define __ION_LOGGING_H_
 
-#include <stdio.h>
-#include <string>
-#include <vector>
-
 #include <ion/datetime.h>
 
+
+namespace ion
+{
+
+/**
+ * Defines the logging level of a message, and the threshold
+ * used by the logger to either drop or output messages.
+ * @ingroup log
+ */
+enum LogLevel
+{
+	LOG_SILENT=0,        /**< No messages are output. */
+	LOG_ERROR,           /**< Major errors that may impact application execution. */
+	LOG_WARNING,         /**< Warning conditions where the application may be able to proceed in some capacity. */
+	LOG_SUCCESS,         /**< Successful events (e.g. the loading or creation of a resource) */
+	LOG_INFO,            /**< Informational messages that are more important than VERBOSE messages */
+	LOG_VERBOSE,         /**< Verbose details about program execution */
+	LOG_DEBUG,           /**< Low-level debugging (disabled by default) */
+	LOG_DEFAULT=LOG_INFO /**< The default level is `INFO` */
+};
 
 /**
  * Message logging with a variable level of output and destinations.
@@ -19,41 +35,25 @@ class Log
 {
 public:
 	/**
-	 * Defines the logging level of a message, and the threshold
-	 * used by the logger to either drop or output messages.
-	 */
-	enum Level
-	{
-		SILENT=0,       /**< No messages are output. */
-		ERROR,          /**< Major errors that may impact application execution. */
-		WARNING,        /**< Warning conditions where the application may be able to proceed in some capacity. */
-		SUCCESS,        /**< Successful events (e.g. the loading or creation of a resource) */
-		INFO,           /**< Informational messages that are more important than VERBOSE messages */
-		VERBOSE,        /**< Verbose details about program execution */
-		DEBUG,          /**< Low-level debugging (disabled by default) */
-		DEFAULT=INFO 	/**< The default level is `VERBOSE` */
-	};
-
-	/**
 	 * Get the current logging level.
 	 */
-	static inline Level GetLevel()				{ return mLevel; }
+	static inline LogLevel GetLevel()			    { return mLevel; }
 
 	/**
 	 * Set the current logging level.
 	 */
-	static inline void SetLevel( Level level )	{ mLevel = level; }
+	static inline void SetLevel( LogLevel level )   { mLevel = level; }
     
 	/**
 	 * Get the current log output.
 	 */
-	static inline FILE* GetFile()				{ return mFile; }
+	static inline FILE* GetFile()				    { return mFile; }
 
 	/**
 	 * Get the filename of the log output.
 	 * This may also return `"stdout"` or `"stderror"`.
 	 */
-	static inline const char* GetFilename()		{ return mFilename.c_str(); }
+	static inline const char* GetFilename()		    { return mFilename.c_str(); }
 
 	/**
 	 * Set the logging output.
@@ -71,12 +71,12 @@ public:
 	/**
 	 * Convert a logging level to string.
 	 */
-	static const char* LevelToStr( Level level );
+	static const char* LevelToStr( LogLevel level );
 
 	/**
 	 * Parse a logging level from a string. 
 	 */
-	static Level LevelFromStr( const char* str );
+	static LogLevel LevelFromStr( const char* str );
 
 	/**
 	 * Return a list of the log levels.
@@ -84,9 +84,9 @@ public:
 	static std::vector<std::string> GetLevels();
 
 protected:
-	static Level       mLevel;
-	static FILE*       mFile;
-	static std::string mFilename;
+	static LogLevel mLevel;
+	static FILE*    mFile;
+	static string   mFilename;
 };
 
 
@@ -94,37 +94,37 @@ protected:
  * Log a printf-style error message (Log::ERROR)
  * @ingroup log
  */
-#define LogError(format, args...)     GenericLogMessage(Log::ERROR, LOG_COLOR_RED LOG_LEVEL_PREFIX_ERROR format LOG_COLOR_RESET, ## args)
+#define LogError(format, args...)     LogMessageLevel(ion::LOG_ERROR, LOG_COLOR_RED LOG_LEVEL_PREFIX_ERROR format LOG_COLOR_RESET, ## args)
 
 /**
  * Log a printf-style warning message (Log::WARNING)
  * @ingroup log
  */
-#define LogWarning(format, args...)	  GenericLogMessage(Log::WARNING, LOG_COLOR_YELLOW LOG_LEVEL_PREFIX_WARNING format LOG_COLOR_RESET, ## args)
+#define LogWarning(format, args...)	  LogMessageLevel(ion::LOG_WARNING, LOG_COLOR_YELLOW LOG_LEVEL_PREFIX_WARNING format LOG_COLOR_RESET, ## args)
 
 /**
  * Log a printf-style success message (Log::SUCCESS)
  * @ingroup log
  */
-#define LogSuccess(format, args...)	  GenericLogMessage(Log::SUCCESS, LOG_COLOR_GREEN LOG_LEVEL_PREFIX_SUCCESS format LOG_COLOR_RESET, ## args)
+#define LogSuccess(format, args...)	  LogMessageLevel(ion::LOG_SUCCESS, LOG_COLOR_GREEN LOG_LEVEL_PREFIX_SUCCESS format LOG_COLOR_RESET, ## args)
 
 /**
  * Log a printf-style info message (Log::INFO)
  * @ingroup log
  */
-#define LogInfo(format, args...)      GenericLogMessage(Log::INFO, LOG_LEVEL_PREFIX_INFO format, ## args)
+#define LogInfo(format, args...)      LogMessageLevel(ion::LOG_INFO, LOG_LEVEL_PREFIX_INFO format, ## args)
 
 /**
  * Log a printf-style verbose message (Log::VERBOSE)
  * @ingroup log
  */
-#define LogVerbose(format, args...)   GenericLogMessage(Log::VERBOSE, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_VERBOSE format LOG_COLOR_RESET, ## args)
+#define LogVerbose(format, args...)   LogMessageLevel(ion::LOG_VERBOSE, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_VERBOSE format LOG_COLOR_RESET, ## args)
 
 /**
  * Log a printf-style debug message (Log::DEBUG)
  * @ingroup log
  */
-#define LogDebug(format, args...)     GenericLogMessage(Log::DEBUG, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_DEBUG format LOG_COLOR_RESET, ## args)
+#define LogDebug(format, args...)     LogMessageLevel(ion::LOG_DEBUG, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_DEBUG format LOG_COLOR_RESET, ## args)
 
 
 
@@ -137,13 +137,13 @@ protected:
 ///@{
 
 #ifdef LOG_DISABLE_TIMESTAMP
-	#define GenericLogMessage(level, format, args...) \
-		if( level <= Log::GetLevel() ) \
-			fprintf(Log::GetFile(), format LOG_NEWLINE, ## args)
+	#define LogMessageLevel(level, format, args...) \
+		if( level <= ion::Log::GetLevel() ) \
+			fprintf(ion::Log::GetFile(), format LOG_NEWLINE, ## args)
 #else
-	#define GenericLogMessage(level, format, args...) \
-		if( level <= Log::GetLevel() ) \
-			fprintf(Log::GetFile(), \
+	#define LogMessageLevel(level, format, args...) \
+		if( level <= ion::Log::GetLevel() ) \
+			fprintf(ion::Log::GetFile(), \
 				LOG_COLOR_DARK_GRAY "[%s]" LOG_COLOR_RESET format LOG_NEWLINE, \
 				ion::timefmt().c_str(), ## args)
 #endif
@@ -194,6 +194,8 @@ protected:
 #endif
 
 ///@}
+
+} // namespace ion
 
 #endif
 

@@ -4,10 +4,10 @@
 #ifndef __ION_DATETIME_H_
 #define __ION_DATETIME_H_
 
+#include <ion/config.h>
+
 #include <ctime>
 #include <time.h>
-#include <string>
-#include <stdint.h>
 
 
 namespace ion
@@ -84,25 +84,25 @@ inline uint64_t time_int_safe( const timespec& time );
  * Format a text representation of the timestamp.
  */
 template<size_t MaxLength=20> 
-inline std::string timefmt( const timespec& time, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+inline string timefmt( const timespec& time, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
 
 /**
  * Format a text representation of the timestamp.
  */
 template<size_t MaxLength=20> 
-inline std::string timefmt( uint64_t nanoseconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+inline string timefmt( uint64_t nanoseconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
 
 /**
  * Format a text representation of the timestamp.
  */
 template<size_t MaxLength=20> 
-inline std::string timefmt( double seconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+inline string timefmt( double seconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
 
 /**
  * Return a string formatted with the current date/time.
  */
 template<size_t MaxLength=20> 
-inline std::string timefmt(const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+inline string timefmt(const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
 
 /**
  * Add two timespecs together to get time + delta.

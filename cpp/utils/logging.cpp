@@ -1,14 +1,17 @@
 /*
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
-#include "logging.h"
+#include "ion/logging.h"
 #include <strings.h>
 
 
+namespace ion
+{
+
 // set default logging options
-Log::Level Log::mLevel = Log::DEFAULT;
+LogLevel Log::mLevel = LOG_DEFAULT;
+string Log::mFilename = "stdout";
 FILE* Log::mFile = stdout;
-std::string Log::mFilename = "stdout";
 
 
 // SetFile
@@ -65,49 +68,48 @@ std::vector<std::string> Log::GetLevels()
 {
 	std::vector<std::string> levels;
 
-	for( int i=0; i <= Log::DEBUG; i++ )
-		levels.emplace_back(LevelToStr((Log::Level)i));
+	for( int i=0; i <= LOG_DEBUG; i++ )
+		levels.emplace_back(LevelToStr((LogLevel)i));
 
 	return levels;
 }
 
 // LevelToStr
-const char* Log::LevelToStr( Log::Level level )
+const char* Log::LevelToStr( LogLevel level )
 {
 	switch(level)
 	{
-		case SILENT:    return "silent";
-		case ERROR:     return "error";
-		case WARNING:   return "warning";
-		case SUCCESS:   return "success";
-		case INFO:      return "info";
-		case VERBOSE:   return "verbose";
-		case DEBUG:     return "debug";
+		case LOG_SILENT:    return "silent";
+		case LOG_ERROR:     return "error";
+		case LOG_WARNING:   return "warning";
+		case LOG_SUCCESS:   return "success";
+		case LOG_INFO:      return "info";
+		case LOG_VERBOSE:   return "verbose";
+		case LOG_DEBUG:     return "debug";
 	}
 
 	return "default";
 }
 
 // LevelFromStr
-Log::Level Log::LevelFromStr( const char* str )
+LogLevel Log::LevelFromStr( const char* str )
 {
 	if( !str )
-		return DEFAULT;
+		return LOG_DEFAULT;
 
-	for( int n=0; n <= DEBUG; n++ )
+	for( int n=0; n <= LOG_DEBUG; n++ )
 	{
-		const Level level = (Level)n;
+		const LogLevel level = (LogLevel)n;
 
 		if( strcasecmp(str, LevelToStr(level)) == 0 )
 			return level;
 	}
 
 	if( strcasecmp(str, "disable") == 0 || strcasecmp(str, "disabled") == 0 || strcasecmp(str, "none") == 0 )
-		return SILENT;
+		return LOG_SILENT;
 
-	return DEFAULT;
+	return LOG_DEFAULT;
 }
 
+} // namespace ion
 
-
-	

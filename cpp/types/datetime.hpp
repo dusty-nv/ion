@@ -52,7 +52,7 @@ inline timespec time_new( uint64_t nanoseconds )
 }
 
 template<size_t MaxLength>
-inline std::string timefmt( const timespec& time, const char* format, bool localize )
+inline string timefmt( const timespec& time, const char* format, bool localize )
 {
     char str[MaxLength]; 
     struct tm timeinfo;
@@ -63,25 +63,25 @@ inline std::string timefmt( const timespec& time, const char* format, bool local
                    gmtime_r(&time.tv_sec, &timeinfo)
     );
 
-    return std::string(str);
+    return string(str);
 }
 
 template<size_t MaxLength>
-inline std::string timefmt( uint64_t nanoseconds, const char* format, bool localize )
+inline string timefmt( uint64_t nanoseconds, const char* format, bool localize )
 {
     timespec t; t.tv_sec = nanoseconds / NS_PER_SEC;
     return timefmt<MaxLength>(t, format, localize);
 }
 
 template<size_t MaxLength>
-inline std::string timefmt( double seconds, const char* format, bool localize )
+inline string timefmt( double seconds, const char* format, bool localize )
 {
     timespec t; t.tv_sec = seconds;
     return timefmt<MaxLength>(t, format, localize);
 }
 
 template<size_t MaxLength>
-inline std::string timefmt( const char* format, bool localize )
+inline string timefmt( const char* format, bool localize )
 {
     timespec t; time_now(&t);
     return timefmt<MaxLength>(t, format, localize);

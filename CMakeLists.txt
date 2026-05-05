@@ -44,7 +44,6 @@ endforeach()
 add_library(ion SHARED ${ION_SOURCES})
 
 target_include_directories(ion PUBLIC
-    $<BUILD_INTERFACE:${ION_INC_DIR}>
     $<BUILD_INTERFACE:${ION_INC_DIR}/../>
     $<INSTALL_INTERFACE:include>
 )

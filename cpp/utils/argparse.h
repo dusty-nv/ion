@@ -333,11 +333,11 @@ namespace argparse
             {
                 std::vector<std::any> levels;
 
-                for( int i=0; i <= Log::DEBUG; i++ )
-		            levels.emplace_back(std::string(Log::LevelToStr((Log::Level)i)));
+                for( int i=0; i <= ion::LOG_DEBUG; i++ )
+		            levels.emplace_back(std::string(ion::Log::LevelToStr((ion::LogLevel)i)));
 
                 add_argument("--log_file").help("Path to save log output");
-                add_argument("--log_level").choices(levels).default_(std::string(Log::LevelToStr(Log::GetLevel()))).help("Set the logging level");
+                add_argument("--log_level").choices(levels).default_(std::string(ion::Log::LevelToStr(ion::Log::GetLevel()))).help("Set the logging level");
                 add_argument("--verbose").action(store_true).help("Enable verbose logging");
                 add_argument("--debug").action(store_true).help("Enable debug logging");
 
@@ -404,19 +404,19 @@ namespace argparse
             {
                 try 
                 {
-                    Log::Level log_level = Log::LevelFromStr(params.get_value("log_level").c_str());
+                    ion::LogLevel log_level = ion::Log::LevelFromStr(params.get_value("log_level").c_str());
 
                     if( params.get_value<bool>("verbose") )
-                        log_level = Log::VERBOSE;
+                        log_level = ion::LOG_VERBOSE;
                     else if( params.get_value<bool>("debug") )
-                        log_level = Log::DEBUG;
+                        log_level = ion::LOG_DEBUG;
 
-                    Log::SetLevel(log_level);
+                    ion::Log::SetLevel(log_level);
 
                     auto log_file = params.get("log_file");
 
                     if( log_file )
-                        Log::SetFile(log_file.get().c_str());
+                        ion::Log::SetFile(log_file.get().c_str());
                 }
                 catch (name_error const &) 
                 {
