@@ -18,6 +18,9 @@ namespace ion
 ///////////////////////////////////////////////////////////////////
 ///@{
 
+constexpr const char* ISO8601 = "%Y-%m-%dT%H:%M:%SZ";   /** ISO8601 timestamp format */
+constexpr const char* YMD_HMS = "%Y-%m-%d %H:%M:%S";    /** Default timestamp format */
+
 constexpr uint64_t NS_PER_SEC = 1000000000ULL;  /** Multiplier for seconds to nanoseconds  (1e+9) */
 constexpr uint64_t US_PER_SEC = 1000000ULL;     /** Multiplier for seconds to microseconds (1e+6) */
 constexpr uint64_t MS_PER_SEC = 1000ULL;        /** Multiplier for seconds to milliseconds (1e+3) */
@@ -28,7 +31,6 @@ constexpr double MS_TO_SEC = 0.001;             /** Multiplier for milliseconds 
 
 constexpr double NS_TO_MS = 0.000001;           /** Multiplier for nanoseconds to milliseconds (1e-6) */
 constexpr double NS_TO_US = 0.001;              /** Multiplier for nanoseconds to microseconds (1e-3) */
-
 
 /**
  * Return the current system time in nanoseconds (UTC timezone)
@@ -83,26 +85,26 @@ inline uint64_t time_int_safe( const timespec& time );
 /**
  * Format a text representation of the timestamp.
  */
-template<size_t MaxLength=20> 
-inline string timefmt( const timespec& time, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+template<size_t MaxLength=24> 
+inline string timefmt( const timespec& time, const char* format=YMD_HMS, bool localize=true);
 
 /**
  * Format a text representation of the timestamp.
  */
-template<size_t MaxLength=20> 
-inline string timefmt( uint64_t nanoseconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+template<size_t MaxLength=24> 
+inline string timefmt( uint64_t nanoseconds, const char* format=YMD_HMS, bool localize=true);
 
 /**
  * Format a text representation of the timestamp.
  */
-template<size_t MaxLength=20> 
-inline string timefmt( double seconds, const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+template<size_t MaxLength=24> 
+inline string timefmt( double seconds, const char* format=YMD_HMS, bool localize=true);
 
 /**
  * Return a string formatted with the current date/time.
  */
-template<size_t MaxLength=20> 
-inline string timefmt(const char* format="%Y-%m-%d %H:%M:%S", bool localize=true);
+template<size_t MaxLength=24> 
+inline string timefmt(const char* format=YMD_HMS, bool localize=true);
 
 /**
  * Add two timespecs together to get time + delta.
