@@ -2049,6 +2049,12 @@ namespace argparse
                         return *this;
                     }
 
+                    auto def(std::any default_) -> ArgumentBuilder &
+                    {
+                        m_options.default_ = std::move(default_);
+                        return *this;
+                    }
+
                     auto default_(std::any default_) -> ArgumentBuilder &
                     {
                         m_options.default_ = std::move(default_);
