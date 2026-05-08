@@ -18,9 +18,6 @@ namespace ion
 ///////////////////////////////////////////////////////////////////
 ///@{
 
-constexpr const char* ISO8601 = "%Y-%m-%dT%H:%M:%SZ";   /** ISO8601 timestamp format */
-constexpr const char* YMD_HMS = "%Y-%m-%d %H:%M:%S";    /** Default timestamp format */
-
 constexpr uint64_t NS_PER_SEC = 1000000000ULL;  /** Multiplier for seconds to nanoseconds  (1e+9) */
 constexpr uint64_t US_PER_SEC = 1000000ULL;     /** Multiplier for seconds to microseconds (1e+6) */
 constexpr uint64_t MS_PER_SEC = 1000ULL;        /** Multiplier for seconds to milliseconds (1e+3) */
@@ -31,6 +28,10 @@ constexpr double MS_TO_SEC = 0.001;             /** Multiplier for milliseconds 
 
 constexpr double NS_TO_MS = 0.000001;           /** Multiplier for nanoseconds to milliseconds (1e-6) */
 constexpr double NS_TO_US = 0.001;              /** Multiplier for nanoseconds to microseconds (1e-3) */
+
+constexpr const char* ISO8601 = "%Y-%m-%dT%H:%M:%SZ";   /** ISO8601 timestamp format */
+constexpr const char* YMD_HMS = "%Y-%m-%d %H:%M:%S";    /** Default timestamp format */
+
 
 /**
  * Return the current system time in nanoseconds (UTC timezone)
@@ -141,27 +142,32 @@ inline double time_elapsed( double start );
 inline uint64_t time_elapsed( uint64_t start );
 
 /**
- * Put the current thread to sleep for a specified time.
+ * Yield execution of the current thread for a number of seconds.
+ */
+inline void sleep( double time );
+
+/**
+ * Yield execution of the current thread for a specified time.
  */
 inline void sleep( const timespec& duration );
 
 /**
- * Put the current thread to sleep for a specified time.
+ * Yield execution of the current thread for a specified time.
  */
 inline void sleep( time_t seconds, long int nanoseconds );
 
 /**
- * Put the current thread to sleep for a specified number of milliseconds.
+ * Yield execution of the current thread for a number of milliseconds.
  */
 inline void sleep_ms( uint64_t milliseconds );
 
 /**
- * Put the current thread to sleep for a specified number of microseconds.
+ * Yield execution of the current thread for a number of microseconds.
  */
 inline void sleep_us( uint64_t microseconds );
 
 /**
- * Put the current thread to sleep for a specified number of nanoseconds.
+ * Yield execution of the current thread for a number of nanoseconds.
  */
 inline void sleep_ns( uint64_t nanoseconds );
 

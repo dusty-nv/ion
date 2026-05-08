@@ -9,6 +9,7 @@
 namespace ion
 {
 
+// timestamp
 inline uint64_t timestamp()									    	
 { 
     timespec t; 
@@ -16,12 +17,14 @@ inline uint64_t timestamp()
     return time_int(t); 
 }
 
+// time_now
 inline void time_now( timespec* time )				    			
 { 
     /*time->tv_sec=0; time->tv_nsec=0;*/ 
     clock_gettime(CLOCK_REALTIME, time); 
 } 
 
+// time_now
 inline double time_now()				    			            
 { 
     timespec t; 
@@ -29,6 +32,7 @@ inline double time_now()
     return time_double(t); 
 } 
 
+// time_new
 inline timespec time_new()									    	
 { 
     timespec t; 
@@ -37,6 +41,7 @@ inline timespec time_new()
     return t; 
 }
 
+// time_new
 inline timespec time_new( time_t seconds, long int nanoseconds )	
 { 
     timespec t; 
@@ -45,12 +50,14 @@ inline timespec time_new( time_t seconds, long int nanoseconds )
     return t; 
 }
 
+// time_new
 inline timespec time_new( uint64_t nanoseconds )					
 { 
     const time_t sec = nanoseconds / NS_PER_SEC; 
     return time_new(sec, nanoseconds - sec * NS_PER_SEC); 
 }
 
+// timefmt
 template<size_t MaxLength>
 inline string timefmt( const timespec& time, const char* format, bool localize )
 {
@@ -66,6 +73,7 @@ inline string timefmt( const timespec& time, const char* format, bool localize )
     return string(str);
 }
 
+// timefmt
 template<size_t MaxLength>
 inline string timefmt( uint64_t nanoseconds, const char* format, bool localize )
 {
@@ -73,6 +81,7 @@ inline string timefmt( uint64_t nanoseconds, const char* format, bool localize )
     return timefmt<MaxLength>(t, format, localize);
 }
 
+// timefmt
 template<size_t MaxLength>
 inline string timefmt( double seconds, const char* format, bool localize )
 {
@@ -80,6 +89,7 @@ inline string timefmt( double seconds, const char* format, bool localize )
     return timefmt<MaxLength>(t, format, localize);
 }
 
+// timefmt
 template<size_t MaxLength>
 inline string timefmt( const char* format, bool localize )
 {
@@ -87,21 +97,25 @@ inline string timefmt( const char* format, bool localize )
     return timefmt<MaxLength>(t, format, localize);
 }
 
+// time_float
 inline float time_float( const timespec& time )                     
 { 
     return float(time.tv_sec) + time.tv_nsec * 0.000000001f; 
 }
 
+// time_double
 inline double time_double( const timespec& time )                   
 { 
     return double(time.tv_sec) + time.tv_nsec * NS_TO_SEC; 
 }
 
+// time_int
 inline uint64_t time_int( const timespec& time )					
 { 
     return time.tv_sec * NS_PER_SEC + time.tv_nsec; 
 }
 
+// time_int_safe
 inline uint64_t time_int_safe( const timespec& time ) 
 {
     if( time.tv_sec < 0 ) 
@@ -121,6 +135,7 @@ inline uint64_t time_int_safe( const timespec& time )
     return sec * NS_PER_SEC + nsec;
 }
 
+// time_add
 inline timespec time_add( const timespec& a, const timespec& b )	
 { 
 	timespec t; 
@@ -134,6 +149,7 @@ inline timespec time_add( const timespec& a, const timespec& b )
 	return t; 
 }
 
+// time_cmp
 inline int time_cmp( const timespec& a, const timespec& b )
 {
 	if( a.tv_sec < b.tv_sec )
@@ -151,6 +167,7 @@ inline int time_cmp( const timespec& a, const timespec& b )
 	}
 }
 
+// time_delta
 inline void time_delta( const timespec& start, const timespec& end, timespec& result )
 {
 	if( (end.tv_nsec-start.tv_nsec) < 0 ) {
@@ -162,6 +179,7 @@ inline void time_delta( const timespec& start, const timespec& end, timespec& re
 	}
 }
 
+// time_delta
 inline timespec time_delta( const timespec& start, const timespec& end )
 {
 	timespec result;
@@ -169,15 +187,21 @@ inline timespec time_delta( const timespec& start, const timespec& end )
 	return result;
 }
 
+// time_elapsed
 inline double time_elapsed( double start )                      { return time_now() - start; }
 inline uint64_t time_elapsed( uint64_t start )                  { return timestamp() - start; }
 
+// sleep
 inline void sleep( const timespec& duration )                   { nanosleep(&duration, NULL); }
 inline void sleep( time_t seconds, long int nanoseconds )       { sleep(time_new(seconds,nanoseconds)); } 
+inline void sleep( double time )                                { sleep(time_new(time * NS_PER_SEC)); }
+
+// sleep_ms
 inline void sleep_ms( uint64_t milliseconds )                   { sleep(0, milliseconds * 1000000); }
 inline void sleep_us( uint64_t microseconds )                   { sleep(0, microseconds * 1000); }
 inline void sleep_ns( uint64_t nanoseconds )                    { sleep(0, nanoseconds); }
 
+// apptime
 inline uint64_t apptime()                                       { return timestamp() - apptime_start(); }
 
 } // namespace ion
