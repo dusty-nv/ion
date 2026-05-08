@@ -136,7 +136,7 @@ bool mqttClient::Connect( const mqtt_config& config )
     }
 
     // wait for CONNACK reply
-    const int msg_len = readPacket(mConfig.timeout);
+    const int msg_len = readPacket();
 
     if( msg_len < 0 )
     {
@@ -148,7 +148,7 @@ bool mqttClient::Connect( const mqtt_config& config )
 
     if( msg_type != MQTT_MSG_CONNACK )
     {
-        LogError("MQTT received CONNACK from %s (received %s message)", mURL.c_str(), mqtt_message::type_string(msg_type));
+        LogError("MQTT received CONNACK from %s (received %s message)", mURL.c_str(), mqtt_message::type_str(msg_type));
         return false;
     }
 
@@ -304,30 +304,19 @@ int mqttClient::Read( mqtt_message* msg, int timeout )
     if( result <= 0 )
         return result;
 
-    msg->type = MQTTParseMessageType(buffer);
-    msg->qos = MQTTParseMessageQos(buffer);
-    msg->id = mqtt_parse_msg_id(buffer);
-
-    if( msg->type == MQTT_MSG_PUBLISH )
-    {
-        msg->size = mqtt_parse_pub_msg_ptr(buffer, (const uint8_t**)&msg->data);
-        const uint16_t topic_len = mqtt_parse_pub_topic_ptr(buffer, (const uint8_t**)&msg->topic);
-        msg->topic[topic_len] = '\0';
-    }
-    else
-    {
-        msg->size = 0;
-        msg->data = NULL;
-        msg->topic = NULL;
-    }
-
+    if( !msg->parse(buffer, result) );
+        return MQTT_ERROR;
+        
     return 1;
 }
 
 // readPacket
 int mqttClient::readPacket( int timeout, uint8_t** buffer )
 {
-	if( timeout > 0 )
+    if( timeout == MQTT_TIMEOUT )
+        timeout = mConfig.timeout;
+
+	if( timeout >= 0 && !(mConfig.ssl && SSL_pending(mSSL) > 0) )
 	{
 		fd_set fds;
 		struct timeval tmv;
@@ -341,19 +330,16 @@ int mqttClient::readPacket( int timeout, uint8_t** buffer )
 		tmv.tv_usec = 0;
 
 		// select returns 0 if timeout, 1 if input available, -1 if error
-        const int res = select(1, &fds, NULL, NULL, &tmv);
+        const int res = select(mSocket + 1, &fds, NULL, NULL, &tmv);
 
         if( res < 0 ) {
             LogError("Failure in select() on socket %s (errno %i - %s)", mURL.c_str(), errno, strerror(errno));
             return MQTT_ERROR;
         }
-        else if( res ) {
-            LogWarning("MQTT select() timeout during read (%i)", res);
+        else if( res == 0 ) {
+            //LogWarning("MQTT timeout during socket read (%i seconds)", timeout);
             return MQTT_TIMEOUT;
         }
-		/*else if( res == 0 ) {
-			return -2; // timeout
-        }*/
 	}
 
 	int total_bytes = 0, bytes_rcvd = 0;
@@ -459,7 +445,7 @@ bool mqttClient::Subscribe( string_view topic )
         return false;
     }
 
-    const int msg_len = readPacket(mConfig.timeout);
+    const int msg_len = readPacket();
 
 	if( msg_len < 0 )
     {
@@ -471,7 +457,7 @@ bool mqttClient::Subscribe( string_view topic )
 
     if( msg_type != MQTT_MSG_SUBACK )
     {
-        LogError("MQTT expected SUBACK for topic %s (received %s message)", topic.data(), mqtt_message::type_string(msg_type));
+        LogError("MQTT expected SUBACK for topic %s (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
         return false;
     }
 
@@ -507,7 +493,7 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
     if( qos == 1 )
     {
         // PUBACK
-        const int msg_len = readPacket(mConfig.timeout);
+        const int msg_len = readPacket();
 
         if( msg_len < 0 )
         {
@@ -519,7 +505,7 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
 
         if( msg_type != MQTT_MSG_PUBACK )
         {
-            LogError("MQTT expected PUBACK for topic '%s' (received %s message)", topic.data(), mqtt_message::type_string(msg_type));
+            LogError("MQTT expected PUBACK for topic '%s' (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
             return false;
         }
 
@@ -534,7 +520,7 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
     else if( qos == 2 )
     {
         // PUBREC
-        int msg_len = readPacket(mConfig.timeout);
+        int msg_len = readPacket();
 
         if( msg_len < 0 )
         {
@@ -546,7 +532,7 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
 
         if( msg_type != MQTT_MSG_PUBREC )
         {
-            LogError("MQTT expected PUBREC for topic '%s' (received %s message)", topic.data(), mqtt_message::type_string(msg_type));
+            LogError("MQTT expected PUBREC for topic '%s' (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
             return false;
         }
 
@@ -566,7 +552,7 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
         }
 
         // PUBCOMP
-        msg_len = readPacket(mConfig.timeout);
+        msg_len = readPacket();
 
         if( msg_len < 0 )
         {
@@ -578,7 +564,7 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
 
         if( msg_type != MQTT_MSG_PUBCOMP )
         {
-            LogError("MQTT expected PUBCOMP for topic '%s' (received %s message)", topic.data(), mqtt_message::type_string(msg_type));
+            LogError("MQTT expected PUBCOMP for topic '%s' (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
             return false;
         }
 

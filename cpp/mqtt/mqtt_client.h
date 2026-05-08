@@ -27,13 +27,13 @@ public:
     bool Subscribe( string_view topic );
     bool Unsubscribe( string_view topic );
 
-    int Read( mqtt_message* msg, int timeout=0 );
+    int Read( mqtt_message* msg, int timeout=MQTT_TIMEOUT );
 
 protected:
     bool initSSL();
     bool initSocket();
 
-    int readPacket(int timeout, uint8_t** buffer=NULL);
+    int readPacket(int timeout=MQTT_TIMEOUT, uint8_t** buffer=NULL);
     int readPacket(uint8_t* buffer, uint32_t size);
 
     static int sendPacket(void* socket, const void* buffer, uint32_t size);

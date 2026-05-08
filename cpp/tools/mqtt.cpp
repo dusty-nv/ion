@@ -1,18 +1,19 @@
 /*
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
+ *
+ * Test MQTT servers (https://www.mqtt-dashboard.com)
+ *
+ *     --host broker.hivemq.com --port 1883
+ *     --host broker.hivemq.com --port 8883 --ssl
  */
 #include <ion/mqtt.h>
 #include <ion/argparse.h>
 
-using mqtt_status = ion::mqtt_status;
-using namespace ion;
 
-//
-// Test servers from https://www.mqtt-dashboard.com/
-//
-//   --host broker.hivemq.com --port 1883
-//   --host broker.hivemq.com --port 8883 --ssl
-//
+// import MQTT flags
+using namespace ion::mqtt;
+using std::string;
+
 
 int main(int argc, char * argv[]) 
 {
@@ -23,8 +24,9 @@ int main(int argc, char * argv[])
     parser.add_argument("-i", "--id").def(string()).help("Client ID to use for the session");
     parser.add_argument("-u", "--username").def(string()).help("Username for authorized logins");
     parser.add_argument("-P", "--password").def(string()).help("Password for authorized logins");
-    parser.add_argument("-m", "--message").def("HELLO WORLD!").help("Message to publish");
-    parser.add_argument("-q", "--qos").type<uint8_t>().def(0).help("Set the QOS of published messages");
+    parser.add_argument("-m", "--message").def(string("HELLO WORLD!")).help("Message to publish");
+    parser.add_argument("-I", "--interval").type<double>().def(3.0).help("Publishing rate (in seconds)");
+    parser.add_argument("-q", "--qos").type<uint8_t>().def((uint8_t)0).help("Set the QOS of published messages");
 
     parser.add_argument("--publish").help("Topic to publish to");
     parser.add_argument("--subscribe").help("Topic to subscribe to");
@@ -38,7 +40,7 @@ int main(int argc, char * argv[])
     auto args = parser.parse_args(argc, argv);
 
     // connect to server
-    mqttClient client;
+    ion::mqttClient client;
 
     if( !client.Connect({
         .host = args.get_value("host"),
@@ -53,11 +55,60 @@ int main(int argc, char * argv[])
     })) 
         return 1;
 
-    // activate subscriptions
+    // parse publisher options
+    auto pub_value = args.get("publish");
+    auto pub_topic = pub_value ? pub_value.get() : string();
+    
+    const string pub_text = args.get_value("message");
+    const double pub_time = args.get_value<double>("interval");
+    const uint8_t pub_qos = args.get_value<uint8_t>("qos");
+
+    // setup topic subscriptions
     auto subscribe = args.get("subscribe");
+    const int sub_timeout = pub_value ? pub_time : MQTT_TIMEOUT;
 
     if( subscribe && !client.Subscribe(subscribe.get()) )
         return 1;
+
+    // messaging loop
+    double last_pub = 0;
+    
+    while( true )
+    {
+        if( pub_value )
+        {
+            const double now = ion::time_now();
+
+            if( now - last_pub >= pub_time )
+            {
+                const string pub_msg = ion::timefmt() + " " + pub_text;
+                LogInfo("Publishing message to topic '%s' (qos=%hhu size=%zu)   %s", pub_topic.c_str(), pub_qos, pub_msg.size(), pub_msg.c_str());
+                
+                if( client.Publish(pub_topic, pub_msg, pub_qos) )
+                    last_pub = now;
+            }
+        }
+
+        if( subscribe )
+        {
+            ion::mqtt_message msg;
+
+            const int res = client.Read(&msg, sub_timeout);
+
+            if( res == MQTT_OK )
+            {
+                if( msg.type == MQTT_PUBLISH ) {
+                    LogInfo("Received %s message on '%s' (qos=%hhu size=%hu)   %s", msg.type_str(), msg.topic, msg.qos, msg.size, msg.data);
+                }
+                else {
+                    LogInfo("Received %s message", msg.type_str());
+                }
+            }
+            else if( res == MQTT_EOF ) {
+                break;
+            }
+        }
+    }
     
     return 0;
 }
