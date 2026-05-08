@@ -37,7 +37,9 @@ file(MAKE_DIRECTORY ${ION_INC_DIR})
 
 # Collect lib sources + headers
 file(GLOB ION_SOURCES ${ION_SRC_DIR}/*/*.cpp)
-file(GLOB ION_HEADERS ${ION_SRC_DIR}/*/*.h ${ION_SRC_DIR}/*/*.hpp)
+file(GLOB ION_HEADERS ${ION_SRC_DIR}/*/*.h*)
+
+list(FILTER ION_SOURCES EXCLUDE REGEX "${ION_SRC_DIR}/tools/.*")
 
 foreach(include ${ION_HEADERS})
 	message("-- Copying ${include}")
@@ -53,13 +55,18 @@ target_include_directories(ion PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 
-target_compile_features(ion PUBLIC cxx_std_20)
-
 target_link_libraries(ion PRIVATE 
     OpenSSL::SSL OpenSSL::Crypto ${UUID_LIB}
 )
+
+target_compile_features(ion PUBLIC cxx_std_20)
+
 
 # Installation (optional)
 install(TARGETS ion EXPORT ionConfig DESTINATION lib)
 install(EXPORT ionConfig DESTINATION share/ion/cmake)
 install(DIRECTORY ${ION_INC_DIR} DESTINATION include)
+
+
+# Add subdirectories
+add_subdirectory(cpp/tools)
