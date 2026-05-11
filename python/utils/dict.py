@@ -3,7 +3,6 @@ import pprint
 
 from .string import String
 
-__all__ = ['NamedDict', 'merge_dicts', 'filter_keys']
 
 class NamedDict(dict):
     """
@@ -25,6 +24,10 @@ class NamedDict(dict):
     def __init__(self, *args, **kwargs):
         dict.__init__(self, *args, **kwargs)
 
+        for k,v in self.items():
+            if isinstance(v, dict) and not isinstance(v, NamedDict):
+                self[k] = NamedDict(v)
+                
     def __getattr__(self, key):
         if key and key.startswith('__'):
             return super().__getattr__(key)
@@ -58,7 +61,7 @@ class NamedDict(dict):
         return self
 
 
-def merge_dicts(src, dst, recursive=True, replace=True):
+def dict_merge(src, dst, recursive=True, replace=True):
     """
     Recursively merge the source dictionary into the destination.
     """
@@ -66,7 +69,7 @@ def merge_dicts(src, dst, recursive=True, replace=True):
         if isinstance(value, dict):
             node = dst.setdefault(key, {})
             if recursive:
-                merge_dicts(value, node)
+                dict_merge(value, node)
         else:
             if not replace or key not in dst:
                 dst[key] = copy.deepcopy(value)
@@ -74,7 +77,7 @@ def merge_dicts(src, dst, recursive=True, replace=True):
     return dst
 
 
-def filter_keys(src, dst=None, include=[], exclude=[], inplace=False):
+def dict_filter(src, dst=None, include=[], exclude=[], inplace=False):
     """
     Remove keys from a dict by either a list of keys to keep or remove.
     """
@@ -104,3 +107,63 @@ def filter_keys(src, dst=None, include=[], exclude=[], inplace=False):
             dst[key] = src[key]
 
     return dst
+
+
+def dict_remap(src, map={}, keep=False, inplace=False):
+    """
+    Remap keys from the `src` dict to new names from key/value pair mappings in `map`.
+    If `keep=True`, then existing keys from `src` not subject to remapping will be kept.
+    Keys from `map` that are not found in `src` will be skipped and left unpopulated.
+    """
+    if inplace:
+        dst = src
+        src = src.copy()
+    else:
+        dst = copy.deepcopy(src)
+
+    for k,v in src.items():
+        if k in map:
+            dst[map[k]] = v
+            del dst[k]
+        elif not keep:
+            del dst[k]
+
+    return dst
+
+
+def dict_substitution(src, sub={}, recursive=True, reflexive=False, inplace=False):
+    """
+    Substitute string variables from the `sub` dict into the values of the `src` dict.
+    See the `ion.String.sub()` function for rules on variable substitution, e.g. `$my_var`
+    If `reflexive=True` then keys from `src` with string vars will also be added to `sub`.
+    If `inplace=True` then a copy is returned, otherwise the operation is performed on `src`.
+    """
+    if not inplace:
+        src = copy.deepcopy(src)
+
+    if reflexive:
+        sub = sub.copy()
+
+        for k,v in src.items():
+            if isinstance(v, str):
+                sub.setdefault(k,v)
+
+    def sub_recursive(x):
+        for k,v in x.items():
+            if isinstance(v, str):
+                x[k] = String.sub(v, **sub)
+            elif isinstance(v, dict) and recursive:
+                x[k] = sub_recursive(v)
+        return x
+
+    return sub_recursive(src)
+
+
+def pformat(obj, indent=2, sort_dicts=False, **kwargs):
+    """
+    Pretty-print object formatting with preset default options.
+    """
+    return pprint.pformat(obj, indent=indent, sort_dicts=sort_dicts, **kwargs)
+
+
+__all__ = ['NamedDict', 'dict_merge', 'dict_filter', 'dict_remap', 'dict_substitution', 'pformat']

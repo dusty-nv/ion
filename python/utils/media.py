@@ -3,6 +3,9 @@ import base64
 import requests
 
 
+"""
+Lookup of common MIME content types based on file extension
+"""
 MIME_TYPES = {
     # Images
     '.jpg': 'image/jpeg',
@@ -20,7 +23,8 @@ MIME_TYPES = {
     '.mp4': 'video/mp4',
     '.mkv': 'video/matroska',
     '.avi': 'video/x-msvideo',
-
+    '.mov': 'video/quicktime',
+    
     # Audio
     '.aac': 'audio/AAC',
     '.flac': 'audio/flac',

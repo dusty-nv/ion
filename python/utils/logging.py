@@ -44,8 +44,8 @@ LOG_COLOR_PREFIX = 'dark_grey'
 
 
 def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT, 
-            format: str=LOG_FORMAT_DEFAULT, datefmt: str=LOG_DATEFMT_DEFAULT,
-            style: str=LOG_STYLE_DEFAULT, name: str=None, **kwargs):
+           format: str=LOG_FORMAT_DEFAULT, datefmt: str=LOG_DATEFMT_DEFAULT,
+           style: str=LOG_STYLE_DEFAULT, name: str=None, **kwargs):
     """
     Configure the logging system with output formatting options.
     

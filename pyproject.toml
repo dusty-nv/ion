@@ -16,6 +16,7 @@ dependencies = [
   "termcolor",
   "requests",
   "openai",
+  "pillow",
   "tzlocal",
   "pytz",
 ]

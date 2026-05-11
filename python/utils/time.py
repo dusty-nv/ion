@@ -86,10 +86,10 @@ def localize(datetime: dt.datetime, tz: dt.timezone | str = None) -> dt.datetime
     """
     if tz is None:
         tz = local_tz()
+    elif isinstance(tz, str):
+        tz = pytz.timezone(tz)
 
-    #tz = pytz.timezone(tz)
     #return tz.localize(datetime)
-
     return datetime.astimezone(tz)
 
 def local_tz() -> dt.timezone:
@@ -98,7 +98,7 @@ def local_tz() -> dt.timezone:
     """
     return tzlocal.get_localzone()
 
-def parse_datetime(datetime: str) -> dt.datetime:
+def parse(datetime: str) -> dt.datetime:
     """
     Parse a variety of string formats into date/time
     """
@@ -106,27 +106,35 @@ def parse_datetime(datetime: str) -> dt.datetime:
 
 def parse_time(time: str) -> dt.time:
     """
-    Parse time strings (ex: '1pm', '18:30:00 UTC')
+    Parse time strings with no date component (ex: '1pm', '18:30:00 UTC')
     """
     return dateutil.parser.parse(time).timetz()
 
-def parse_timedelta(time: str) -> dt.timedelta:
+def parse_delta(time: str) -> dt.timedelta:
     """
     Parse time intervals (ex: '1h30m', '1 day', '4:15')
     """
     return dt.timedelta(seconds=pytimeparse.parse(time))
 
-def format(obj: dt.datetime | dt.time | int, local_tz: dt.timezone=None):
+def format(obj: dt.datetime | dt.time | int, fmt: str = None, tz: dt.timezone | str = None):
     """
-    Generic time/date formatting for a variety of objects.
+    Generic time/date formatting, localized to the given timezone.
     """
-    if isinstance(obj, int):
-        t = localize(dt.datetime.fromtimestamp(obj/1000.0, tz=dt.timezone.utc), local_tz)
-        return t.strftime("%Y-%m-%d %H:%M:%S") + f".{t.microsecond // 1000:03d}"
+    if isinstance(obj, (int,float)):
+        if not fmt:
+            fmt = '%Y-%m-%d %H:%M:%S.%f'
+        if isinstance(obj, int):
+            obj = obj / 1000.0
+        t = localize(dt.datetime.fromtimestamp(obj, tz=dt.timezone.utc), tz)
+        return t.strftime(fmt) #+ f".{t.microsecond // 1000:03d}"
     elif isinstance(obj, dt.datetime):
-        return obj.strftime('%Y-%m-%d %H:%M:%S %Z')
+        if not fmt:
+            fmt = '%Y-%m-%d %H:%M:%S %Z'
+        return obj.strftime(fmt)
     elif isinstance(obj, dt.time):
-        return obj.strftime('%H:%M%p %Z')
+        if not fmt:
+            fmt = '%H:%M%p %Z'
+        return obj.strftime(fmt)
     else:
         raise ValueError(f"time.format() object must be datetime or time (was '{type(obj)}')")
 

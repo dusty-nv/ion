@@ -155,8 +155,8 @@ class String:
         Perform variable substitution, where occurances of keys from kwargs
         are replaced in the string in the form of `$VAR` or `${VAR}`.
 
-        The variable names are automatically capitalized, and substitution is
-        applied recursively where nested references are still replaced.
+        Substitution is applied recursively, where nested references are still 
+        replaced (i.e. if the strings being substituted also include variables)
         """
         if not text or not kwargs:
             return text
@@ -168,8 +168,8 @@ class String:
             last = text
 
             for k,v in kwargs.items():
-                a = '$' + k.upper()
-                b = '${' + k.upper() + '}'
+                a = '$' + k #.upper()
+                b = '${' + k + '}'
                 text = text.replace(a, b).replace(b, v)
 
             if text == last: # no changes made
