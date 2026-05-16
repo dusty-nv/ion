@@ -170,7 +170,12 @@ namespace argparse
 
                     auto get() const -> std::string
                     {
-                        return get<std::string>();
+                        //return get<std::string>();
+                        
+                        if( m_value.has_value() )
+                            return std::any_cast<std::string>(m_value);
+
+                        return std::string();
                     }
 
                     template<typename T>
@@ -195,7 +200,17 @@ namespace argparse
                     {
                         if (auto const it = m_parameters.find(name); it == m_parameters.end())
                         {
-                            throw name_error(std::format("no such argument: '{}'", name));
+                            std::string n2(name);
+                            std::replace( n2.begin(), n2.end(), '-', '_');
+
+                            if (auto const nt = m_parameters.find(n2); nt == m_parameters.end())
+                            {
+                                throw name_error(std::format("no such argument: '{}'", name));
+                            }
+                            else
+                            {
+                                return nt->second;
+                            }
                         }
                         else
                         {
