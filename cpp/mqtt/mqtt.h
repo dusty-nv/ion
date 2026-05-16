@@ -18,7 +18,7 @@ enum mqtt_status
     MQTT_OK = 1,               /**< Request completed successfully */
     MQTT_EOF = 0,              /**< Disconnection or no data read */
     MQTT_ERROR = -1,           /**< An I/O error occurred */
-    MQTT_TIMEOUT = -2          /**< The operation timed out */
+    MQTT_TIMEOUT = -2,         /**< The operation timed out */
 };
 
 
@@ -90,12 +90,13 @@ struct mqtt_message
     uint8_t  type;      /**< Message type from `mqtt_message_type` enum */
     uint8_t  qos;       /**< Quality-of-service level (0, 1, or 2) */
     uint16_t id;        /**< Unique message ID (only set for qos > 0) */
+    uint64_t timestamp; /**< RX timestamp of the packet (in nanoseconds) */
     char*    topic;     /**< Topic name (MQTT_PUBLISH messages only) */
     uint8_t* data;      /**< Payload data (MQTT_PUBLISH messages only) */
     uint16_t size;      /**< Payload size (MQTT_PUBLISH messages only) */
 
     /// Parse raw MQTT packet into struct
-    bool parse(uint8_t* buffer, size_t size);
+    bool parse(uint8_t* buffer, size_t size, uint16_t remlen, uint8_t rlb);
 
     /// Return message type code as string
     inline const char* type_str() const;

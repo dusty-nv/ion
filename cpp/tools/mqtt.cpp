@@ -52,7 +52,7 @@ int main(int argc, char * argv[])
 
     auto args = parser.parse_args(argc, argv);
 
-    if( args.get("build_info") )
+    if( args.get_value<bool>("build_info") )
     {
         print_info();
         return 0;

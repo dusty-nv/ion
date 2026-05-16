@@ -298,20 +298,16 @@ bool mqttClient::initSSL()
 // Read
 int mqttClient::Read( mqtt_message* msg, int timeout )
 {
-    uint8_t* buffer = NULL;
-    const int result = readPacket(timeout, &buffer);
+    const int res = readPacket(timeout, msg);
 
-    if( result <= 0 )
-        return result;
-
-    if( !msg->parse(buffer, result) )
-        return MQTT_ERROR;
+    if( res <= 0 )
+        return res;
 
     return MQTT_OK;
 }
 
 // readPacket
-int mqttClient::readPacket( int timeout, uint8_t** buffer )
+int mqttClient::readPacket( int timeout, mqtt_message* buffer )
 {
     if( timeout == MQTT_TIMEOUT )
         timeout = mConfig.timeout;
@@ -348,6 +344,7 @@ int mqttClient::readPacket( int timeout, uint8_t** buffer )
     if( (bytes_rcvd = readPacket(mRxBuffer, mConfig.maxMessageSize)) <= 0 )
         return bytes_rcvd;
 
+    const uint64_t timestamp = ion::timestamp();
 	total_bytes += bytes_rcvd; // keep tally of total bytes
     
 	if( total_bytes < 2 )
@@ -357,7 +354,9 @@ int mqttClient::readPacket( int timeout, uint8_t** buffer )
     }
 
 	// total length = remaining length + byte 1 of fixed header + remaining length part of fixed header
-	const uint32_t packet_length = mqtt_parse_rem_len(mRxBuffer) + mqtt_num_rem_len_bytes(mRxBuffer) + 1;
+	const uint8_t rlb = mqtt_num_rem_len_bytes(mRxBuffer);
+    const uint16_t rem_len = mqtt_parse_rem_len(mRxBuffer);
+    const uint32_t packet_length = rem_len + rlb + 1;
 
     if( packet_length > mConfig.maxMessageSize )
     {
@@ -373,8 +372,13 @@ int mqttClient::readPacket( int timeout, uint8_t** buffer )
 		total_bytes += bytes_rcvd;
 	}
 
-    if( buffer != NULL )
-        *buffer = mRxBuffer;
+    if( buffer != NULL ) 
+    {
+        if( !buffer->parse(mRxBuffer, packet_length, rem_len, rlb) )
+            return MQTT_ERROR;
+
+        buffer->timestamp = timestamp;
+    }
 
 	return packet_length;
 }
@@ -418,6 +422,7 @@ inline int mqttClient::readPacket(uint8_t* buffer, uint32_t size)
     }
 }
 
+
 // sendPacket
 int mqttClient::sendPacket(void* socket, const void* buffer, uint32_t size)
 {
@@ -451,29 +456,8 @@ bool mqttClient::Subscribe( string_view topic )
         return false;
     }
 
-    const int msg_len = readPacket();
-
-	if( msg_len < 0 )
-    {
-        LogWarning("MQTT did not receive SUBACK for topic '%s' from %s", topic.data(), mURL.c_str());
+    if( Wait(MQTT_SUBACK, msg_id) != MQTT_OK )
         return false;
-    }
-
-    const uint8_t msg_type = MQTTParseMessageType(mRxBuffer);
-
-    if( msg_type != MQTT_MSG_SUBACK )
-    {
-        LogError("MQTT expected SUBACK for topic %s (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
-        return false;
-    }
-
-	const uint16_t msg_rx = mqtt_parse_msg_id(mRxBuffer);
-
-	if( msg_id != msg_rx )
-    {
-        LogError("MQTT expected SUBACK for topic %s with msg_id=%hu (received msg_id=%hu)", topic.data(), msg_id, msg_rx);
-        return false;
-    }
 
     LogSuccess("MQTT subscribed to topic '%s' from %s", topic.data(), mURL.c_str());
     return true;
@@ -499,56 +483,14 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
     if( qos == 1 )
     {
         // PUBACK
-        const int msg_len = readPacket();
-
-        if( msg_len < 0 )
-        {
-            LogWarning("MQTT did not receive PUBACK for publishing to topic '%s' with QOS=%hhu", topic.data(), qos);
+        if( Wait(MQTT_PUBACK, msg_id) != MQTT_OK )
             return false;
-        }
-
-        const uint8_t msg_type = MQTTParseMessageType(mRxBuffer);
-
-        if( msg_type != MQTT_MSG_PUBACK )
-        {
-            LogError("MQTT expected PUBACK for topic '%s' (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
-            return false;
-        }
-
-        const uint16_t msg_rx = mqtt_parse_msg_id(mRxBuffer);
-
-        if( msg_id != msg_rx )
-        {
-            LogError("MQTT expected PUBACK for topic %s with msg_id=%hu (received msg_id=%hu)", topic.data(), msg_id, msg_rx);
-            return false;
-        }
     }
     else if( qos == 2 )
     {
         // PUBREC
-        int msg_len = readPacket();
-
-        if( msg_len < 0 )
-        {
-            LogWarning("MQTT did not receive PUBREC for publishing to topic '%s' with QOS=%hhu", topic.data(), qos);
+        if( Wait(MQTT_PUBREC, msg_id) != MQTT_OK )
             return false;
-        }
-
-        uint8_t msg_type = MQTTParseMessageType(mRxBuffer);
-
-        if( msg_type != MQTT_MSG_PUBREC )
-        {
-            LogError("MQTT expected PUBREC for topic '%s' (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
-            return false;
-        }
-
-        uint16_t msg_rx = mqtt_parse_msg_id(mRxBuffer);
-
-        if( msg_id != msg_rx )
-        {
-            LogError("MQTT expected PUBREC for topic %s with msg_id=%hu (received msg_id=%hu)", topic.data(), msg_id, msg_rx);
-            return false;
-        }
 
         // PUBREL
         if( mqtt_pubrel(mSession, msg_id) <= 0 )
@@ -558,33 +500,41 @@ bool mqttClient::Publish( string_view topic, string_view msg, uint8_t qos, bool 
         }
 
         // PUBCOMP
-        msg_len = readPacket();
-
-        if( msg_len < 0 )
-        {
-            LogWarning("MQTT did not receive PUBCOMP for publishing to topic '%s' with QOS=%hhu", topic.data(), qos);
+        if( Wait(MQTT_PUBCOMP, msg_id) != MQTT_OK )
             return false;
-        }
-
-        msg_type = MQTTParseMessageType(mRxBuffer);
-
-        if( msg_type != MQTT_MSG_PUBCOMP )
-        {
-            LogError("MQTT expected PUBCOMP for topic '%s' (received %s message)", topic.data(), mqtt_message::type_str(msg_type));
-            return false;
-        }
-
-        msg_rx = mqtt_parse_msg_id(mRxBuffer);
-
-        if( msg_id != msg_rx )
-        {
-            LogError("MQTT expected PUBCOMP for topic %s with msg_id=%hu (received msg_id=%hu)", topic.data(), msg_id, msg_rx);
-            return false;
-        }
     }
 
     return true;
 }
 
+// Wait
+int mqttClient::Wait( uint8_t type, uint16_t msg_id, int timeout )
+{
+    const int msg_len = readPacket(timeout);
+
+	if( msg_len <= 0 )
+    {
+        LogWarning("MQTT did not receive %s message from %s", mqtt_message::type_str(type), mURL.c_str());
+        return MQTT_ERROR;
+    }
+
+    const uint8_t msg_type = MQTTParseMessageType(mRxBuffer);
+
+    if( msg_type != type )
+    {
+        LogError("MQTT expected to receive %s message (was %s)", mqtt_message::type_str(type), mqtt_message::type_str(msg_type));
+        return MQTT_ERROR;
+    }
+
+	const uint16_t msg_rx = mqtt_parse_msg_id(mRxBuffer);
+
+	if( msg_id != msg_rx )
+    {
+        LogError("MQTT expected to receive %s message with ID=%hu (was ID=%hu)", mqtt_message::type_str(type), msg_id, msg_rx);
+        return MQTT_ERROR;
+    }
+
+    return MQTT_OK;
+}
 
 } // namespace ion
