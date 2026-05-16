@@ -10,11 +10,24 @@
 
 namespace ion
 {
+    /**
+     * Common type aliases
+     */
+    template <typename T> 
+    using vector = std::vector<T>;
     using string = std::string;
     using string_view = std::string_view;
 
-    template <typename T>
-    using vector = std::vector<T>;
-}
+    /**
+     * SAFE_DELETE() macro that checks if a pointer exists
+     * before deleting it, and then sets it to NULL.
+     */
+    #define SAFE_DELETE(x)  \
+        if( x != NULL ) {   \
+            delete x;       \
+            x = NULL;       \
+        }
+
+} // namespace ion
 
 #endif
