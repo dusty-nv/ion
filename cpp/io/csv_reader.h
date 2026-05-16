@@ -58,7 +58,7 @@ public:
 	inline friend std::ostream& operator << (std::ostream& out, const csvData& obj);
 	
 	// split string by delimiters into list of tokens
-	inline static std::vector<csvData> Parse( const char* str, const char* delimiters=",;\t " );
+	static inline std::vector<csvData> Parse( const char* str, const char* delimiters=",;\t " );
 
 	// fill list of tokens with string split by delimiters
 	static bool Parse( std::vector<csvData>& data, const char* str, const char* delimiters=",;\t " );

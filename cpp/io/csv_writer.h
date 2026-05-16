@@ -86,8 +86,8 @@ private:
  */
 namespace csv
 {
-	inline static csvWriter& endl( csvWriter& file );
-	inline static csvWriter& flush( csvWriter& file );
+	static inline csvWriter& endl( csvWriter& file );
+	static inline csvWriter& flush( csvWriter& file );
 }
 
 } // namespace ion

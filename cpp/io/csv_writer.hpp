@@ -112,14 +112,14 @@ namespace csv
 {
 
 // endl
-inline static csvWriter& endl( csvWriter& file )
+static inline csvWriter& endl( csvWriter& file )
 {
     file.EndLine();
     return file;
 }
 
 // flush
-inline static csvWriter& flush( csvWriter& file )
+static inline csvWriter& flush( csvWriter& file )
 {
     file.Flush();
     return file;
