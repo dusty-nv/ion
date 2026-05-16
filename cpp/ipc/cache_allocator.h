@@ -27,7 +27,7 @@ public:
     inline void Reset();
 
     inline T* Next();
-    inline void Free(T* obj);
+    inline void Free(T* item);
 
 private:
     T *head, *tail, *heap;

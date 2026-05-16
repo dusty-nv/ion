@@ -90,14 +90,14 @@ template<typename T> inline T* CacheAllocator<T>::Next()
 }
 
 // Free
-template<typename T> inline void CacheAllocator<T>::Free(T* obj)
+template<typename T> inline void CacheAllocator<T>::Free(T* item)
 {
     if( !head )
         head = tail;
 
-    obj->next = NULL;
-    tail->next = obj;
-    tail = obj;
+    item->next = NULL;
+    tail->next = item;
+    tail = item;
 }
 
 } // namespace ion
