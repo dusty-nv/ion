@@ -1,6 +1,6 @@
 #
 # Dependencies:
-#   sudo apt install cmake libssl-dev uuid-dev 
+#   sudo apt install cmake libssl-dev uuid-dev libcurl4-openssl-dev
 #
 # Build:
 #   mkdir build
@@ -14,6 +14,7 @@ project(ion CXX)
 
 
 # locate dependencies
+find_package(CURL REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_library(UUID_LIB uuid)
 
@@ -56,7 +57,8 @@ target_include_directories(ion PUBLIC
 )
 
 target_link_libraries(ion PRIVATE 
-    OpenSSL::SSL OpenSSL::Crypto ${UUID_LIB}
+    OpenSSL::SSL OpenSSL::Crypto 
+    CURL::libcurl ${UUID_LIB}
 )
 
 target_compile_features(ion PUBLIC cxx_std_20)

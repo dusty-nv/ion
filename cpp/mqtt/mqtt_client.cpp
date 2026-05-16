@@ -25,10 +25,10 @@ namespace ion
 // Constructor
 mqttClient::mqttClient()
 {
-    mConnected = false;
-    mRxBuffer = NULL;
-    mSession = NULL;
     mSocket = -1;
+    mSession = NULL;
+    mRxBuffer = NULL;
+    mConnected = false;
     
     mSSL = NULL;
     mSSLCert = NULL;
@@ -304,10 +304,10 @@ int mqttClient::Read( mqtt_message* msg, int timeout )
     if( result <= 0 )
         return result;
 
-    if( !msg->parse(buffer, result) );
+    if( !msg->parse(buffer, result) )
         return MQTT_ERROR;
-        
-    return 1;
+
+    return MQTT_OK;
 }
 
 // readPacket
@@ -359,9 +359,15 @@ int mqttClient::readPacket( int timeout, uint8_t** buffer )
 	// total length = remaining length + byte 1 of fixed header + remaining length part of fixed header
 	const uint32_t packet_length = mqtt_parse_rem_len(mRxBuffer) + mqtt_num_rem_len_bytes(mRxBuffer) + 1;
 
+    if( packet_length > mConfig.maxMessageSize )
+    {
+        LogError("MQTT packet exceeds the maximum message size (%u vs %u)", packet_length, mConfig.maxMessageSize);
+        return MQTT_ERROR;
+    }
+
 	while( total_bytes < packet_length )
 	{
-        if( (bytes_rcvd = readPacket(mRxBuffer + total_bytes, mConfig.maxMessageSize)) <= 0 )
+        if( (bytes_rcvd = readPacket(mRxBuffer + total_bytes, packet_length - total_bytes)) <= 0 ) // mConfig.maxMessageSize - total_bytes
             return bytes_rcvd;
 
 		total_bytes += bytes_rcvd;

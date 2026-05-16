@@ -6,7 +6,7 @@
 
 #include <ion/mqtt.h>
 
-namespace ion
+namespace ion::mqtt
 {
 
 /**
@@ -21,6 +21,9 @@ public:
 
     bool Connect( const mqtt_config& config );
     bool Disconnect();
+   
+    inline bool IsConnected() const             { return mConnected; }
+    inline const mqtt_config& GetConfig() const { return mConfig; }
     
     bool Publish( string_view topic, string_view msg, uint8_t qos=0, bool retain=false );
 

@@ -49,7 +49,7 @@ enum mqtt_message_type
  */
 constexpr uint16_t MQTT_TCP_PORT = 1883;   /**< MQTT default port (TCP) */
 constexpr uint16_t MQTT_SSL_PORT = 8883;   /**< MQTT default port (SSL) */
-constexpr uint16_t MQTT_MAX_SIZE = 1500;   /**< MQTT default max message size (bytes) */
+constexpr uint16_t MQTT_MAX_SIZE = 4096;   /**< MQTT default max message size (bytes) */
 constexpr uint16_t MQTT_RX_TIMEOUT = 10;   /**< MQTT default timeout (in seconds) */
 constexpr uint16_t MQTT_KEEP_ALIVE = 30;   /**< MQTT default ping interval (in seconds) */
 

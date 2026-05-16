@@ -15,6 +15,18 @@ using namespace ion::mqtt;
 using std::string;
 
 
+void print_info()
+{
+    printf("\nMQTT message types:\n\n");
+
+    for( uint8_t i=1; i < 15; i++ )
+    {
+        const uint8_t msg_type = (i << 4);
+        printf("  * %-3hhu  %s\n", msg_type, mqtt_message::type_str(msg_type));
+    }
+}
+
+
 int main(int argc, char * argv[]) 
 {
     auto parser = argparse::ArgumentParser().description("MQTT publish/subscribe client");
@@ -34,10 +46,17 @@ int main(int argc, char * argv[])
     parser.add_argument("--clean").action(argparse::store_true).help("Start with a clean session");
     parser.add_argument("--timeout").type<uint16_t>().def(MQTT_RX_TIMEOUT).help("Time in seconds between sending pings");
     parser.add_argument("--keep-alive").type<uint16_t>().def(MQTT_KEEP_ALIVE).help("Time in seconds between sending pings");
+    parser.add_argument("--build-info").action(argparse::store_true).help("Print diagnostic build info and exit");
 
     parser.add_logging();
 
     auto args = parser.parse_args(argc, argv);
+
+    if( args.get("build_info") )
+    {
+        print_info();
+        return 0;
+    }
 
     // connect to server
     ion::mqttClient client;
