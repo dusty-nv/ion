@@ -457,6 +457,11 @@ ssize_t file_size( string_view path )
 		LogError("Could not read file size of %s (errno %i - %s)", path.data(), errno, strerror(errno));
 		return -1;
 	}
+	else if( fstat.st_size == 0 )
+	{
+		LogWarning("Empty file:  %s", path.data());
+		return 0;
+	}
 
 	return fstat.st_size;
 }
