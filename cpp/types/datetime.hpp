@@ -5,6 +5,7 @@
 #define __ION_DATETIME_HPP_
 
 #include <ion/datetime.h>
+#include <string.h>
 
 namespace ion
 {
@@ -16,6 +17,12 @@ inline uint64_t timestamp()
     time_now(&t); 
     return time_int(t); 
 }
+
+// get_time
+inline double get_time()				    			            
+{ 
+    return time_now(); 
+} 
 
 // time_now
 inline void time_now( timespec* time )				    			
@@ -55,46 +62,6 @@ inline timespec time_new( uint64_t nanoseconds )
 { 
     const time_t sec = nanoseconds / NS_PER_SEC; 
     return time_new(sec, nanoseconds - sec * NS_PER_SEC); 
-}
-
-// timefmt
-template<size_t MaxLength>
-inline string timefmt( const timespec& time, const char* format, bool localize )
-{
-    char str[MaxLength]; 
-    struct tm timeinfo;
-
-    const size_t len = strftime(
-        str, sizeof(str), format, 
-        localize ? localtime_r(&time.tv_sec, &timeinfo) : 
-                   gmtime_r(&time.tv_sec, &timeinfo)
-    );
-
-    return string(str);
-}
-
-// timefmt
-template<size_t MaxLength>
-inline string timefmt( uint64_t nanoseconds, const char* format, bool localize )
-{
-    timespec t; t.tv_sec = nanoseconds / NS_PER_SEC;
-    return timefmt<MaxLength>(t, format, localize);
-}
-
-// timefmt
-template<size_t MaxLength>
-inline string timefmt( double seconds, const char* format, bool localize )
-{
-    timespec t; t.tv_sec = seconds;
-    return timefmt<MaxLength>(t, format, localize);
-}
-
-// timefmt
-template<size_t MaxLength>
-inline string timefmt( const char* format, bool localize )
-{
-    timespec t; time_now(&t);
-    return timefmt<MaxLength>(t, format, localize);
 }
 
 // time_float
@@ -185,6 +152,61 @@ inline timespec time_delta( const timespec& start, const timespec& end )
 	timespec result;
 	time_delta(start, end, result);
 	return result;
+}
+
+// timefmt
+template<size_t MaxLength>
+inline string timefmt( const timespec& time, string_view format, bool localize )
+{
+    char str[MaxLength]; 
+    struct tm timeinfo;
+    
+    if( localize )
+        localtime_r(&time.tv_sec, &timeinfo);
+    else
+        gmtime_r(&time.tv_sec, &timeinfo);
+
+    const auto ms = format.find(".%ms");
+
+    if( ms != format.npos ) {
+        char subfmt[MaxLength];
+        strcpy(subfmt, format.data()); 
+        snprintf(subfmt + ms + 1, 4, "%.03i", (int)(time.tv_nsec / 1000000));
+        strftime(str, sizeof(str), subfmt, &timeinfo);
+    }
+    else {
+        strftime(str, sizeof(str), format.data(), &timeinfo); 
+    }
+
+    return string(str);
+}
+
+// timefmt
+template<size_t MaxLength>
+inline string timefmt( uint64_t nanoseconds, string_view format, bool localize )
+{
+    timespec t; 
+    t.tv_sec = nanoseconds / NS_PER_SEC; 
+    t.tv_nsec = nanoseconds - t.tv_sec * NS_PER_SEC;
+    return timefmt<MaxLength>(t, format, localize);
+}
+
+// timefmt
+template<size_t MaxLength>
+inline string timefmt( double seconds, string_view format, bool localize )
+{
+    timespec t; 
+    t.tv_sec = seconds;
+    t.tv_nsec = (seconds - t.tv_sec) * NS_PER_SEC;
+    return timefmt<MaxLength>(t, format, localize);
+}
+
+// timefmt
+template<size_t MaxLength>
+inline string timefmt( string_view format, bool localize )
+{
+    timespec t; time_now(&t);
+    return timefmt<MaxLength>(t, format, localize);
 }
 
 // time_elapsed

@@ -29,14 +29,20 @@ constexpr double MS_TO_SEC = 0.001;             /** Multiplier for milliseconds 
 constexpr double NS_TO_MS = 0.000001;           /** Multiplier for nanoseconds to milliseconds (1e-6) */
 constexpr double NS_TO_US = 0.001;              /** Multiplier for nanoseconds to microseconds (1e-3) */
 
-constexpr const char* ISO8601 = "%Y-%m-%dT%H:%M:%SZ";   /** ISO8601 timestamp format */
-constexpr const char* YMD_HMS = "%Y-%m-%d %H:%M:%S";    /** Default timestamp format */
+constexpr const char* ISO8601  = "%Y-%m-%dT%H:%M:%SZ";    /** ISO8601 timestamp format */
+constexpr const char* YMD_HMS  = "%Y-%m-%d %H:%M:%S";     /** Default timestamp format */
+constexpr const char* YMD_HMMS = "%Y-%m-%d %H:%M:%S.%ms"; /** With subsecond-precision */
 
 
 /**
  * Return the current system time in nanoseconds (UTC timezone)
  */
 inline uint64_t timestamp();
+
+/**
+ * Return the current system time in seconds (UTC timezone)
+ */
+inline double get_time();
 
 /**
  * Return the current system time in seconds (UTC timezone)
@@ -84,35 +90,6 @@ inline uint64_t time_int( const timespec& time );
 inline uint64_t time_int_safe( const timespec& time );
 
 /**
- * Format a text representation of the timestamp.
- */
-template<size_t MaxLength=24> 
-inline string timefmt( const timespec& time, const char* format=YMD_HMS, bool localize=true);
-
-/**
- * Format a text representation of the timestamp.
- */
-template<size_t MaxLength=24> 
-inline string timefmt( uint64_t nanoseconds, const char* format=YMD_HMS, bool localize=true);
-
-/**
- * Format a text representation of the timestamp.
- */
-template<size_t MaxLength=24> 
-inline string timefmt( double seconds, const char* format=YMD_HMS, bool localize=true);
-
-/**
- * Return a string formatted with the current date/time.
- */
-template<size_t MaxLength=24> 
-inline string timefmt(const char* format=YMD_HMS, bool localize=true);
-
-/**
- * Add two timespecs together to get time + delta.
- */
-inline timespec time_add( const timespec& a, const timespec& b );
-
-/**
  * Compare two timestamps.
  *
  * @return 0, if timestamp A equals timestamp B
@@ -122,14 +99,19 @@ inline timespec time_add( const timespec& a, const timespec& b );
 inline int time_cmp( const timespec& a, const timespec& b );
 
 /**
- * Find the difference or elapsed time between two timespecs.
+ * Add two timespecs together to get time + delta.
  */
-inline void time_delta( const timespec& start, const timespec& end, timespec& result );
+inline timespec time_add( const timespec& a, const timespec& b );
 
 /**
  * Find the difference or elapsed time between two timespecs.
  */
 inline timespec time_delta( const timespec& start, const timespec& end );
+
+/**
+ * Find the difference or elapsed time between two timespecs.
+ */
+inline void time_delta( const timespec& start, const timespec& end, timespec& result );
 
 /**
  * Calculate the elapsed time between now and the given time (in seconds)
@@ -140,6 +122,52 @@ inline double time_elapsed( double start );
  * Calculate the elapsed time between now and the given time (in seconds)
  */
 inline uint64_t time_elapsed( uint64_t start );
+
+/**
+ * Format a text representation of the timestamp, converted to the local timezone by default.
+ * @note the format specifiers are those supported by `strftime()`
+ */
+template<size_t MaxLength=24> 
+inline string timefmt( const timespec& time, string_view format=YMD_HMS, bool localize=true);
+
+/**
+ * Format a text representation of the timestamp, converted to the local timezone by default.
+ * @note the format specifiers are those supported by `strftime()`
+ */
+template<size_t MaxLength=24> 
+inline string timefmt( uint64_t nanoseconds, string_view format=YMD_HMS, bool localize=true);
+
+/**
+ * Format a text representation of the timestamp, converted to the local timezone by default.
+ * @note the format specifiers are those supported by `strftime()`
+ */
+template<size_t MaxLength=24> 
+inline string timefmt( double seconds, string_view format=YMD_HMS, bool localize=true);
+
+/**
+ * Return a string of the current date/time, converted to the local timezone by default.
+ * @note the format specifiers are those supported by `strftime()`
+ */
+template<size_t MaxLength=24> 
+inline string timefmt(string_view format=YMD_HMS, bool localize=true);
+
+/**
+ * Parse date/time string from a variety of formats into timespec object (UTC timezone)
+ * Supported specifications include ISO8601, RFC3339, RFC2822, and other common formats.
+ *
+ * @returns False on an error or if the string was in an unrecognized format.
+ *          Otherwise returns true and the timespec converted to UTC timezone.
+ */
+bool time_parse(string_view str, timespec& out);
+
+/**
+ * Parse date/time string from a variety of formats into UTC timestamp (in nanoseconds)
+ * Supported specifications include ISO8601, RFC3339, RFC2822, and other common formats.
+ *
+ * @returns 0 on an error, date overflow/underflow, or unrecognized format.
+ *          Otherwise returns the timestamp in nanoseconds (UTC timezone)
+ */
+uint64_t time_parse(string_view str);
 
 /**
  * Yield execution of the current thread for a number of seconds.
@@ -172,14 +200,14 @@ inline void sleep_us( uint64_t microseconds );
 inline void sleep_ns( uint64_t nanoseconds );
 
 /**
- * Reference timestamp of when the process started.
- */
-uint64_t apptime_start();
-
-/**
  * Retrieve the elapsed time since the process started (in nanoseconds).
  */
 inline uint64_t apptime();
+
+/**
+ * Reference timestamp of when the process started.
+ */
+uint64_t apptime_start();
 
 ///@}
 
