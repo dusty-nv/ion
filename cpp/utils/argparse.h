@@ -154,7 +154,7 @@ namespace argparse
 
     class ArgumentParser
     {
-        private:
+        public:
             class Value
             {
                 public:
@@ -238,6 +238,7 @@ namespace argparse
                     std::map<std::string, Value, std::less<>> m_parameters;
             };
 
+        private:
             struct Token
             {
                 std::string m_token;
@@ -353,7 +354,7 @@ namespace argparse
 
                 add_argument("--log_file").help("Path to save log output");
                 add_argument("--log_level").choices(levels).default_(std::string(ion::Log::LevelToStr(ion::Log::GetLevel()))).help("Set the logging level");
-                add_argument("--verbose").action(store_true).help("Enable verbose logging");
+                add_argument("-v", "--verbose").action(store_true).help("Enable verbose logging");
                 add_argument("--debug").action(store_true).help("Enable debug logging");
 
                 return std::move(*this);
@@ -2140,4 +2141,6 @@ namespace argparse
             OptString m_version;
             Handle m_handle = Handle::errors_help_version;
     };
+
+    using Parameters = ArgumentParser::Parameters;
 }
