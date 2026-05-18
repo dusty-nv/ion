@@ -28,6 +28,16 @@ namespace ion
             x = NULL;       \
         }
 
+    /**
+     * SAFE_FREE() macro that checks if a pointer exists
+     * before freeing it, and then sets it to NULL.
+     */
+    #define SAFE_FREE(x)    \
+        if( x != NULL ) {   \
+            ::free(x);      \
+            x = NULL;       \
+        }
+
 } // namespace ion
 
 #endif
