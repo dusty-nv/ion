@@ -82,16 +82,18 @@ template<typename T> inline T* CacheAllocator<T>::Next()
     if( !head || !head->next )
         return NULL;
 
-    T* obj = head;
+    T* item = head;
     head = head->next;
-    obj->next = NULL;
+    item->next = NULL;
 
-    return obj;
+    return item;
 }
 
 // Free
 template<typename T> inline void CacheAllocator<T>::Free(T* item)
 {
+    std::unique_lock<std::mutex> lock(mutex);
+    
     if( !head )
         head = tail;
 

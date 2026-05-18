@@ -32,6 +32,7 @@ public:
 private:
     T *head, *tail, *heap;
     size_t capacity;
+    std::mutex mutex;
 };
 
 template <typename T> using cache_allocator = CacheAllocator<T>;
