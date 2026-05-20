@@ -14,6 +14,7 @@ project(ion CXX)
 
 
 # locate dependencies
+find_package(ZLIB REQUIRED)
 find_package(CURL REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_library(UUID_LIB uuid)
@@ -53,12 +54,13 @@ add_library(ion SHARED ${ION_SOURCES})
 
 target_include_directories(ion PUBLIC
     $<BUILD_INTERFACE:${ION_INC_DIR}/../>
+    $<BUILD_INTERFACE:${ION_SRC_DIR}/image/stb>
     $<INSTALL_INTERFACE:include>
 )
 
 target_link_libraries(ion PRIVATE 
     OpenSSL::SSL OpenSSL::Crypto 
-    CURL::libcurl ${UUID_LIB}
+    CURL::libcurl ZLIB::ZLIB ${UUID_LIB}
 )
 
 target_compile_features(ion PUBLIC cxx_std_20)
