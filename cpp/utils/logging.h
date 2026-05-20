@@ -137,15 +137,21 @@ protected:
 ///@{
 
 #ifdef LOG_DISABLE_TIMESTAMP
-	#define LogMessageLevel(level, format, args...) \
+	#define LogMessageLevel(level, format, args...) { \
 		if( level <= ion::Log::GetLevel() ) \
-			fprintf(ion::Log::GetFile(), format LOG_NEWLINE, ## args)
+			fprintf(ion::Log::GetFile(), format LOG_NEWLINE, ## args); \
+			if( ion::Log::GetFile() != stdout ) \
+				fflush(ion::Log::GetFile()); \
+		}
 #else
 	#define LogMessageLevel(level, format, args...) \
-		if( level <= ion::Log::GetLevel() ) \
+		if( level <= ion::Log::GetLevel() ) { \
 			fprintf(ion::Log::GetFile(), \
 				LOG_COLOR_DARK_GRAY "[%s]" LOG_COLOR_RESET format LOG_NEWLINE, \
-				ion::timefmt().c_str(), ## args)
+				ion::timefmt().c_str(), ## args); \
+			if( ion::Log::GetFile() != stdout ) \
+				fflush(ion::Log::GetFile()); \
+		}
 #endif
 
 #ifdef LOG_DISABLE_NEWLINE
