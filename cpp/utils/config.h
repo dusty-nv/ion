@@ -38,6 +38,22 @@ namespace ion
             x = NULL;       \
         }
 
+    /**
+     * min() template with reduced type strictness vs std::min()
+     */
+    template <typename TA, typename TB>
+    inline TA min( const TA a, const TB b ) {
+        return (a < b) ? a : b;
+    }
+
+    /**
+     * max() template with reduced type strictness vs std::max()
+     */
+    template <typename TA, typename TB>
+    inline TA max( const TA a, const TB b ) {
+        return (a > b) ? a : b;
+    }
+
 } // namespace ion
 
 #endif
