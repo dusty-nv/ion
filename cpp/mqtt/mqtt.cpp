@@ -63,6 +63,7 @@ bool mqtt_message::parse(uint8_t* buf, size_t length, uint16_t remlen, uint8_t r
         // fixed header length = 1 for "flags" byte + rlb for length bytes
 		uint16_t len = *(buf+1+rlb)<<8;	// MSB of topic UTF
 		len |= *(buf+1+rlb+1);	        // LSB of topic UTF
+        
 		// start of topic = add 1 for "flags", rlb for remaining length, 2 for UTF
 		uint8_t* topic_buf = (buf + (1+rlb+2));
 
@@ -75,6 +76,10 @@ bool mqtt_message::parse(uint8_t* buf, size_t length, uint16_t remlen, uint8_t r
 
         topic[len] = '\0';
         data[size] = '\0';
+
+        if( len > 10 ) {
+            LogWarning("Unusual topic length=%hu in MQTT message:  %s", len, topic);
+        }
     }
     else
     {
