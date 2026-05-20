@@ -352,8 +352,8 @@ namespace argparse
                 for( int i=0; i <= ion::LOG_DEBUG; i++ )
 		            levels.emplace_back(std::string(ion::Log::LevelToStr((ion::LogLevel)i)));
 
-                add_argument("--log_file").help("Path to save log output");
-                add_argument("--log_level").choices(levels).default_(std::string(ion::Log::LevelToStr(ion::Log::GetLevel()))).help("Set the logging level");
+                add_argument("--log-file").help("Path to save log output");
+                add_argument("--log-level").choices(levels).default_(std::string(ion::Log::LevelToStr(ion::Log::GetLevel()))).help("Set the logging level");
                 add_argument("-v", "--verbose").action(store_true).help("Enable verbose logging");
                 add_argument("--debug").action(store_true).help("Enable debug logging");
 
