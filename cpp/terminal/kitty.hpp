@@ -8,7 +8,9 @@
 
 #include <unistd.h>
 #include <string.h>
+#include <cstdarg>
 
+#include <ion/logging.h>
 
 namespace ion {
 
@@ -22,6 +24,168 @@ inline uint KittyTerminal::GetWidth() const   { return width; }
 inline uint KittyTerminal::GetHeight() const  { return height; }
 
 
+// AddEventHandler
+template<typename F> 
+void KittyTerminal::AddEventHandler(F&& f)
+{
+	eventHandlers.emplace_back(std::forward<F>(f));
+}
+
+// SetColors
+inline bool KittyTerminal::SetColors(uint8_t fg, uint8_t bg)
+{
+	const bool has_fg = (fg != COLOR_DEFAULT);
+	const bool has_bg = (bg != COLOR_DEFAULT);
+
+	if( !has_fg && !has_bg )
+		return false;
+
+	// adjust color indexing
+	bg += 10;
+
+	if( has_fg && has_bg )
+		print("\x1B[0;%hhu;%hhum", fg, bg);
+	else if( has_fg )
+		print("\x1B[0;%hhum", fg);
+	else if( has_bg )
+		print("\x1B[0;%hhum", bg);
+
+	return true;
+}
+
+
+// ResetColors
+inline void KittyTerminal::ResetColors()
+{
+	put("\x1B[0m");
+}
+
+
+// DrawRect
+inline void KittyTerminal::DrawRect(int x, int y, int width, int height,
+									uint8_t fg, uint8_t bg, uint8_t s)
+{
+	const wchar_t styles[][8] = {
+		{ L'┏', L'━', L'┓', L'┃', L'┛', L'━', L'┗', L'┃' },
+		{ L'┌', L'─', L'┐', L'│', L'┘', L'─', L'└', L'│' },
+		{ L'▛', L'▀', L'▜', L'▐', L'▟', L'▄', L'▙', L'▌' },
+		{ L'╭', L'─', L'╮', L'│', L'┘', L'─', L'╰', L'│' },
+	};
+
+	bool colors = SetColors(fg, bg);
+
+	// header
+	print("\x1B[%i;%iH%lc", y, x, styles[s][0]);
+	put(styles[s][1], width - 2);
+	put(styles[s][2]);
+
+	// rows
+	for( int r=1; r < height-1; r++ )
+	{
+		print("\x1B[%i;%iH%lc", y + r, x, styles[s][7]);
+		put(' ', width - 2);
+		put(styles[s][3]);
+	}
+
+	// footer
+	print("\x1B[%i;%iH%lc", y + height - 1, x, styles[s][6]);
+	put(styles[s][5], width - 2);
+	put(styles[s][4]);
+	
+	if( colors )
+		ResetColors();
+}
+
+
+// Put
+inline uint KittyTerminal::put(char c, uint repeat)
+{
+	if( outputLen + repeat >= sizeof(outputBuffer) )
+		Flush();
+
+	for( uint n=0; n < repeat; n++ )
+		outputBuffer[outputLen++] = c;
+
+	return repeat;
+}
+
+// Put
+inline uint KittyTerminal::put(wchar_t c, uint repeat)
+{
+	char* output = outputBuffer + outputLen;
+	const uint size = wcrtomb(output, c, NULL);
+	const uint tlen = size * repeat;
+
+	if( outputLen + tlen >= sizeof(outputBuffer) )
+		Flush();
+
+	for( uint n=1; n < repeat; n++ ) {
+		output += size;
+		memcpy(output, output-size, size);
+	}
+
+	outputLen += tlen;
+	return repeat;
+}
+
+// Put
+inline uint KittyTerminal::put(const char* str, size_t len)
+{
+	if( !str )
+		return 0;
+
+	if( !len ) {
+		len = strlen(str);
+		if( !len ) return 0;
+	}
+
+	if( outputLen + len >= sizeof(outputBuffer) )
+		Flush();
+
+	memcpy(outputBuffer + outputLen, str, len);
+	outputLen += len;
+	return len;
+}
+
+// Print
+inline uint KittyTerminal::print(const char* fmt, ...)
+{
+	va_list args;
+	va_start(args, fmt);
+
+	while(true)
+	{
+		const int res = vsnprintf(
+			outputBuffer + outputLen, 
+			sizeof(outputBuffer) - outputLen, 
+			fmt, args
+		);
+
+		if( res <= 0 )
+			return 0;
+
+		if( outputLen + res < sizeof(outputBuffer) ) {
+			outputLen += res;
+			return res;
+		}
+		else {
+			Flush(); // partial write
+			continue;
+		}
+	}
+}
+
+// Flush
+inline void KittyTerminal::Flush()
+{
+	if( !outputLen )
+		return;
+
+	::write(STDOUT_FILENO, outputBuffer, outputLen);
+	const uint res = outputLen;
+	outputLen = 0;
+}
+
 // Write
 inline void KittyTerminal::Write(const char* str, size_t len)
 {
@@ -34,7 +198,7 @@ inline void KittyTerminal::Write(const char* str, size_t len)
 }
 
 // Flush
-inline void KittyTerminal::Flush(const char* str) 
+/*inline void KittyTerminal::Flush(const char* str) 
 {
     if( str != NULL ) {
         while(true) {
@@ -46,7 +210,7 @@ inline void KittyTerminal::Flush(const char* str)
     }
 
     fflush(stdout);
-}
+}*/
 
 // Clear
 inline void KittyTerminal::Clear() 
@@ -139,7 +303,7 @@ inline void KittyEvent::print(const char* end, bool flush) const
         printf("%-11s  type=%hhu%s", type_str(), type, end);
 
     if( flush )
-        KittyTerminal::Flush(end);
+        fflush(stdout);
 }
 
 //-----------------------------------------------------------------------------

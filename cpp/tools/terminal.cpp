@@ -9,6 +9,12 @@ using namespace ion::kitty;
 using std::string;
 
 
+void onEvent(const KittyEvent& event)
+{
+    event.print();
+}
+
+
 int main(int argc, char * argv[]) 
 {
     auto parser = argparse::ArgumentParser().description("Kitty Graphics Protocol for rendering images in terminal");
@@ -23,35 +29,31 @@ int main(int argc, char * argv[])
     parser.add_logging();
 
     auto args = parser.parse_args(argc, argv);
-    const string img_path = args.get_value("load");
 
-    if( img_path.empty() )
-        return 0;
-
+    // setup terminal
     KittyTerminal term(true);
-    KittyImage img;
 
-    term.Clear();
+    term.AddEventHandler(onEvent);
+    //term.AddEventHandler(std::bind_front(&MyStruct::onEvent, &s));
 
-    if( !img.Load(img_path, args.get_value<int>("width"), args.get_value<int>("height")) )
-        return 1;
+    term.DrawRect(20, term.GetRows() - 6, 10, 10, BLUE);
+    term.DrawRect(32, term.GetRows() - 6, 10, 10, LIGHT_GREEN, GREEN, STYLE_ROUND);
 
-    int x = args.get_value<int>("x");
-    int y = args.get_value<int>("y");
+    // load/display image
+    if( args.get("load") )
+    {
+        KittyImage img;
 
-    img.Display(x, y);
+        if( !img.Load(args.get_value("load"), args.get_value<int>("width"), args.get_value<int>("height")) )
+            return 1;
 
-    //ion::sleep(2.0);
+        int x = args.get_value<int>("x");
+        int y = args.get_value<int>("y");
 
-#if 0
-    for( int n=1; n < 10; n++ ) {
-        term.SetPosition(n, n);
-        printf("HELLO!");
-        fflush(stdout);
-        ion::sleep(0.5);
+        img.Display(x, y);
     }
-#endif
 
+    // poll for events
     while(true)
     {
         const int res = term.PollEvents(1000);

@@ -24,12 +24,14 @@ KittyTerminal::KittyTerminal( bool init ) : rows(0), cols(0), width(0), height(0
 	// set global instance
 	instance = this;
 
-	// clear input buffer
+	// clear I/O buffers
 	memset(inputBuffer, 0, sizeof(inputBuffer));
+	memset(outputBuffer, 0, sizeof(outputBuffer));
 
 	inputStatus = KITTY_OK;
 	inputStart = 0;
 	inputEnd = 0;
+	outputLen = 0;
 
 	// save original termio
 	termRaw = new termios();
@@ -58,6 +60,10 @@ bool KittyTerminal::Init()
 	// direct logs to file
 	if( Log::GetFile() == stdout )
 		Log::SetFile(("./" + basename(process_path()) + ".log").c_str());
+
+	// enable UTF-8
+	setlocale(LC_ALL, "");
+	setlocale(LC_CTYPE, "");
 
 	// enable raw I/O
 	cfmakeraw(termRaw);
@@ -210,13 +216,15 @@ int KittyTerminal::readInput(int timeout)
 // DispatchEvent
 int KittyTerminal::DispatchEvent(const KittyEvent& event)
 {
-    event.print();
-
 	// check for exit keys (ESC and Ctrl+C)
 	if( event.key(KEY_ESCAPE) )
 		inputStatus = KITTY_EXIT;
 	else if( event.key('c') && event.mods & KEY_CTRL )
 		inputStatus = KITTY_EXIT;
+
+	// invoke event handlers
+	for( auto& handler : eventHandlers ) 
+		handler(event);
 
 	return inputStatus;
 }
@@ -225,6 +233,9 @@ int KittyTerminal::DispatchEvent(const KittyEvent& event)
 int KittyTerminal::PollEvents(int timeout)
 {
 #if 1
+	// flush output before blocking
+	Flush();
+
 	// changed to streaming parser
 	return readInput(timeout);
 #else
