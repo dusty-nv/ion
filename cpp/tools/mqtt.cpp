@@ -26,6 +26,18 @@ void print_info()
     }
 }
 
+string repeat(const string& str, uint repeat=1)
+{
+    if( repeat <= 1 )
+        return str;
+
+    string x = str;
+
+    for( uint n=1; n < repeat; n++ )
+        x += str;
+
+    return x;
+}
 
 int main(int argc, char * argv[]) 
 {
@@ -78,7 +90,7 @@ int main(int argc, char * argv[])
     auto pub_value = args.get("publish");
     auto pub_topic = pub_value ? pub_value.get() : string();
     
-    const string pub_text = args.get_value("message");
+    const string pub_text = repeat(args.get_value("message"), 1);
     const double pub_time = args.get_value<double>("interval");
     const uint8_t pub_qos = args.get_value<uint8_t>("qos");
 
