@@ -5,6 +5,7 @@
 #define __ION_STRING_HPP_
 
 #include <ion/string.h>
+#include <algorithm>
 
 
 namespace ion
