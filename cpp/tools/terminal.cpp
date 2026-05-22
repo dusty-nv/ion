@@ -36,8 +36,8 @@ int main(int argc, char * argv[])
     term.AddEventHandler(onEvent);
     //term.AddEventHandler(std::bind_front(&MyStruct::onEvent, &s));
 
-    term.DrawRect(20, term.GetRows() - 6, 10, 10, BLUE);
-    term.DrawRect(32, term.GetRows() - 6, 10, 10, LIGHT_GREEN, GREEN, STYLE_ROUND);
+    term.DrawRect(20, term.GetRows() - 10, 10, 10, BLUE);
+    term.DrawRect(32, term.GetRows() - 10, 15, 10, LIGHT_GREEN, GREEN, STYLE_ROUND);
 
     // load/display image
     if( args.get("load") )

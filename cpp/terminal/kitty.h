@@ -72,7 +72,8 @@ public:
 	inline uint print(const char* fmt, ...);
 
 	inline void Flush();
-
+	static bool VerifyCaps();
+	
 	// immediate output
 	inline static void Clear();
 	inline static void Write(const char* str, size_t len=0);
@@ -82,7 +83,7 @@ public:
 	inline static void SetAlternateMode(bool enabled);
 
 	static inline KittyTerminal* Instance() { return instance; }
-
+	
 protected:
 	static KittyTerminal* instance;
 

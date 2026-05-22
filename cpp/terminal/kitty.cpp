@@ -21,23 +21,17 @@ KittyTerminal* KittyTerminal::instance = NULL; // global instance
 // Constructor
 KittyTerminal::KittyTerminal( bool init ) : rows(0), cols(0), width(0), height(0)
 {
-	// set global instance
-	instance = this;
-
-	// clear I/O buffers
-	memset(inputBuffer, 0, sizeof(inputBuffer));
-	memset(outputBuffer, 0, sizeof(outputBuffer));
-
 	inputStatus = KITTY_OK;
 	inputStart = 0;
 	inputEnd = 0;
 	outputLen = 0;
 
-	// save original termio
+	// clear I/O buffers
+	memset(inputBuffer, 0, sizeof(inputBuffer));
+	memset(outputBuffer, 0, sizeof(outputBuffer));
+
 	termRaw = new termios();
 	termOrg = new termios();
-	
-	tcgetattr(0, termOrg);
 
 	if( init )
 		Init();
@@ -46,17 +40,24 @@ KittyTerminal::KittyTerminal( bool init ) : rows(0), cols(0), width(0), height(0
 // Destructor
 KittyTerminal::~KittyTerminal()
 {
-	Restore();
+	if( instance == this ) {
+		instance = NULL; 
+		Restore(); 
+	}
 
 	SAFE_DELETE(termRaw);
 	SAFE_DELETE(termOrg);
-
-	instance = NULL;
 }
 
 // Init
 bool KittyTerminal::Init()
 {
+	// confirm capabilities
+	if( !VerifyCaps() ) {
+		LogError("Failed to initialize interactive terminal session (unsupported configuration)");
+		return false;
+	}
+
 	// direct logs to file
 	if( Log::GetFile() == stdout )
 		Log::SetFile(("./" + basename(process_path()) + ".log").c_str());
@@ -67,6 +68,7 @@ bool KittyTerminal::Init()
 
 	// enable raw I/O
 	cfmakeraw(termRaw);
+	tcgetattr(0, termOrg);
 	tcsetattr(0, TCSANOW, termRaw);
 
 	// get window dims
@@ -102,6 +104,7 @@ bool KittyTerminal::Init()
     //int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
     //fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
 
+	instance = this; // set global instance
 	return true;
 }
 
@@ -120,6 +123,24 @@ bool KittyTerminal::Restore()
 	ShowCursor(true);
 	SetAlternateMode(false);
 	tcsetattr(0, TCSANOW, termOrg);
+
+	return true;
+}
+
+// VerifyCaps
+bool KittyTerminal::VerifyCaps()
+{
+	const char* term = getenv("TERM");
+
+	if( !term ) {
+		LogWarning("Unknown terminal environment ($TERM variable not set)");
+		return false;
+	}
+
+	if( !strstr(term, "kitty") ) {
+		LogWarning("Terminal environment is not compatible with Kitty (%s)", term);
+		return false;
+	}
 
 	return true;
 }
