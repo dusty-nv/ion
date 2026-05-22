@@ -5,108 +5,28 @@
 #include <ion/thread.h>
 #include <ion/logging.h>
 
+#include <sys/mman.h>
+#include <pthread.h>
 #include <unistd.h>
 #include <malloc.h>
 #include <sched.h>
-#include <string.h>
-#include <sys/mman.h>
+#include <thread>
 
 
 namespace ion
 {
 
-// constructor
-Thread::Thread()
-{
-	mThreadStarted = false;
-}
-
-
-// destructor
-Thread::~Thread()
-{
-	Stop();
-}
-
-
-// Run
-void Thread::Run()
-{
-	LogError("Unimplemented Thread::Run() -- please provide your own Run() function or entry point");
-}
-
-
-// DefaultEntry
-void* Thread::DefaultEntry( void* param )
-{
-	// the Thread object is contained in the param
-	Thread* thread = (Thread*)param;
-	
-	// call the virtual Run() function
-	thread->Run();
-
-	// now that the thread has exited, make sure the object knows
-	thread->mThreadStarted = false;
-	return 0;
-}
-
-
-// Start
-bool Thread::Start()
-{
-	return Start(&Thread::DefaultEntry, this);
-}
-
-
-// Start
-bool Thread::Start( ThreadEntry entry, void* user_param )
-{
-	// make sure this thread object hasn't already been started
-	if( mThreadStarted )
-	{
-		LogError("Thread already initialized");
-		return false;
-	}
-
-	// pthread_attr_setstacksize(&attr, PTHREAD_STACK_MIN + THREAD_STACK_SIZE);
-
-	if( pthread_create(&mThreadID, NULL, entry, user_param) != 0 )
-	{
-		LogError("Thread::Start() failed to create pthread");
-		return false;
-	}
-
-	mThreadStarted = true;
-	return true;
-}
-
-
-// Stop
-void Thread::Stop( bool wait )
-{
-	if( !mThreadStarted )
-		return;
-	
-	if( wait )
-		pthread_join(mThreadID, NULL);
-	
-	mThreadStarted = false;
-}
-
-	
 // GetMaxPriorityLevel
 int Thread::GetMaxPriority()
 {
 	return sched_get_priority_max(SCHED_FIFO);
 }
 
-
 // GetMinPriorityLevel
 int Thread::GetMinPriority()
 {
 	return sched_get_priority_min(SCHED_FIFO);
 }
-
 
 // GetPriority
 int Thread::GetPriority( pthread_t* thread_ptr )
@@ -129,7 +49,6 @@ int Thread::GetPriority( pthread_t* thread_ptr )
 
 	return schedp.sched_priority;
 }
-
 
 // SetPriority
 bool Thread::SetPriority( int priority, pthread_t* thread_ptr )
@@ -156,11 +75,8 @@ bool Thread::SetPriority( int priority, pthread_t* thread_ptr )
 }
 
 
-static int THREAD_STACK_SIZE = 200 * 1024;
-static int PREALLOC_SIZE     = 200 * 1024 * 1024;
-
 // InitRealtime
-void Thread::InitRealtime()
+void Thread::InitRealtime( size_t preallocation )
 {
 	// disable paging for the current process
 	mlockall(MCL_CURRENT | MCL_FUTURE);				// forgetting munlockall() when done!
@@ -172,10 +88,10 @@ void Thread::InitRealtime()
 	mallopt(M_MMAP_MAX, 0);
 
 	unsigned int page_size = sysconf(_SC_PAGESIZE);
-	unsigned char * buffer = (unsigned char *)malloc(PREALLOC_SIZE);
+	unsigned char * buffer = (unsigned char *)malloc(preallocation);
 
 	// touch each page in this piece of memory to get it mapped into RAM
-	for(int i = 0; i < PREALLOC_SIZE; i += page_size)
+	for(int i = 0; i < preallocation; i += page_size)
 	{
 		// each write to this buffer will generate a pagefault.
 		// once the pagefault is handled a page will be locked in memory and never
@@ -200,7 +116,7 @@ void Thread::Yield( unsigned int ms )
 
 
 // SetAffinity
-bool Thread::SetAffinity( unsigned int cpuID, pthread_t* thread_ptr )
+bool Thread::SetAffinity( uint32_t cpuID, pthread_t* thread_ptr )
 {
 	pthread_t thread;
 	cpu_set_t cpu_set;
@@ -235,11 +151,16 @@ bool Thread::SetAffinity( unsigned int cpuID, pthread_t* thread_ptr )
 	return true;
 }
 
-
-// GetCPU
-int Thread::GetCPU()
+// GetActiveCPU
+int Thread::GetActiveCPU()
 {
 	return sched_getcpu();
+}
+
+// GetNumCPU
+int Thread::GetNumCPU()
+{
+	return std::thread::hardware_concurrency();
 }
 
 } // namespace ion
