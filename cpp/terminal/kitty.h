@@ -8,6 +8,7 @@
 #include <ion/kitty_image.h>
 #include <ion/kitty_style.h>
 
+#include <ion/io_stream.h>
 #include <functional>
 
 
@@ -33,7 +34,7 @@ enum KittyStatus
  * Kitty terminal for graphical console applications
  * with support for image transport and interactive input.
  */
-class KittyTerminal
+class KittyTerminal : public StreamIO<>
 {
 public:
 	KittyTerminal( bool init=false );
@@ -41,7 +42,8 @@ public:
 
 	bool Init();
 	bool Restore();
-	
+	bool Clear();
+
 	// input events
 	int PollEvents(int timeout=-1);
 	int DispatchEvent(const KittyEvent& event);
@@ -56,31 +58,19 @@ public:
 	inline uint GetHeight() const;
 
 	// shape drawing
-	inline void DrawRect(int x, int y, int width, int height,
-						 uint8_t foreground=COLOR_DEFAULT,
-						 uint8_t background=COLOR_DEFAULT,
-						 uint8_t style=STYLE_DEFAULT);
+	void DrawRect(int x, int y, int width, int height,
+				  uint8_t foreground=COLOR_DEFAULT,
+				  uint8_t background=COLOR_DEFAULT,
+				  uint8_t style=STYLE_DEFAULT);
 
 	// colors
 	inline bool SetColors(uint8_t foreground, uint8_t background);
 	inline void ResetColors();
-
-	// buffered output
-	inline uint put(char c, uint repeat=1);
-	inline uint put(wchar_t c, uint repeat=1);
-	inline uint put(const char* str, size_t len=0);
-	inline uint print(const char* fmt, ...);
-
-	inline void Flush();
 	static bool VerifyCaps();
-	
-	// immediate output
-	inline static void Clear();
-	inline static void Write(const char* str, size_t len=0);
 
-	inline static void ShowCursor(bool visible);
-	inline static void SetPosition(int x, int y);
-	inline static void SetAlternateMode(bool enabled);
+	inline void ShowCursor(bool visible);
+	inline void SetPosition(int x, int y);
+	inline void SetAlternateMode(bool enabled);
 
 	static inline KittyTerminal* Instance() { return instance; }
 	
@@ -96,20 +86,8 @@ protected:
 	uint height;
 	uint rows;
 	uint cols;
+	uint status;
 
-	// output
-	uint outputLen;
-	char outputBuffer[16384];
-
-	// input
-	uint inputStatus;
-	uint inputStart;
-	uint inputEnd;
-	char inputBuffer[16384];
-
-	int readInput(int timeout);
-	int readInput(int timeout, char* out, size_t size);
-	
 	// events
 	size_t parse_csi_key(const char* buf, size_t len, size_t pos);
 	size_t parse_ascii_key(const char* buf, size_t len, size_t pos);

@@ -6,11 +6,6 @@
 
 #include <ion/kitty.h>
 
-#include <unistd.h>
-#include <string.h>
-#include <cstdarg>
-
-#include <ion/logging.h>
 
 namespace ion {
 
@@ -53,169 +48,16 @@ inline bool KittyTerminal::SetColors(uint8_t fg, uint8_t bg)
 	return true;
 }
 
-
 // ResetColors
 inline void KittyTerminal::ResetColors()
 {
-	put("\x1B[0m");
+	puts("\x1B[0m");
 }
-
-
-// DrawRect
-inline void KittyTerminal::DrawRect(int x, int y, int width, int height,
-									uint8_t fg, uint8_t bg, uint8_t s)
-{
-	const wchar_t styles[][8] = {
-		{ L'┏', L'━', L'┓', L'┃', L'┛', L'━', L'┗', L'┃' },
-		{ L'┌', L'─', L'┐', L'│', L'┘', L'─', L'└', L'│' },
-		{ L'▛', L'▀', L'▜', L'▐', L'▟', L'▄', L'▙', L'▌' },
-		{ L'╭', L'─', L'╮', L'│', L'┘', L'─', L'╰', L'│' },
-	};
-
-	bool colors = SetColors(fg, bg);
-
-	// header
-	print("\x1B[%i;%iH%lc", y, x, styles[s][0]);
-	put(styles[s][1], width - 2);
-	put(styles[s][2]);
-
-	// rows
-	for( int r=1; r < height-1; r++ )
-	{
-		print("\x1B[%i;%iH%lc", y + r, x, styles[s][7]);
-		put(' ', width - 2);
-		put(styles[s][3]);
-	}
-
-	// footer
-	print("\x1B[%i;%iH%lc", y + height - 1, x, styles[s][6]);
-	put(styles[s][5], width - 2);
-	put(styles[s][4]);
-	
-	if( colors )
-		ResetColors();
-}
-
-
-// Put
-inline uint KittyTerminal::put(char c, uint repeat)
-{
-	if( outputLen + repeat >= sizeof(outputBuffer) )
-		Flush();
-
-	for( uint n=0; n < repeat; n++ )
-		outputBuffer[outputLen++] = c;
-
-	return repeat;
-}
-
-// Put
-inline uint KittyTerminal::put(wchar_t c, uint repeat)
-{
-	char* output = outputBuffer + outputLen;
-	const uint size = wcrtomb(output, c, NULL);
-	const uint tlen = size * repeat;
-
-	if( outputLen + tlen >= sizeof(outputBuffer) )
-		Flush();
-
-	for( uint n=1; n < repeat; n++ ) {
-		output += size;
-		memcpy(output, output-size, size);
-	}
-
-	outputLen += tlen;
-	return repeat;
-}
-
-// Put
-inline uint KittyTerminal::put(const char* str, size_t len)
-{
-	if( !str )
-		return 0;
-
-	if( !len ) {
-		len = strlen(str);
-		if( !len ) return 0;
-	}
-
-	if( outputLen + len >= sizeof(outputBuffer) )
-		Flush();
-
-	memcpy(outputBuffer + outputLen, str, len);
-	outputLen += len;
-	return len;
-}
-
-// Print
-inline uint KittyTerminal::print(const char* fmt, ...)
-{
-	va_list args;
-	va_start(args, fmt);
-
-	while(true)
-	{
-		const int res = vsnprintf(
-			outputBuffer + outputLen, 
-			sizeof(outputBuffer) - outputLen, 
-			fmt, args
-		);
-
-		if( res <= 0 )
-			return 0;
-
-		if( outputLen + res < sizeof(outputBuffer) ) {
-			outputLen += res;
-			return res;
-		}
-		else {
-			Flush(); // partial write
-			continue;
-		}
-	}
-}
-
-// Flush
-inline void KittyTerminal::Flush()
-{
-	if( !outputLen )
-		return;
-
-	::write(STDOUT_FILENO, outputBuffer, outputLen);
-	const uint res = outputLen;
-	outputLen = 0;
-}
-
-// Write
-inline void KittyTerminal::Write(const char* str, size_t len)
-{
-	if( len == 0 )
-		len = strlen(str);
-
-	::write(STDOUT_FILENO, str, len);
-	//puts(str);
-	//fflush(stdout);
-}
-
-// Flush
-/*inline void KittyTerminal::Flush(const char* str) 
-{
-    if( str != NULL ) {
-        while(true) {
-            const char c = *str;
-            if(c == '\n')      return;
-            else if(c == '\0') break;
-            ++str;
-        }
-    }
-
-    fflush(stdout);
-}*/
 
 // Clear
-inline void KittyTerminal::Clear() 
+inline bool KittyTerminal::Clear() 
 {
-	Write("\x1B[2J");
+	return Write("\x1B[2J") > 0;
 }
 
 // ShowCursor
@@ -230,8 +72,7 @@ inline void KittyTerminal::ShowCursor(bool visible)
 // SetPosition
 inline void KittyTerminal::SetPosition(int x, int y)
 {
-	printf("\x1B[%d;%dH", y, x);
-    fflush(stdout);
+	print("\x1B[%d;%dH", y, x);
 }
 
 // SetAlternateMode (other code: ?47h / ?47l)

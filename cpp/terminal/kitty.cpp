@@ -19,17 +19,8 @@ KittyTerminal* KittyTerminal::instance = NULL; // global instance
 
 
 // Constructor
-KittyTerminal::KittyTerminal( bool init ) : rows(0), cols(0), width(0), height(0)
+KittyTerminal::KittyTerminal( bool init ) : rows(0), cols(0), width(0), height(0), status(KITTY_OK)
 {
-	inputStatus = KITTY_OK;
-	inputStart = 0;
-	inputEnd = 0;
-	outputLen = 0;
-
-	// clear I/O buffers
-	memset(inputBuffer, 0, sizeof(inputBuffer));
-	memset(outputBuffer, 0, sizeof(outputBuffer));
-
 	termRaw = new termios();
 	termOrg = new termios();
 
@@ -145,55 +136,33 @@ bool KittyTerminal::VerifyCaps()
 	return true;
 }
 
-// ReadInput
-int KittyTerminal::readInput(int timeout, char* out, size_t size)
+// DispatchEvent
+int KittyTerminal::DispatchEvent(const KittyEvent& event)
 {
-	struct pollfd fds[1];
-    memset(fds, 0, sizeof(fds));
-    fds[0].fd = fileno(stdin);
-    fds[0].events = POLLIN;
+	// check for exit keys (ESC and Ctrl+C)
+	if( event.key(KEY_ESCAPE) )
+		status = KITTY_EXIT;
+	else if( event.key('c') && event.mods & KEY_CTRL )
+		status = KITTY_EXIT;
 
-	const int res = poll(fds, 1, timeout);
+	// invoke event handlers
+	for( auto& handler : eventHandlers ) 
+		handler(event);
 
-    if( res < 0 )
-        return KITTY_ERROR;
-
-    if( (fds[0].revents & POLLIN) == 0 )
-        return KITTY_TIMEOUT;
-
-    const int rcvd = read(STDIN_FILENO, out, size-1);
-
-	//if( rcvd > 0 )
-	//	out[rcvd] = '\0';
-
-	return rcvd;
+	return status;
 }
 
-// ReadInput
-int KittyTerminal::readInput(int timeout)
+// PollEvents
+int KittyTerminal::PollEvents(int timeout)
 {
-	// rotate or compact buffer if needed
-	if( inputEnd == sizeof(inputBuffer) )
-	{
-		if( inputStart > 0 ) { 
-			memmove(inputBuffer, inputBuffer + inputStart, inputEnd - inputStart); 
-			inputEnd -= inputStart; 
-			inputStart = 0; 
-		}
-		else { 
-			// buffer full, drop oldest bytes to avoid stall
-			inputStart = 0;
-			inputEnd = 0;
-		}
-	}
+	// flush output before blocking
+	Flush();
 
 	// read data into buffer
-	const int n = readInput(timeout, inputBuffer + inputEnd, sizeof(inputBuffer) - inputEnd);
+	const int n = Read(timeout);
 
 	if( n <= 0 )
 		return n;
-	
-	inputEnd += n;
 
 	// scan for events
 	uint pos = inputStart;
@@ -231,82 +200,97 @@ int KittyTerminal::readInput(int timeout)
 		inputStart = pos; // we can drop consumed prefix
 	}
 
-	return inputStatus;
+	// TODO check for image events of the form:
+	//   sscanf(data + offset, "_Gi=%d;OK", &iid);
+
+	return status;
 }
 
-// DispatchEvent
-int KittyTerminal::DispatchEvent(const KittyEvent& event)
+// kitty_print_wchar
+static void kitty_print_wchar(const wchar_t* w, int n, int m)
 {
-	// check for exit keys (ESC and Ctrl+C)
-	if( event.key(KEY_ESCAPE) )
-		inputStatus = KITTY_EXIT;
-	else if( event.key('c') && event.mods & KEY_CTRL )
-		inputStatus = KITTY_EXIT;
+    char str[4096];
+    int len = 0;
 
-	// invoke event handlers
-	for( auto& handler : eventHandlers ) 
-		handler(event);
+    for( int i=0; i < n; i++ )
+    {
+        str[len++] = '{';
 
-	return inputStatus;
+        for( int j=0; j < m; j++ )
+        {
+            char c[4];
+            const int size = wcrtomb(c, w[i*m+j], NULL);
+
+            str[len++] = '"';
+
+            for( int k=0; k < size; k++ )
+                len += snprintf(str + len, sizeof(str) - len, "\\x%hhx", c[k]);
+
+            str[len++] = '"';
+
+            if( j < m-1 ) {
+                str[len++] = ',';
+                str[len++] = ' ';
+            }
+        }
+
+        str[len++] = '}';
+        str[len++] = ',';
+        str[len++] = '\n';   
+    }
+
+    str[len++] = '\0';
+
+    LogInfo("wchar_t -> multi-byte sequence:\n\n%s\n", str);
 }
 
-// PollEvents
-int KittyTerminal::PollEvents(int timeout)
+// DrawRect
+void KittyTerminal::DrawRect(int x, int y, int width, int height,
+                             uint8_t fg, uint8_t bg, uint8_t s)
 {
-#if 1
-	// flush output before blocking
-	Flush();
+    /*constexpr wchar_t wstyles[][8] = {
+		{ L'┏', L'━', L'┓', L'┃', L'┛', L'━', L'┗', L'┃' },
+		{ L'┌', L'─', L'┐', L'│', L'┘', L'─', L'└', L'│' },
+		{ L'▛', L'▀', L'▜', L'▐', L'▟', L'▄', L'▙', L'▌' },
+		{ L'╭', L'─', L'╮', L'│', L'┘', L'─', L'╰', L'│' },
+	};*/
 
-	// changed to streaming parser
-	return readInput(timeout);
-#else
-	int iid=-1;
-	char data[256];
-	size_t offset=0;
+    constexpr const char* styles[][8] = {
+        {"\xe2\x94\x8f", "\xe2\x94\x81", "\xe2\x94\x93", "\xe2\x94\x83", "\xe2\x94\x9b", "\xe2\x94\x81", "\xe2\x94\x97", "\xe2\x94\x83"},
+        {"\xe2\x94\x8c", "\xe2\x94\x80", "\xe2\x94\x90", "\xe2\x94\x82", "\xe2\x94\x98", "\xe2\x94\x80", "\xe2\x94\x94", "\xe2\x94\x82"},
+        {"\xe2\x96\x9b", "\xe2\x96\x80", "\xe2\x96\x9c", "\xe2\x96\x90", "\xe2\x96\x9f", "\xe2\x96\x84", "\xe2\x96\x99", "\xe2\x96\x8c"},
+        {"\xe2\x95\xad", "\xe2\x94\x80", "\xe2\x95\xae", "\xe2\x94\x82", "\xe2\x94\x98", "\xe2\x94\x80", "\xe2\x95\xb0", "\xe2\x94\x82"},
+    };
 
-	/*
-     * loop until we see the image id from kitty acknowledging
-     * the image upload. keypresses can arrive on their own,
-     * or before or after the image id response from kitty.
-     */
-	do {
-		const int rcvd = Read(timeout, data, sizeof(data));
+    //kitty_print_wchar((wchar_t*)wstyles, 4, 8);
+    constexpr int wz = 3;
+    const bool colors = SetColors(fg, bg);
 
-		if( rcvd < 0 )
-			return KITTY_ERROR;
-		else if( rcvd == 0 )
-			return KITTY_TIMEOUT;
+	// header
+    SetPosition(x,y);
+    
+    puts(styles[s][0], wz);
+	puts(styles[s][1], wz, width - 2);
+	puts(styles[s][2], wz);
 
-		// look for command escape sequence
-		const char* esc = strchr(data, '\x1B');
+	// rows
+	for( int r=1; r < height-1; r++ )
+	{
+        SetPosition(x, y + r);
+        puts(styles[s][7], wz);
+		put(' ', width - 2);
+		puts(styles[s][3], wz);
+	}
 
-		if( esc != NULL ) {
-			offset = (esc - data) + 1;
-			const int res = sscanf(data + offset, "_Gi=%d;OK", &iid);
-			if( res != 1 ) offset = 0;
-		}
+	// footer
+    SetPosition(x, y + height - 1);
 
-		if( offset == 2 ) {
-			// keypress at the beginning of the response
-			DispatchEvent(data[0]);
-		}
-		else if( offset == 1 ) {
-			// keypress at the end of the response
-			const char* ok = strstr(data + offset, ";OK\x1B\\");
-            const size_t ko = (ok != NULL) ? ((ok - data) + 5) : 0;
-
-            if( rcvd > ko )
-                DispatchEvent(data[ko]);
-		}
-		else if( offset == 0 && rcvd == 1 ) {
-			// keypress on its own
-			DispatchEvent(data[0]);
-		}
-
-	} while(iid > 0);
-
-	return KITTY_OK;
-#endif
+    puts(styles[s][6], wz);
+	puts(styles[s][5], wz, width - 2);
+	puts(styles[s][4], wz);
+	
+	if( colors )
+		ResetColors();
 }
 
 } // namespace ion
