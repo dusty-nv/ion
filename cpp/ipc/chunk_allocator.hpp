@@ -1,0 +1,190 @@
+/*
+ * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
+ */
+#ifndef __ION_CHUNK_ALLOCATOR_HPP_
+#define __ION_CHUNK_ALLOCATOR_HPP_
+
+#include <ion/chunk_allocator.h>
+
+
+namespace ion
+{
+
+//-----------------------------------------------------------------------------
+// Chunk<T>
+//-----------------------------------------------------------------------------
+template<typename T> inline Chunk<T>::Chunk(size_t request) : capacity(0)
+{
+    data = NULL;
+    next = NULL;
+    size = 0;
+    
+    if( request > 0 ) {
+        if( !Reserve(request) )
+            throw std::bad_alloc();
+    }
+}
+
+template<typename T> inline Chunk<T>::~Chunk() 
+{
+    Release();
+}
+
+template<typename T> inline void Chunk<T>::Release()
+{
+    SAFE_FREE(data);
+    capacity = 0;
+    size = 0;
+}
+
+template<typename T> inline T* Chunk<T>::Alloc(size_t request)
+{
+    if( size + request > capacity )
+        return NULL;
+
+    T* ptr = (T*)(((uint8_t*)data) + size);
+    size += request;
+    return ptr;
+}
+
+template<typename T> inline bool Chunk<T>::Reserve(size_t request)
+{
+    if( !request || data != NULL )
+        return false;
+
+    data = (T*)malloc(request);
+
+    if( !data )
+        return false;
+
+    capacity = request;
+    return true;
+}
+
+//-----------------------------------------------------------------------------
+// ChunkAllocator
+//-----------------------------------------------------------------------------
+template<typename T> inline ChunkAllocator<T>::ChunkAllocator(size_t chunk_size)
+{
+    chunks = NULL;
+    chunkTail = NULL;
+    chunkSize = chunk_size;
+}
+
+template<typename T> inline ChunkAllocator<T>::~ChunkAllocator()
+{
+    Release();
+}
+
+template<typename T> inline void ChunkAllocator<T>::Release()
+{
+    auto chunk = chunks;
+
+    while( chunk != NULL )
+    {
+        auto next = chunk->next;
+        delete chunk;
+        chunk = next;
+    }
+
+    chunks = NULL;
+    chunkTail = NULL;
+}
+
+template<typename T> inline T* ChunkAllocator<T>::Alloc(size_t request)
+{
+    return Alloc(request, NULL);
+}
+
+template<typename T> inline T* ChunkAllocator<T>::Alloc(size_t request, Chunk<T>** chunkOut)
+{
+    if( !request )
+        return NULL;
+
+    // try allocating from last chunk
+    if( chunkTail != NULL )
+    {
+        T* ptr = chunkTail->Alloc(request);
+
+        if( ptr != NULL ) {
+            if( chunkOut != NULL ) 
+                *chunkOut = chunkTail;
+            return ptr;
+        }
+    }
+
+    // set chunk size if needed
+    if( !chunkSize )
+    {
+        const size_t minChunk = min(1024 * 1024 * 32,   // upper limit of 32MB
+                                    sizeof(T) > 1024 ?  // allocate more <1KB
+                                    sizeof(T) * 1024 :  // objects, less >1KB
+                                    sizeof(T) * 1024 * 1024);
+
+        chunkSize = max(request, minChunk);
+    }
+
+    // reserve new chunk
+    auto chunk = new Chunk<T>();
+
+    if( !chunk->Reserve(max(request, chunkSize)) )
+    {
+        delete chunk;
+        return NULL;
+    }
+
+    // add chunk to list
+    if( !chunks )
+        chunks = chunk;
+
+    if( chunkTail != NULL )
+        chunkTail->next = chunk;
+
+    chunkTail = chunk;
+
+    // allocate request
+    T* ptr = chunk->Alloc(request);
+
+    if( !ptr )
+        return NULL;
+
+    if( chunkOut != NULL )
+        *chunkOut = chunk;
+
+    return ptr;
+}
+
+template<typename T> inline size_t ChunkAllocator<T>::GetSize() const
+{
+    size_t size = 0;
+
+    for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
+        size += chunk->size;
+
+    return size;
+}
+
+template<typename T> inline size_t ChunkAllocator<T>::GetCapacity() const
+{
+    size_t capacity = 0;
+
+    for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
+        capacity += chunk->capacity;
+
+    return capacity;
+}
+
+/*template<typename T> inline Chunk<T>* ChunkAllocator<T>::FindChunk(T* ptr)
+{
+    for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
+    {
+        if( ptr >= chunk->data && ptr < (T*)((uint8_t*)chunk->data + chunk->size) )
+            return chunk;
+    }
+
+    return NULL;
+}*/
+
+} // namespace ion
+
+#endif
