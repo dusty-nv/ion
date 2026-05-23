@@ -20,18 +20,18 @@ namespace ion::kitty
 enum KittyFlags
 {
 	// Image Formats
-	KITTY_RGB  = 1 << 1,
-	KITTY_RGBA = 1 << 2,
-	KITTY_BGR  = 1 << 3,
-	KITTY_BGRA = 1 << 4,
+	KITTY_RGB  = (1<<1),
+	KITTY_RGBA = (1<<2),
+	KITTY_BGR  = (1<<3),
+	KITTY_BGRA = (1<<4),
 
 	// Upload/Redraw
-	KITTY_FLUSH  = 1 << 5,
-	KITTY_REDRAW = 1 << 6,
+	KITTY_FLUSH  = (1<<5),
+	KITTY_REDRAW = (1<<6),
 
 	// Compression Settings (zlib)
-	KITTY_COMPRESSION_FAST = 1 << 7,
-	KITTY_COMPRESSION_BEST = 1 << 8
+	KITTY_COMPRESSION_FAST = (1<<7),
+	KITTY_COMPRESSION_BEST = (1<<8)
 };
 
 /**
