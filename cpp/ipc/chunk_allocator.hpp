@@ -174,7 +174,7 @@ template<typename T> inline size_t ChunkAllocator<T>::GetCapacity() const
     return capacity;
 }
 
-/*template<typename T> inline Chunk<T>* ChunkAllocator<T>::FindChunk(T* ptr)
+template<typename T> inline Chunk<T>* ChunkAllocator<T>::FindChunk(T* ptr) const
 {
     for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
     {
@@ -183,7 +183,7 @@ template<typename T> inline size_t ChunkAllocator<T>::GetCapacity() const
     }
 
     return NULL;
-}*/
+}
 
 } // namespace ion
 

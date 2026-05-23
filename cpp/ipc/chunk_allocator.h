@@ -55,6 +55,8 @@ public:
     inline size_t GetSize() const;
     inline size_t GetCapacity() const;
     
+    inline Chunk<T>* FindChunk(T* ptr) const;
+    
     Chunk<T>* chunks;
     Chunk<T>* chunkTail;
     size_t    chunkSize;
