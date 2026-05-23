@@ -45,6 +45,11 @@ public:
 	static inline void SetLevel( LogLevel level )   { mLevel = level; }
     
 	/**
+	 * Check if this log level is active.
+	 */
+	static inline bool AtLevel(LogLevel level)		{ return level <= mLevel; }
+
+	/**
 	 * Get the current log output.
 	 */
 	static inline FILE* GetFile()				    { return mFile; }
