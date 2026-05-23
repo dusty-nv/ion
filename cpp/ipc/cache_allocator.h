@@ -11,7 +11,7 @@ namespace ion
 {
 
 /**
- * Lock-free memory manager that allocates a reserve capacity of objects
+ * Static memory manager that allocates a reserve capacity of objects
  * with lifecycle tracking via a linked list that uses a `next` pointer
  * provided as a member of the container objects used by the allocator.
  */
