@@ -202,7 +202,7 @@ inline int OutputStream::printv(const char* fmt, va_list& args)
 	{
 		const int res = vsnprintf(
 			buffer + end, 
-			sizeof(buffer) - end, 
+			capacity - end, 
 			fmt, args
 		);
 
