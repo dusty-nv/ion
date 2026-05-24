@@ -11,36 +11,67 @@ namespace ion
 {
 
 /**
- * Input/output buffers for cached I/O operations
+ * Buffered input stream for read caching, using a rotating
+ * ringbuffer for incremental parsing of incoming messages.
+ *
+ * Reads will poll the input for the arrival of new data
+ * and wait up to the specified timeout (in milliseconds)
  */
-template<typename T=char, size_t Capacity=16384>
-class StreamIO
+class InputStream
 {
 public:
-	inline StreamIO(int inputFD=fileno(stdin), int outputFD=fileno(stdout));
+	inline InputStream(size_t capacity=4096);
+	inline InputStream(int fd, size_t capacity);
+	inline ~InputStream();
 
-	// read/write ops
-	inline ssize_t Read(int timeout=-1, T* data=NULL, size_t size=0);
-	inline ssize_t Write(const T* data=NULL, size_t size=0);
-	inline ssize_t Flush();
+	// advance starting position
+	inline void consume(size_t size);
+
+	// read into internal or external buffer
+	inline int read(char** data, int timeout=-1);
+	inline int read(char* data, size_t size, int timeout=-1);
+
+private:
+	int    fd;
+	size_t start;
+	size_t end;
+	size_t capacity;
+	char*  buffer;
+};
+
+
+/**
+ * Buffered output stream with cached write operations, typically
+ * used for lock-free concurrent I/O and batched output to files,
+ * pipes, sockets, or the terminal (by default using stdout)
+ *
+ * @note the default capacity of 4096 bytes is guaranteed to be
+ *       atomic, but larger may be split across multiple writes.
+ */
+class OutputStream
+{
+public:
+	inline OutputStream(size_t capacity=4096);
+	inline OutputStream(int fd, size_t capacity);
+	inline ~OutputStream();
+
+	// write ops
+	inline int write(const char* data=NULL, size_t size=0);
+	inline int flush();
 
 	// buffered output
-	inline ssize_t put(const T& c, size_t repeat=1);
-	inline ssize_t puts(const T* data, size_t size=0, size_t repeat=1);
-	inline ssize_t print(const char* fmt, ...);
+	inline int put(const char c, size_t repeat=1);
+	inline int puts(const char* data, size_t size=0, size_t repeat=1);
 
-protected:
-	// input
-	int    inputFD;
-	size_t inputStart;
-	size_t inputEnd;
-	T      inputBuffer[Capacity];
+	// string formatting
+	inline int print(const char* fmt, ...);
+	inline int printv(const char* fmt, va_list& args);
 
-	// output
-	int    outputFD;
-	size_t outputStart;
-	size_t outputEnd;
-	T      outputBuffer[Capacity];
+private:
+	int    fd;
+	size_t end;
+	size_t capacity;
+	char*  buffer;
 };
 
 } // namespace ion
