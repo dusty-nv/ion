@@ -19,7 +19,7 @@ KittyTerminal* KittyTerminal::instance = NULL; // global instance
 
 
 // constructor
-KittyTerminal::KittyTerminal(bool init_) : inputStream(4096), status(KITTY_OK) 
+KittyTerminal::KittyTerminal(bool init_) : eventStream(4096), eventStatus(KITTY_OK) 
 {
 	termRaw = new termios();
 	termOrg = new termios();
@@ -69,12 +69,10 @@ bool KittyTerminal::init()
 	struct winsize dims;
     ioctl(0, TIOCGWINSZ, &dims);
 
-	cells.x = dims.ws_col;
-	cells.y = dims.ws_row;
-	
-	pixels.x = dims.ws_xpixel;
-	pixels.y = dims.ws_ypixel;
-	
+	cells = int2(dims.ws_col, dims.ws_row);
+	pixels = int2(dims.ws_xpixel, dims.ws_ypixel);
+	dpi = int2(pixels.x / cells.x, pixels.y / cells.y);
+
 	LogInfo("Terminal dimensions:  %ix%i px  (%ix%i cells)", pixels.x, pixels.y, cells.x, cells.y);
 
 	// alternate settings
@@ -154,15 +152,15 @@ int KittyTerminal::dispatchEvent(const KittyEvent& event)
 {
 	// check for exit keys (ESC and Ctrl+C)
 	if( event.key(KEY_ESCAPE) )
-		status = KITTY_EXIT;
+		eventStatus = KITTY_EXIT;
 	else if( event.key('c') && event.mods & KEY_CTRL )
-		status = KITTY_EXIT;
+		eventStatus = KITTY_EXIT;
 
 	// invoke event handlers
 	for( auto& handler : eventHandlers ) 
 		handler(event);
 
-	return status;
+	return eventStatus;
 }
 
 // pollEvents
@@ -173,7 +171,7 @@ int KittyTerminal::pollEvents(int timeout)
 
 	// read data into buffer
 	char* buffer = NULL;
-	const ssize_t len = inputStream.read(&buffer, timeout);
+	const ssize_t len = eventStream.read(&buffer, timeout);
 
 	if( len <= 0 )
 		return len;
@@ -207,13 +205,13 @@ int KittyTerminal::pollEvents(int timeout)
 			continue;
 
 		n += consumed - 1;
-		inputStream.consume(consumed);
+		eventStream.consume(consumed);
 	}
 
 	// TODO check for image events of the form:
 	//   sscanf(data + offset, "_Gi=%d;OK", &iid);
 
-	return status;
+	return eventStatus;
 }
 
 // kitty_print_wchar

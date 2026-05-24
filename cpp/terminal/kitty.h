@@ -56,6 +56,9 @@ public:
 	inline int width() const;
 	inline int height() const;
 
+	inline int2 px(int cx, int cy) const;
+	inline int2 cell(int px, int py) const;
+	
 	inline void showCursor(bool visible);
 	inline void setAlternateMode(bool enabled);
 
@@ -65,10 +68,10 @@ protected:
 	static KittyTerminal* instance;
 
 	// window dims
-	int2 cells;
 	int2 pixels;
-	uint status;
-
+	int2 cells;
+	int2 dpi;
+	
 	// termio settings
 	termios* termRaw;
 	termios* termOrg;
@@ -76,7 +79,8 @@ protected:
 	// input events
 	typedef std::function<void(const KittyEvent&)> EventHandler;
 	std::vector<EventHandler> eventHandlers;
-	InputStream inputStream;
+	InputStream eventStream;
+	uint32_t eventStatus;
 
 	size_t parse_csi_key(const char* buf, size_t len, size_t pos);
 	size_t parse_ascii_key(const char* buf, size_t len, size_t pos);

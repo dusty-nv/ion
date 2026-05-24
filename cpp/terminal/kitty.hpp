@@ -19,14 +19,17 @@ inline int KittyTerminal::columns() const { return cells.x; }
 inline int KittyTerminal::width() const   { return pixels.x; }
 inline int KittyTerminal::height() const  { return pixels.y; }
 
-
-// addEventHandler
-template<typename F> 
-void KittyTerminal::addEventHandler(F&& f) {
-	eventHandlers.emplace_back(std::forward<F>(f));
+// cell -> pixels
+inline int2 KittyTerminal::px(int cx, int cy) const {
+    return int2(cx * dpi.x, cy * dpi.y);
 }
 
-// Clear
+// pixels -> cell
+inline int2 KittyTerminal::cell(int px, int py) const {
+    return int2(px / dpi.x, py / dpi.y);
+}
+
+// clear
 inline bool KittyTerminal::clear() {
 	return write("\x1B[2J") > 0;
 }
@@ -47,6 +50,11 @@ inline void KittyTerminal::setAlternateMode(bool enabled)
 		write("\x1B[?1049h");
 	else
 		write("\x1B[?1049l"); 
+}
+
+// addEventHandler
+template<typename F> void KittyTerminal::addEventHandler(F&& f) {
+	eventHandlers.emplace_back(std::forward<F>(f));
 }
 
 // SetColors

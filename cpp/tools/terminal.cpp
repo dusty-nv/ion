@@ -3,10 +3,10 @@
  */
 #include <ion/kitty.h>
 #include <ion/argparse.h>
+#include <ion/filesystem.h>
 
 
 using namespace ion::kitty;
-using std::string;
 
 
 void onEvent(const KittyEvent& event)
@@ -23,8 +23,8 @@ int main(int argc, char * argv[])
 
     parser.add_argument("-W", "--width").type<int>().def(0).help("Resize the image to this width (in pixels)");
     parser.add_argument("-H", "--height").type<int>().def(0).help("Resize the image to this height (in pixels)");
-    parser.add_argument("-x").type<int>().def(0).help("X coordinate to display the image at");
-    parser.add_argument("-y").type<int>().def(0).help("Y coordinate to display the image at");
+    parser.add_argument("-x").type<int>().def(2).help("X coordinate to display the image at");
+    parser.add_argument("-y").type<int>().def(2).help("Y coordinate to display the image at");
     
     parser.add_logging();
 
@@ -47,10 +47,18 @@ int main(int argc, char * argv[])
         if( !img.Load(args.get_value("load"), args.get_value<int>("width"), args.get_value<int>("height")) )
             return 1;
 
+        const int2 cells = term.cell(img.width, img.height);
+
         int x = args.get_value<int>("x");
         int y = args.get_value<int>("y");
 
         img.Display(x, y);
+
+        y += cells.y + 1;
+
+        term.print(x, y++, "%s (%ux%u px)", ion::basename(args.get_value("load")).c_str(), img.width, img.height);
+        term.to(0,++y);
+        term.flush();
     }
 
     // poll for events
