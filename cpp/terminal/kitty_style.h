@@ -47,38 +47,45 @@ enum KittyStyle
 };
 
 
-#define STYLE_ESC(style) STYLE_STR(style) 
-#define STYLE_STR(style) "\x1B[" #style "m"
+//-----------------------------------------------------------------------------
+// Color / style escape codes
+//-----------------------------------------------------------------------------
+#define STYLE_ESC(x)   STYLE_STR(x) 
+#define STYLE_STR(x)   "\x1B[" #x "m"
 
-#define STYLE_RESET      STYLE_ESC(0)
-#define COLOR_RESET      STYLE_ESC(39;49)
+#define STYLE_RESET    STYLE_ESC(0)
+#define COLOR_RESET    STYLE_ESC(39;49)
 
-#define BOLD_ON          STYLE_ESC(1)
-#define DIM_ON           STYLE_ESC(2)
-#define ITALICS_ON       STYLE_ESC(3)
-#define UNDERLINE_ON     STYLE_ESC(4)
-#define BLINK_ON         STYLE_ESC(5)
-#define REVERSE_ON       STYLE_ESC(7)
-#define HIDDEN_ON        STYLE_ESC(8)
+#define BOLD_ON        STYLE_ESC(1)
+#define DIM_ON         STYLE_ESC(2)
+#define ITALICS_ON     STYLE_ESC(3)
+#define UNDERLINE_ON   STYLE_ESC(4)
+#define BLINK_ON       STYLE_ESC(5)
+#define REVERSE_ON     STYLE_ESC(7)
+#define HIDDEN_ON      STYLE_ESC(8)
 
-#define BOLD_OFF         STYLE_ESC(22)
-#define DIM_OFF          STYLE_ESC(22)
-#define ITALICS_OFF      STYLE_ESC(23)
-#define UNDERLINE_OFF    STYLE_ESC(24)
-#define BLINK_OFF        STYLE_ESC(25)
-#define REVERSE_OFF      STYLE_ESC(27)
-#define HIDDEN_OFF       STYLE_ESC(28)
+#define BOLD_OFF       STYLE_ESC(22)
+#define DIM_OFF        STYLE_ESC(22)
+#define ITALICS_OFF    STYLE_ESC(23)
+#define UNDERLINE_OFF  STYLE_ESC(24)
+#define BLINK_OFF      STYLE_ESC(25)
+#define REVERSE_OFF    STYLE_ESC(27)
+#define HIDDEN_OFF     STYLE_ESC(28)
 
-#define FG(color)        STYLE_ESC(COLOR_FG_ ## color)
-#define BG(color)        STYLE_ESC(COLOR_BG_ ## color)
+#define BOLD(str)      BOLD_ON str BOLD_OFF
+#define DIM(str)       DIM_ON str DIM_OFF
+#define ITALICS(str)   ITALICS_ON str ITALICS_OFF
+#define UNDERLINE(str) UNDERLINE_ON str UNDERLINE_OFF
+#define BLINK(str)     BLINK_ON str BLINK_OFF
+#define REVERSE(str)   REVERSE_ON str REVERSE_OFF
+#define HIDDEN(str)    HIDDEN_ON str HIDDEN_OFF
 
-#define BOLD(str)        BOLD_ON str BOLD_OFF
-#define DIM(str)         DIM_ON str DIM_OFF
-#define ITALICS(str)     ITALICS_ON str ITALICS_OFF
-#define UNDERLINE(str)   UNDERLINE_ON str UNDERLINE_OFF
-#define BLINK(str)       BLINK_ON str BLINK_OFF
-#define REVERSE(str)     REVERSE_ON str REVERSE_OFF
-#define HIDDEN(str)      HIDDEN_ON str HIDDEN_OFF
+#define FG(color)      STYLE_ESC(COLOR_FG_ ## color)
+#define BG(color)      STYLE_ESC(COLOR_BG_ ## color)
+
+#define COLOR(fg, str)      FG(color) str FG(DEFAULT)
+#define COLORS(fg, bg, str) FG(color) BG(color) str COLOR_RESET
+#define COLOR_BG(bg, str)   BG(color) str BG(DEFAULT)
 
 #define COLOR_FG_DEFAULT 39
 #define COLOR_FG_RED 31
@@ -113,6 +120,50 @@ enum KittyStyle
 #define COLOR_BG_LIGHT_MAGENTA 105
 #define COLOR_BG_LIGHT_CYAN 106
 #define COLOR_BG_WHITE 107
+
+
+//-----------------------------------------------------------------------------
+// Box drawing characters
+//-----------------------------------------------------------------------------
+#define BOX_VERTICAL        BOX_VERTICAL_LT
+#define BOX_HORIZONTAL      BOX_HORIZONTAL_LT
+#define BOX_TOP_LEFT        BOX_TOP_LEFT_LT
+#define BOX_TOP_RIGHT       BOX_TOP_RIGHT_LT
+#define BOX_BOTTOM_RIGHT    BOX_BOTTOM_RIGHT_LT
+#define BOX_BOTTOM_LEFT     BOX_BOTTOM_LEFT_LT
+
+#define BOX_TEE             BOX_TEE_LT 
+#define BOX_TEE_UP          BOX_TEE_UP_LT 
+#define BOX_TEE_DOWN        BOX_TEE_DOWN_LT
+#define BOX_TEE_LEFT        BOX_TEE_LEFT_LT
+#define BOX_TEE_RIGHT       BOX_TEE_RIGHT_LT
+
+#define BOX_VERTICAL_LT     "\xe2\x94\x82"  // │
+#define BOX_HORIZONTAL_LT   "\xe2\x94\x80"  // ─
+#define BOX_TOP_LEFT_LT     "\xe2\x94\x8c"  // ┌
+#define BOX_TOP_RIGHT_LT    "\xe2\x94\x90"  // ┐
+#define BOX_BOTTOM_RIGHT_LT "\xe2\x94\x98"  // ┘
+#define BOX_BOTTOM_LEFT_LT  "\xe2\x94\x94"  // └
+
+#define BOX_VERTICAL_MD     "\xe2\x94\x83"  // ┃
+#define BOX_HORIZONTAL_MD   "\xe2\x94\x81"  // ━
+#define BOX_TOP_LEFT_MD     "\xe2\x94\x8f"  // ┏
+#define BOX_TOP_RIGHT_MD    "\xe2\x94\x93"  // ┓
+#define BOX_BOTTOM_RIGHT_MD "\xe2\x94\x9b"  // ┛
+#define BOX_BOTTOM_LEFT_MD  "\xe2\x94\x97"  // ┗
+
+#define BOX_TEE_LT          "\xe2\x94\xbc"  // ┼
+#define BOX_TEE_UP_LT       "\xe2\x94\xb4"  // ┴
+#define BOX_TEE_DOWN_LT     "\xe2\x94\xac"  // ┬
+#define BOX_TEE_LEFT_LT     "\xe2\x94\xa4"  // ┤
+#define BOX_TEE_RIGHT_LT    "\xe2\x94\x9c"  // ├
+
+#define BOX_TEE_MD          "\xe2\x95\x8b"  // ╋
+#define BOX_TEE_UP_MD       "\xe2\x94\xbb"  // ┻
+#define BOX_TEE_DOWN_MD     "\xe2\x94\xb3"  // ┳
+#define BOX_TEE_LEFT_MD     "\xe2\x94\xab"  // ┫
+#define BOX_TEE_RIGHT_MD    "\xe2\x94\xa3"  // ┣
+
 
 } // namespace ion
 
