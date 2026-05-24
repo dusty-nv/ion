@@ -1,0 +1,154 @@
+/*
+ * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
+ */
+#ifndef __ION_KITTY_ELEMENT_HPP__
+#define __ION_KITTY_ELEMENT_HPP__
+
+#include <ion/kitty.h>
+
+
+namespace ion::kitty
+{
+
+inline KittyElement::KittyElement() : stream(NULL), streamOwner(false) {}
+
+inline KittyElement::~KittyElement() {
+	setOutputStream(nullptr);
+}
+
+inline int KittyElement::to(int x, int y) {
+	return print("\x1B[%i;%iH", y, x);
+}
+
+inline int KittyElement::move(int x, int y) 
+{
+	const bool xp = (x > 0);
+	const bool yp = (y > 0);
+
+	if( x && y ) {
+		if( xp && yp )
+			return print("\x1B[%iB\x1B[%iD", x, y);
+		else if( xp )
+			return print("\x1B[%iB\x1B[%iC", x, -y);
+		else if( yp )
+			return print("\x1B[%iA\x1B[%iD", -x, y);
+		else
+			return print("\x1B[%iA\x1B[%iC", -x, -y);
+	}
+	else if( x ) {
+		if( xp )
+			return print("\x1B[%iB", x);
+		else
+			return print("\x1B[%iA", -x);
+	}
+	else if( y ) {
+		if( yp )
+			return print("\x1B[%iD", y);
+		else
+			return print("\x1B[%iC", -y);
+	}
+
+	return 0;
+}
+
+inline int KittyElement::erase(int columns) {
+	return print("\x1B[%iX", columns);
+}
+
+inline int KittyElement::erase(int x, int y, int c) {
+	return print("\x1B[%i;%iH\x1B[%iX", y, x, c);
+}
+
+inline int KittyElement::eraseAfter() {
+	return puts("\x1B[0K");
+}
+
+inline int KittyElement::eraseAfter(int x, int y) {
+	return print("\x1B[%i;%iH\x1B[0K", y, x);
+}
+
+inline int KittyElement::eraseBefore() {
+	return puts("\x1B[1K");
+}
+
+inline int KittyElement::eraseBefore(int x, int y) {
+	return print("\x1B[%i;%iH\x1B[1K", y, x);
+}
+
+inline int KittyElement::put(const char c, size_t repeat) {
+	return outputStream()->put(c, repeat);
+}
+
+inline int KittyElement::put(int x, int y, const char c, size_t repeat) {
+	return to(x,y) + outputStream()->put(c, repeat);
+}
+
+inline int KittyElement::puts(const char* data, size_t size, size_t repeat) {
+	return outputStream()->puts(data, size, repeat);
+}
+
+inline int KittyElement::puts(int x, int y, const char* data, size_t size, size_t repeat) {
+	return to(x,y) + outputStream()->puts(data, size, repeat);
+}
+
+inline int KittyElement::print(const char* fmt, ...)
+{
+	va_list args;
+	va_start(args, fmt);
+	const int res = outputStream()->printv(fmt, args);
+	va_end(args);
+
+	return res;
+}
+
+inline int KittyElement::print(int x, int y, const char* fmt, ...)
+{
+	int res = to(x,y);
+	va_list args;
+	va_start(args, fmt);
+	res += outputStream()->printv(fmt, args);
+	va_end(args);
+
+	return res;
+}
+
+inline int KittyElement::write(const char* data, size_t size) {
+	return outputStream()->write(data, size);
+}
+
+inline int KittyElement::flush() {
+	return outputStream()->flush();
+}
+
+inline OutputStream* KittyElement::outputStream()
+{ 
+	if( !stream )
+	{
+		KittyTerminal* term = KittyTerminal::Instance();
+
+		if( !term )
+			setOutputStream(4096);
+		else
+			setOutputStream(term->outputStream(), false);
+	}
+
+	return stream; 
+}
+
+inline void KittyElement::setOutputStream(OutputStream* stream_, bool owner)
+{
+	if( stream != NULL && streamOwner )
+		delete stream;
+
+	stream = stream_;
+	streamOwner = owner;
+}
+
+inline void KittyElement::setOutputStream(size_t capacity)
+{
+	setOutputStream(new OutputStream(fileno(stdout), capacity), true);
+}
+
+} // namespace ion
+
+#endif

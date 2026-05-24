@@ -4,16 +4,14 @@
 #ifndef __ION_KITTY_TERMINAL_H_
 #define __ION_KITTY_TERMINAL_H_
 
+#include <ion/kitty_element.h>
 #include <ion/kitty_event.h>
 #include <ion/kitty_image.h>
-#include <ion/kitty_style.h>
 
-#include <ion/io_stream.h>
 #include <functional>
 
 
-// Forward declarations
-struct termios;
+struct termios;  // forward declarations
 
 
 namespace ion::kitty
@@ -34,68 +32,57 @@ enum KittyStatus
  * Kitty terminal for graphical console applications
  * with support for image transport and interactive input.
  */
-class KittyTerminal : public StreamIO<>
+class KittyTerminal : public KittyElement
 {
 public:
 	KittyTerminal( bool init=false );
 	~KittyTerminal();
 
-	bool Init();
-	bool Restore();
-	bool Clear();
+	bool init();
+	bool restore();
+	bool verify();
+	bool clear();
 
 	// input events
-	int PollEvents(int timeout=-1);
-	int DispatchEvent(const KittyEvent& event);
+	int pollEvents(int timeout=-1);
+	int dispatchEvent(const KittyEvent& event);
 	
-	template<typename F> void AddEventHandler(F&& f);
+	template<typename F> void addEventHandler(F&& f);
 
 	// window dimensions
-	inline uint GetRows() const;
-	inline uint GetColumns() const;
+	inline int rows() const;
+	inline int columns() const;
 
-	inline uint GetWidth() const;
-	inline uint GetHeight() const;
+	inline int width() const;
+	inline int height() const;
 
-	// shape drawing
-	void DrawRect(int x, int y, int width, int height,
-				  uint8_t foreground=COLOR_DEFAULT,
-				  uint8_t background=COLOR_DEFAULT,
-				  uint8_t style=STYLE_DEFAULT);
-
-	// colors
-	inline bool SetColors(uint8_t foreground, uint8_t background);
-	inline void ResetColors();
-	static bool VerifyCaps();
-
-	inline void ShowCursor(bool visible);
-	inline void SetPosition(int x, int y);
-	inline void SetAlternateMode(bool enabled);
+	inline void showCursor(bool visible);
+	inline void setAlternateMode(bool enabled);
 
 	static inline KittyTerminal* Instance() { return instance; }
 	
 protected:
 	static KittyTerminal* instance;
 
+	// window dims
+	int2 cells;
+	int2 pixels;
+	uint status;
+
 	// termio settings
 	termios* termRaw;
 	termios* termOrg;
 
-	// window dims
-	uint width;
-	uint height;
-	uint rows;
-	uint cols;
-	uint status;
+	// input events
+	typedef std::function<void(const KittyEvent&)> EventHandler;
+	std::vector<EventHandler> eventHandlers;
+	InputStream inputStream;
 
-	// events
 	size_t parse_csi_key(const char* buf, size_t len, size_t pos);
 	size_t parse_ascii_key(const char* buf, size_t len, size_t pos);
 	size_t parse_kitty_key(const char* buf, size_t len, size_t pos);
 	size_t parse_mouse_sgr(const char* buf, size_t len, size_t pos);
-	size_t parse_escape_code(const char* buf, size_t len, size_t pos);
-
-	std::vector<std::function<void(const KittyEvent&)>> eventHandlers;
+	size_t parse_escape_code(const char* buf, size_t len, size_t pos);	
 };
 
 } // namespace ion

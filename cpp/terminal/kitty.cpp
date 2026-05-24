@@ -18,33 +18,33 @@ namespace ion::kitty
 KittyTerminal* KittyTerminal::instance = NULL; // global instance
 
 
-// Constructor
-KittyTerminal::KittyTerminal( bool init ) : rows(0), cols(0), width(0), height(0), status(KITTY_OK)
+// constructor
+KittyTerminal::KittyTerminal(bool init_) : inputStream(4096), status(KITTY_OK) 
 {
 	termRaw = new termios();
 	termOrg = new termios();
 
-	if( init )
-		Init();
+	if( init_ )
+		init();
 }
 
-// Destructor
+// destructor
 KittyTerminal::~KittyTerminal()
 {
 	if( instance == this ) {
 		instance = NULL; 
-		Restore(); 
+		restore(); 
 	}
 
 	SAFE_DELETE(termRaw);
 	SAFE_DELETE(termOrg);
 }
 
-// Init
-bool KittyTerminal::Init()
+// init
+bool KittyTerminal::init()
 {
 	// confirm capabilities
-	if( !VerifyCaps() ) {
+	if( !verify() ) {
 		LogError("Failed to initialize interactive terminal session (unsupported configuration)");
 		return false;
 	}
@@ -62,34 +62,37 @@ bool KittyTerminal::Init()
 	tcgetattr(0, termOrg);
 	tcsetattr(0, TCSANOW, termRaw);
 
+	// increase stream capacity
+	setOutputStream(16384);
+
 	// get window dims
 	struct winsize dims;
     ioctl(0, TIOCGWINSZ, &dims);
 
-	rows = dims.ws_row;
-	cols = dims.ws_col;
-
-	width = dims.ws_xpixel;
-	height = dims.ws_ypixel;
+	cells.x = dims.ws_col;
+	cells.y = dims.ws_row;
 	
-	LogInfo("Terminal dimensions:  %ux%u px  (%ux%u cells)", width, height, cols, rows);
+	pixels.x = dims.ws_xpixel;
+	pixels.y = dims.ws_ypixel;
+	
+	LogInfo("Terminal dimensions:  %ix%i px  (%ix%i cells)", pixels.x, pixels.y, cells.x, cells.y);
 
 	// alternate settings
-	SetAlternateMode(true);
-	ShowCursor(false);
+	setAlternateMode(true);
+	showCursor(false);
 
 	// enable mouse: 1000 basic, 1006 SGR, 1016 SGR-Pixels
     // ordering: enable application-specific modes. Use DECSET (CSI ? Pm h)
-    Write("\x1b[?1000h"); // send mouse on button press/release
-    Write("\x1b[?1006h"); // enable SGR mouse mode (extended coordinates, cell)
-    Write("\x1b[?1016h"); // enable SGR-Pixels mode (Cx/Cy are pixels)
+    write("\x1b[?1000h"); // send mouse on button press/release
+    write("\x1b[?1006h"); // enable SGR mouse mode (extended coordinates, cell)
+    write("\x1b[?1016h"); // enable SGR-Pixels mode (Cx/Cy are pixels)
 
     // optionally enable all-motion (1003) or button-motion (1002) depending needs
     // Write("\x1b[?1002h"); // cell-motion
     // Write("\x1b[?1003h"); // all-motion
 
 	// enable kitty keyboard protocol: CSI > 1 u (comprehensive keyboard handling)
-    Write("\x1b[>1u");
+    write("\x1b[>1u");
 
 	// set stdin non-blocking to allow clean exit handling
     //int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
@@ -99,20 +102,20 @@ bool KittyTerminal::Init()
 	return true;
 }
 
-// Restore
-bool KittyTerminal::Restore()
+// restore
+bool KittyTerminal::restore()
 {
 	// disable mouse modes
-    Write("\x1b[?1016l");
-    Write("\x1b[?1006l");
-    Write("\x1b[?1000l");
+    write("\x1b[?1016l");
+    write("\x1b[?1006l");
+    write("\x1b[?1000l");
 
 	// disable kitty comprehensive keys
-    Write("\x1b[<u");
+    write("\x1b[<u");
 
 	// restore terminal settings
-	ShowCursor(true);
-	SetAlternateMode(false);
+	showCursor(true);
+	setAlternateMode(false);
 	tcsetattr(0, TCSANOW, termOrg);
 
 	// forward log text
@@ -122,14 +125,14 @@ bool KittyTerminal::Restore()
 		const size_t log_size = load_file(Log::GetFilename(), &log_buffer);
 
 		if( log_size > 0 )
-			Write((char*)log_buffer, log_size);
+			write((char*)log_buffer, log_size);
 	}
 
 	return true;
 }
 
-// VerifyCaps
-bool KittyTerminal::VerifyCaps()
+// verify
+bool KittyTerminal::verify()
 {
 	const char* term = getenv("TERM");
 
@@ -146,8 +149,8 @@ bool KittyTerminal::VerifyCaps()
 	return true;
 }
 
-// DispatchEvent
-int KittyTerminal::DispatchEvent(const KittyEvent& event)
+// dispatchEvent
+int KittyTerminal::dispatchEvent(const KittyEvent& event)
 {
 	// check for exit keys (ESC and Ctrl+C)
 	if( event.key(KEY_ESCAPE) )
@@ -162,52 +165,49 @@ int KittyTerminal::DispatchEvent(const KittyEvent& event)
 	return status;
 }
 
-// PollEvents
-int KittyTerminal::PollEvents(int timeout)
+// pollEvents
+int KittyTerminal::pollEvents(int timeout)
 {
 	// flush output before blocking
-	Flush();
+	flush();
 
 	// read data into buffer
-	const int n = Read(timeout);
+	char* buffer = NULL;
+	const ssize_t len = inputStream.read(&buffer, timeout);
 
-	if( n <= 0 )
-		return n;
+	if( len <= 0 )
+		return len;
 
 	// scan for events
-	uint pos = inputStart;
-
-	while( pos < inputEnd )
+	for( uint n=0; n < len; n++ )
 	{
 		uint consumed = 0;
 
 		// find next ESC [ < sequence
-		if( pos + 3 < inputEnd && inputBuffer[pos] == '\x1b' && inputBuffer[pos+1] == '[' && inputBuffer[pos+2] == '<' )
-			consumed = parse_mouse_sgr(inputBuffer, inputEnd, pos); 
+		if( n + 3 < len && buffer[n] == '\x1b' && buffer[n+1] == '[' && buffer[n+2] == '<' )
+			consumed = parse_mouse_sgr(buffer, len, n); 
 
 		// CSI/SS3 keys
-		if( consumed == 0 && pos + 1 < inputEnd )
-			consumed = parse_csi_key(inputBuffer, inputEnd, pos);
+		if( !consumed && n + 1 < len )
+			consumed = parse_csi_key(buffer, len, n);
 
 		// Kitty CSI-u
-		if( consumed == 0 && pos + 1 < inputEnd && inputBuffer[pos] == '\x1b' && inputBuffer[pos+1] == '[' )
-			consumed = parse_kitty_key(inputBuffer, inputEnd, pos);
+		if( !consumed && n + 1 < len && buffer[n] == '\x1b' && buffer[n+1] == '[' )
+			consumed = parse_kitty_key(buffer, len, n);
 
 		// Other escape codes
-		if (consumed == 0 )
-			consumed = parse_escape_code(inputBuffer, inputEnd, pos);
+		if( !consumed )
+			consumed = parse_escape_code(buffer, len, n);
 
 		// ASCII UTF-8
-		if( consumed == 0 )
-			consumed = parse_ascii_key(inputBuffer, inputEnd, pos);
+		if( !consumed )
+			consumed = parse_ascii_key(buffer, len, n);
 
-		if( consumed == 0 ) {
-			pos++;
+		if( !consumed )
 			continue;
-		}
 
-		pos += consumed;
-		inputStart = pos; // we can drop consumed prefix
+		n += consumed - 1;
+		inputStream.consume(consumed);
 	}
 
 	// TODO check for image events of the form:
@@ -254,7 +254,12 @@ static void kitty_print_wchar(const wchar_t* w, int n, int m)
     LogInfo("wchar_t -> multi-byte sequence:\n\n%s\n", str);
 }
 
-// DrawRect
+#if 0
+/*void DrawRect(int x, int y, int width, int height,
+				uint8_t foreground=COLOR_DEFAULT,
+				uint8_t background=COLOR_DEFAULT,
+				uint8_t style=STYLE_DEFAULT);*/
+
 void KittyTerminal::DrawRect(int x, int y, int width, int height,
                              uint8_t fg, uint8_t bg, uint8_t s)
 {
@@ -302,5 +307,6 @@ void KittyTerminal::DrawRect(int x, int y, int width, int height,
 	if( colors )
 		ResetColors();
 }
+#endif
 
 } // namespace ion

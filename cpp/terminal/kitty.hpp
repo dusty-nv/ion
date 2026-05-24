@@ -5,6 +5,7 @@
 #define __ION_KITTY_TERMINAL_HPP_
 
 #include <ion/kitty.h>
+#include <ion/kitty_element.hpp>
 
 
 namespace ion {
@@ -13,21 +14,43 @@ using namespace ion::kitty;
 
 
 // Window dimensions
-inline uint KittyTerminal::GetRows() const 	  { return rows; }
-inline uint KittyTerminal::GetColumns() const { return cols; }
-inline uint KittyTerminal::GetWidth() const   { return width; }
-inline uint KittyTerminal::GetHeight() const  { return height; }
+inline int KittyTerminal::rows() const    { return cells.y; }
+inline int KittyTerminal::columns() const { return cells.x; }
+inline int KittyTerminal::width() const   { return pixels.x; }
+inline int KittyTerminal::height() const  { return pixels.y; }
 
 
-// AddEventHandler
+// addEventHandler
 template<typename F> 
-void KittyTerminal::AddEventHandler(F&& f)
-{
+void KittyTerminal::addEventHandler(F&& f) {
 	eventHandlers.emplace_back(std::forward<F>(f));
 }
 
+// Clear
+inline bool KittyTerminal::clear() {
+	return write("\x1B[2J") > 0;
+}
+
+// showCursor
+inline void KittyTerminal::showCursor(bool visible) 
+{
+	if( visible )
+		write("\x1B[?25h");
+	else
+		write("\x1B[?25l");
+}
+
+// setAlternateMode (other code: ?47h / ?47l)
+inline void KittyTerminal::setAlternateMode(bool enabled) 
+{
+	if( enabled )
+		write("\x1B[?1049h");
+	else
+		write("\x1B[?1049l"); 
+}
+
 // SetColors
-inline bool KittyTerminal::SetColors(uint8_t fg, uint8_t bg)
+/*inline bool KittyTerminal::SetColors(uint8_t fg, uint8_t bg)
 {
 	const bool has_fg = (fg != COLOR_DEFAULT);
 	const bool has_bg = (bg != COLOR_DEFAULT);
@@ -46,43 +69,13 @@ inline bool KittyTerminal::SetColors(uint8_t fg, uint8_t bg)
 		print("\x1B[0;%hhum", bg);
 
 	return true;
-}
+}*/
 
 // ResetColors
-inline void KittyTerminal::ResetColors()
+/*inline void KittyTerminal::ResetColors()
 {
 	puts("\x1B[0m");
-}
-
-// Clear
-inline bool KittyTerminal::Clear() 
-{
-	return Write("\x1B[2J") > 0;
-}
-
-// ShowCursor
-inline void KittyTerminal::ShowCursor(bool visible)
-{
-	if( visible )
-		Write("\x1B[?25h");
-	else
-		Write("\x1B[?25l");
-}
-
-// SetPosition
-inline void KittyTerminal::SetPosition(int x, int y)
-{
-	print("\x1B[%d;%dH", y, x);
-}
-
-// SetAlternateMode (other code: ?47h / ?47l)
-inline void KittyTerminal::SetAlternateMode(bool enabled)
-{
-	if( enabled )
-		Write("\x1B[?1049h");
-	else
-		Write("\x1B[?1049l"); 
-}
+}*/
 
 
 //-----------------------------------------------------------------------------

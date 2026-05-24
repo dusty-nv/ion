@@ -33,11 +33,11 @@ int main(int argc, char * argv[])
     // setup terminal
     KittyTerminal term(true);
 
-    term.AddEventHandler(onEvent);
-    //term.AddEventHandler(std::bind_front(&MyStruct::onEvent, &s));
+    term.addEventHandler(onEvent);
+    //term.addEventHandler(std::bind_front(&MyStruct::onEvent, &s));
 
-    term.DrawRect(20, term.GetRows() - 10, 10, 10, BLUE);
-    term.DrawRect(32, term.GetRows() - 10, 15, 10, LIGHT_GREEN, GREEN, STYLE_ROUND);
+    //term.DrawRect(20, term.GetRows() - 10, 10, 10, BLUE);
+    //term.DrawRect(32, term.GetRows() - 10, 15, 10, LIGHT_GREEN, GREEN, STYLE_ROUND);
 
     // load/display image
     if( args.get("load") )
@@ -56,7 +56,7 @@ int main(int argc, char * argv[])
     // poll for events
     while(true)
     {
-        const int res = term.PollEvents(1000);
+        const int res = term.pollEvents(1000);
 
         if( res == KITTY_EXIT )
             break;

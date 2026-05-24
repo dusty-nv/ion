@@ -144,7 +144,7 @@ size_t KittyTerminal::parse_kitty_key(const char *buf, size_t len, size_t pos)
        For brevity we treat all as PRESS unless mods includes 0x200 (bit 9) which kitty uses for release? 
        To be robust print raw mods and codepoints. */
 
-    DispatchEvent(KittyEvent(KITTY_KEY, keynum, mods > 0 ? mods - 1 : 0));
+    dispatchEvent(KittyEvent(KITTY_KEY, keynum, mods > 0 ? mods - 1 : 0));
 
     //printf("KITTY: key=%u mods=%u", keynum, mods);
 
@@ -173,7 +173,7 @@ size_t KittyTerminal::parse_csi_key(const char *buf, size_t len, size_t pos) {
         const uint8_t key = kitty_key_csi(buf[pos+2]);
 
         if( key != 0 ) {
-            DispatchEvent(KittyEvent(KITTY_KEY, key, 0));
+            dispatchEvent(KittyEvent(KITTY_KEY, key, 0));
             return 3;
         }
 
@@ -209,7 +209,7 @@ size_t KittyTerminal::parse_csi_key(const char *buf, size_t len, size_t pos) {
 
                 // Simple arrow: ESC [ A/B/C/D (no params)
                 if((final >= 'A' && final <= 'D') && params_len == 0) {
-                    DispatchEvent(KittyEvent(KITTY_KEY, kitty_key_csi(final), 0));
+                    dispatchEvent(KittyEvent(KITTY_KEY, kitty_key_csi(final), 0));
                     return i - pos + 1;
                 }
 
@@ -221,7 +221,7 @@ size_t KittyTerminal::parse_csi_key(const char *buf, size_t len, size_t pos) {
                         ++q;
                         decode_mods(mods)
                         if (q == pend) {
-                            DispatchEvent(KittyEvent(KITTY_KEY, kitty_key_csi(final), shift_mods(mods)));
+                            dispatchEvent(KittyEvent(KITTY_KEY, kitty_key_csi(final), shift_mods(mods)));
                             return i - pos + 1;
                         }
                     }
@@ -235,7 +235,7 @@ size_t KittyTerminal::parse_csi_key(const char *buf, size_t len, size_t pos) {
                         ++q;
                         decode_mods(mods)
                         if(q == pend && v1 == 1) {
-                            DispatchEvent(KittyEvent(KITTY_KEY, kitty_key_csi(final), shift_mods(mods)));
+                            dispatchEvent(KittyEvent(KITTY_KEY, kitty_key_csi(final), shift_mods(mods)));
                             return i - pos + 1;
                         }
                     }
@@ -246,7 +246,7 @@ size_t KittyTerminal::parse_csi_key(const char *buf, size_t len, size_t pos) {
                     declare_mods(nval)
                     decode_mods(nval)
                     if(q == pend) {
-                        DispatchEvent(KittyEvent(KITTY_KEY, nval, 0));
+                        dispatchEvent(KittyEvent(KITTY_KEY, nval, 0));
                         return i - pos + 1;
                     }
                     // maybe semicolon mods: ;mods
@@ -254,7 +254,7 @@ size_t KittyTerminal::parse_csi_key(const char *buf, size_t len, size_t pos) {
                         ++q;
                         decode_mods(mods)
                         if(q == pend) {
-                            DispatchEvent(KittyEvent(KITTY_KEY, nval, shift_mods(mods)));
+                            dispatchEvent(KittyEvent(KITTY_KEY, nval, shift_mods(mods)));
                             return i - pos + 1;
                         }
                     }
@@ -304,7 +304,7 @@ size_t KittyTerminal::parse_ascii_key(const char *buf, size_t len, size_t pos)
         
         // print the raw UTF-8 bytes and codepoint
         if( cp < 256 )
-            DispatchEvent(KittyEvent(KITTY_KEY, cp, 0));
+            dispatchEvent(KittyEvent(KITTY_KEY, cp, 0));
 
         return need;
     }
@@ -313,7 +313,7 @@ size_t KittyTerminal::parse_ascii_key(const char *buf, size_t len, size_t pos)
     const uint8_t ctrl_code = kitty_key_ctrl(c);
 
     if( ctrl_code != 0 ) {
-        DispatchEvent(KittyEvent(KITTY_KEY, ctrl_code, 0));
+        dispatchEvent(KittyEvent(KITTY_KEY, ctrl_code, 0));
         return 1;
     }
 
@@ -390,9 +390,9 @@ size_t KittyTerminal::parse_mouse_sgr(const char *buf, size_t len, size_t pos) {
     if (cx > 0) cx -= 1;
     if (cy > 0) cy -= 1;
     if (cb >= 64 && cb <= 67) {
-        DispatchEvent(KittyEvent(kitty_wheel_code(cb), cx, cy, 1));
+        dispatchEvent(KittyEvent(kitty_wheel_code(cb), cx, cy, 1));
     } else {
-        DispatchEvent(KittyEvent(
+        dispatchEvent(KittyEvent(
             (cb & 0x8) ? KITTY_MOUSE_MOVE : release ? KITTY_MOUSE_UP : KITTY_MOUSE_DOWN,
             (cb & 0x3), cx, cy
         ));
