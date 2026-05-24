@@ -115,6 +115,16 @@ bool KittyTerminal::Restore()
 	SetAlternateMode(false);
 	tcsetattr(0, TCSANOW, termOrg);
 
+	// forward log text
+	if( Log::GetFile() != stdout )
+	{
+		void* log_buffer = NULL;
+		const size_t log_size = load_file(Log::GetFilename(), &log_buffer);
+
+		if( log_size > 0 )
+			Write((char*)log_buffer, log_size);
+	}
+
 	return true;
 }
 
