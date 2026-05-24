@@ -7,47 +7,112 @@
 #include <ion/kitty.h>
 
 
-// Forward declarations
-struct termios;
-
-
 namespace ion::kitty
 {
-
-/** 
- * Drawing styles (TODO bitfield)
- */
-enum KittyStyle
-{
-	STYLE_DEFAULT = 0,
-	STYLE_LIGHT,
-	STYLE_HEAVY,
-	STYLE_ROUND
-};
 
 /**
  * Foreground/background colors
  */
 enum KittyColor
 {
-	COLOR_DEFAULT = 39,
-	BLACK = 30,
-	RED,
-	GREEN,
-	YELLOW,
-	BLUE,
-	MAGENTA,
-	CYAN,
-	LIGHT_GRAY,
-	DARK_GRAY = 90,
-	LIGHT_RED,
-	LIGHT_GREEN,
-	LIGHT_YELLOW,
-	LIGHT_BLUE,
-	LIGHT_MAGENTA,
-	LIGHT_CYAN,
-	WHITE
+    COLOR_DEFAULT = 39,
+    BLACK = 30,
+    RED,
+    GREEN,
+    YELLOW,
+    BLUE,
+    MAGENTA,
+    CYAN,
+    LIGHT_GRAY,
+    DARK_GRAY = 90,
+    LIGHT_RED,
+    LIGHT_GREEN,
+    LIGHT_YELLOW,
+    LIGHT_BLUE,
+    LIGHT_MAGENTA,
+    LIGHT_CYAN,
+    WHITE
 };
+
+
+/** 
+ * Line drawing styles
+ */
+enum KittyStyle
+{
+    STYLE_DEFAULT = 0,
+    STYLE_LIGHT,
+    STYLE_HEAVY,
+    STYLE_ROUND
+};
+
+
+#define STYLE_ESC(style) STYLE_STR(style) 
+#define STYLE_STR(style) "\x1B[" #style "m"
+
+#define STYLE_RESET      STYLE_ESC(0)
+#define COLOR_RESET      STYLE_ESC(39;49)
+
+#define BOLD_ON          STYLE_ESC(1)
+#define DIM_ON           STYLE_ESC(2)
+#define ITALICS_ON       STYLE_ESC(3)
+#define UNDERLINE_ON     STYLE_ESC(4)
+#define BLINK_ON         STYLE_ESC(5)
+#define REVERSE_ON       STYLE_ESC(7)
+#define HIDDEN_ON        STYLE_ESC(8)
+
+#define BOLD_OFF         STYLE_ESC(22)
+#define DIM_OFF          STYLE_ESC(22)
+#define ITALICS_OFF      STYLE_ESC(23)
+#define UNDERLINE_OFF    STYLE_ESC(24)
+#define BLINK_OFF        STYLE_ESC(25)
+#define REVERSE_OFF      STYLE_ESC(27)
+#define HIDDEN_OFF       STYLE_ESC(28)
+
+#define FG(color)        STYLE_ESC(COLOR_FG_ ## color)
+#define BG(color)        STYLE_ESC(COLOR_BG_ ## color)
+
+#define BOLD(str)        BOLD_ON str BOLD_OFF
+#define DIM(str)         DIM_ON str DIM_OFF
+#define ITALICS(str)     ITALICS_ON str ITALICS_OFF
+#define UNDERLINE(str)   UNDERLINE_ON str UNDERLINE_OFF
+#define BLINK(str)       BLINK_ON str BLINK_OFF
+#define REVERSE(str)     REVERSE_ON str REVERSE_OFF
+#define HIDDEN(str)      HIDDEN_ON str HIDDEN_OFF
+
+#define COLOR_FG_DEFAULT 39
+#define COLOR_FG_RED 31
+#define COLOR_FG_GREEN 32
+#define COLOR_FG_YELLOW 33
+#define COLOR_FG_BLUE 34
+#define COLOR_FG_MAGENTA 35
+#define COLOR_FG_CYAN 36
+#define COLOR_FG_LIGHT_GRAY 37
+#define COLOR_FG_DARK_GRAY 90
+#define COLOR_FG_LIGHT_RED 91
+#define COLOR_FG_LIGHT_GREEN 92
+#define COLOR_FG_LIGHT_YELLOW 93
+#define COLOR_FG_LIGHT_BLUE 94
+#define COLOR_FG_LIGHT_MAGENTA 95
+#define COLOR_FG_LIGHT_CYAN 96
+#define COLOR_FG_WHITE 97
+
+#define COLOR_BG_DEFAULT 49
+#define COLOR_BG_RED 41
+#define COLOR_BG_GREEN 42
+#define COLOR_BG_YELLOW 43
+#define COLOR_BG_BLUE 44
+#define COLOR_BG_MAGENTA 45
+#define COLOR_BG_CYAN 46
+#define COLOR_BG_LIGHT_GRAY 47
+#define COLOR_BG_DARK_GRAY 100
+#define COLOR_BG_LIGHT_RED 101
+#define COLOR_BG_LIGHT_GREEN 102
+#define COLOR_BG_LIGHT_YELLOW 103
+#define COLOR_BG_LIGHT_BLUE 104
+#define COLOR_BG_LIGHT_MAGENTA 105
+#define COLOR_BG_LIGHT_CYAN 106
+#define COLOR_BG_WHITE 107
 
 } // namespace ion
 
