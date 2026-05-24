@@ -48,7 +48,7 @@ enum KittyStyle
 
 
 //-----------------------------------------------------------------------------
-// Color / style escape codes
+// Color / style escape sequences
 //-----------------------------------------------------------------------------
 #define STYLE_ESC(x)   STYLE_STR(x) 
 #define STYLE_STR(x)   "\x1B[" #x "m"
@@ -87,6 +87,10 @@ enum KittyStyle
 #define COLORS(fg, bg, str) FG(color) BG(color) str COLOR_RESET
 #define COLOR_BG(bg, str)   BG(color) str BG(DEFAULT)
 
+
+//-----------------------------------------------------------------------------
+// Color codes
+//-----------------------------------------------------------------------------
 #define COLOR_FG_DEFAULT 39
 #define COLOR_FG_RED 31
 #define COLOR_FG_GREEN 32
@@ -125,8 +129,14 @@ enum KittyStyle
 //-----------------------------------------------------------------------------
 // Box drawing characters
 //-----------------------------------------------------------------------------
-#define BOX_VERTICAL        BOX_VERTICAL_LT
+#define BOX_TOP             BOX_HORIZONTAL_LT
+#define BOX_BOTTOM          BOX_HORIZONTAL_LT
 #define BOX_HORIZONTAL      BOX_HORIZONTAL_LT
+
+#define BOX_LEFT            BOX_VERTICAL_LT
+#define BOX_RIGHT           BOX_VERTICAL_LT
+#define BOX_VERTICAL        BOX_VERTICAL_LT
+
 #define BOX_TOP_LEFT        BOX_TOP_LEFT_LT
 #define BOX_TOP_RIGHT       BOX_TOP_RIGHT_LT
 #define BOX_BOTTOM_RIGHT    BOX_BOTTOM_RIGHT_LT
@@ -164,6 +174,7 @@ enum KittyStyle
 #define BOX_TEE_LEFT_MD     "\xe2\x94\xab"  // ┫
 #define BOX_TEE_RIGHT_MD    "\xe2\x94\xa3"  // ┣
 
+#define BOX_STRLEN 3 
 
 } // namespace ion
 
