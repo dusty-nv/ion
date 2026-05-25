@@ -25,9 +25,8 @@ public:
 	inline ~KittyElement();
 
 	// cursor control
-	inline int to(int x, int y);	// absolute
-	inline int move(int x, int y);	// relative
-
+	inline int move(int x, int y);
+	
 	// erase contents
 	inline int erase(int columns);
 	inline int erase(int x, int y, int c);

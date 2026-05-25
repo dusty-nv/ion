@@ -16,11 +16,11 @@ inline KittyElement::~KittyElement() {
 	setOutputStream(nullptr);
 }
 
-inline int KittyElement::to(int x, int y) {
+inline int KittyElement::move(int x, int y) {
 	return print("\x1B[%i;%iH", y, x);
 }
 
-inline int KittyElement::move(int x, int y) 
+/*inline int KittyElement::move(int x, int y) 
 {
 	const bool xp = (x > 0);
 	const bool yp = (y > 0);
@@ -49,7 +49,7 @@ inline int KittyElement::move(int x, int y)
 	}
 
 	return 0;
-}
+}*/
 
 inline int KittyElement::erase(int columns) {
 	return print("\x1B[%iX", columns);
@@ -80,7 +80,7 @@ inline int KittyElement::put(const char c, size_t repeat) {
 }
 
 inline int KittyElement::put(int x, int y, const char c, size_t repeat) {
-	return to(x,y) + outputStream()->put(c, repeat);
+	return move(x,y) + outputStream()->put(c, repeat);
 }
 
 inline int KittyElement::puts(const char* data, size_t size, size_t repeat) {
@@ -88,7 +88,7 @@ inline int KittyElement::puts(const char* data, size_t size, size_t repeat) {
 }
 
 inline int KittyElement::puts(int x, int y, const char* data, size_t size, size_t repeat) {
-	return to(x,y) + outputStream()->puts(data, size, repeat);
+	return move(x,y) + outputStream()->puts(data, size, repeat);
 }
 
 inline int KittyElement::print(const char* fmt, ...)
@@ -103,7 +103,7 @@ inline int KittyElement::print(const char* fmt, ...)
 
 inline int KittyElement::print(int x, int y, const char* fmt, ...)
 {
-	int res = to(x,y);
+	int res = move(x,y);
 	va_list args;
 	va_start(args, fmt);
 	res += outputStream()->printv(fmt, args);

@@ -57,7 +57,7 @@ int main(int argc, char * argv[])
         y += cells.y + 1;
 
         term.print(x, y++, "%s (%ux%u px)", ion::basename(args.get_value("load")).c_str(), img.width, img.height);
-        term.to(0,++y);
+        term.move(0,++y);
         term.flush();
     }
 
