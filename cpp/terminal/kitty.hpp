@@ -8,10 +8,8 @@
 #include <ion/kitty_element.hpp>
 
 
-namespace ion {
-
-using namespace ion::kitty;
-
+namespace ion::kitty 
+{
 
 // Window dimensions
 inline int KittyTerminal::rows() const    { return cells.y; }
@@ -55,6 +53,11 @@ inline void KittyTerminal::setAlternateMode(bool enabled)
 // addEventHandler
 template<typename F> void KittyTerminal::addEventHandler(F&& f) {
 	eventHandlers.emplace_back(std::forward<F>(f));
+}
+
+// instance shortcut
+inline KittyTerminal* kitty_instance() { 
+    return KittyTerminal::Instance(); 
 }
 
 // SetColors
@@ -235,6 +238,10 @@ inline const char* KittyEvent::mod_str(uint8_t mods)
 }
 
 } // namespace ion
+
+namespace ion {
+    using namespace ion::kitty;
+} 
 
 #endif
 

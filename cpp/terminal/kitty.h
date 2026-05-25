@@ -23,6 +23,7 @@ namespace ion::kitty
 enum KittyStatus
 {
 	KITTY_OK = 1,
+	KITTY_INIT = -3,
 	KITTY_EXIT = -2,
 	KITTY_ERROR = -1,
 	KITTY_TIMEOUT = 0
@@ -38,6 +39,7 @@ public:
 	KittyTerminal( bool init=false );
 	~KittyTerminal();
 
+	// init/restore
 	bool init();
 	bool restore();
 	bool verify();
@@ -56,9 +58,11 @@ public:
 	inline int width() const;
 	inline int height() const;
 
+	// coordinate space conversion
 	inline int2 px(int cx, int cy) const;
 	inline int2 cell(int px, int py) const;
 	
+	// global terminal settings
 	inline void showCursor(bool visible);
 	inline void setAlternateMode(bool enabled);
 
@@ -80,7 +84,7 @@ protected:
 	typedef std::function<void(const KittyEvent&)> EventHandler;
 	std::vector<EventHandler> eventHandlers;
 	InputStream eventStream;
-	uint32_t eventStatus;
+	KittyStatus eventStatus;
 
 	size_t parse_csi_key(const char* buf, size_t len, size_t pos);
 	size_t parse_ascii_key(const char* buf, size_t len, size_t pos);

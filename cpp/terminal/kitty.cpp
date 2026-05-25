@@ -19,7 +19,7 @@ KittyTerminal* KittyTerminal::instance = NULL; // global instance
 
 
 // constructor
-KittyTerminal::KittyTerminal(bool init_) : eventStream(4096), eventStatus(KITTY_OK) 
+KittyTerminal::KittyTerminal(bool init_) : eventStream(4096), eventStatus(KITTY_INIT) 
 {
 	termRaw = new termios();
 	termOrg = new termios();
@@ -96,13 +96,20 @@ bool KittyTerminal::init()
     //int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
     //fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
 
-	instance = this; // set global instance
+	// flag as initialized
+	eventStatus = KITTY_OK;
+	instance = this;
+
 	return true;
 }
 
 // restore
 bool KittyTerminal::restore()
 {
+	// confirm prior init
+	if( eventStatus == KITTY_INIT )
+		return true;
+
 	// disable mouse modes
     write("\x1b[?1016l");
     write("\x1b[?1006l");
@@ -126,6 +133,7 @@ bool KittyTerminal::restore()
 			write((char*)log_buffer, log_size);
 	}
 
+	eventStatus = KITTY_INIT;
 	return true;
 }
 
@@ -173,8 +181,12 @@ int KittyTerminal::pollEvents(int timeout)
 	char* buffer = NULL;
 	const ssize_t len = eventStream.read(&buffer, timeout);
 
-	if( len <= 0 )
-		return len;
+	if( eventStatus == KITTY_EXIT )
+		return KITTY_EXIT;
+	else if( !len )
+		return KITTY_TIMEOUT;
+	else if( len < 0 )
+		return KITTY_ERROR;
 
 	// scan for events
 	for( uint n=0; n < len; n++ )
