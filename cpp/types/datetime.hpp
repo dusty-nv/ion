@@ -215,13 +215,12 @@ inline uint64_t time_elapsed( uint64_t start )                  { return timesta
 
 // sleep
 inline void sleep( const timespec& duration )                   { nanosleep(&duration, NULL); }
-inline void sleep( time_t seconds, long int nanoseconds )       { sleep(time_new(seconds,nanoseconds)); } 
 inline void sleep( double time )                                { sleep(time_new(time * NS_PER_SEC)); }
 
 // sleep_ms
-inline void sleep_ms( uint64_t milliseconds )                   { sleep(0, milliseconds * 1000000); }
-inline void sleep_us( uint64_t microseconds )                   { sleep(0, microseconds * 1000); }
-inline void sleep_ns( uint64_t nanoseconds )                    { sleep(0, nanoseconds); }
+inline void sleep_ns( uint64_t nanoseconds )                    { sleep(time_new(nanoseconds)); }
+inline void sleep_us( uint64_t microseconds )                   { sleep_ns(microseconds * 1000); }
+inline void sleep_ms( uint64_t milliseconds )                   { sleep_ns(milliseconds * 1000000); }
 
 // apptime
 inline uint64_t apptime()                                       { return timestamp() - apptime_start(); }
