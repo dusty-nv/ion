@@ -13,7 +13,7 @@
 #include <thread>
 
 
-namespace ion
+namespace ion::thread
 {
 
 // GetMaxPriorityLevel
@@ -74,47 +74,6 @@ bool Thread::SetPriority( int priority, pthread_t* thread_ptr )
 	return true;
 }
 
-
-// InitRealtime
-void Thread::InitRealtime( size_t preallocation )
-{
-	// disable paging for the current process
-	mlockall(MCL_CURRENT | MCL_FUTURE);				// forgetting munlockall() when done!
-
-	// turn off malloc trimming.
-	mallopt(M_TRIM_THRESHOLD, -1);
-
-	// turn off mmap usage.
-	mallopt(M_MMAP_MAX, 0);
-
-	unsigned int page_size = sysconf(_SC_PAGESIZE);
-	unsigned char * buffer = (unsigned char *)malloc(preallocation);
-
-	// touch each page in this piece of memory to get it mapped into RAM
-	for(int i = 0; i < preallocation; i += page_size)
-	{
-		// each write to this buffer will generate a pagefault.
-		// once the pagefault is handled a page will be locked in memory and never
-		// given back to the system.
-		buffer[i] = 0;
-	}
-		
-	// release the buffer. As glibc is configured such that it never gives back memory to
-	// the kernel, the memory allocated above is locked for this process. All malloc() and new()
-	// calls come from the memory pool reserved and locked above. Issuing free() and delete()
-	// does NOT make this locking undone. So, with this locking mechanism we can build applications
-	// that will never run into a major/minor pagefault, even with swapping enabled.
-	free(buffer);
-}
-
-
-// Yield
-void Thread::Yield( unsigned int ms )
-{
-	ion::sleep_ms(ms);
-}
-
-
 // SetAffinity
 bool Thread::SetAffinity( uint32_t cpuID, pthread_t* thread_ptr )
 {
@@ -149,6 +108,61 @@ bool Thread::SetAffinity( uint32_t cpuID, pthread_t* thread_ptr )
 	printf("cpu_set_count=%i\n", cpu_set_count);*/
 
 	return true;
+}
+
+// InitRealtime
+void Thread::InitRealtime( size_t preallocation )
+{
+	// disable paging for the current process
+	mlockall(MCL_CURRENT | MCL_FUTURE);				// forgetting munlockall() when done!
+
+	// turn off malloc trimming.
+	mallopt(M_TRIM_THRESHOLD, -1);
+
+	// turn off mmap usage.
+	mallopt(M_MMAP_MAX, 0);
+
+	unsigned int page_size = sysconf(_SC_PAGESIZE);
+	unsigned char * buffer = (unsigned char *)malloc(preallocation);
+
+	// touch each page in this piece of memory to get it mapped into RAM
+	for(int i = 0; i < preallocation; i += page_size)
+	{
+		// each write to this buffer will generate a pagefault.
+		// once the pagefault is handled a page will be locked in memory and never
+		// given back to the system.
+		buffer[i] = 0;
+	}
+		
+	// release the buffer. As glibc is configured such that it never gives back memory to
+	// the kernel, the memory allocated above is locked for this process. All malloc() and new()
+	// calls come from the memory pool reserved and locked above. Issuing free() and delete()
+	// does NOT make this locking undone. So, with this locking mechanism we can build applications
+	// that will never run into a major/minor pagefault, even with swapping enabled.
+	free(buffer);
+}
+
+// Stop
+bool Thread::Stop( uint32_t& state, int timeout )
+{
+	if( state < THREAD_INIT || state >= THREAD_STOPPED )
+        return true;
+
+    state = THREAD_STOP;
+
+    if( timeout > 0 ) {
+        sleep_ms(timeout);
+        if( state != THREAD_STOPPED )
+            return false;
+    }
+
+	return true;
+}
+
+// Yield
+void Thread::Yield( unsigned int ms )
+{
+	sleep_ms(ms);
 }
 
 // GetActiveCPU
