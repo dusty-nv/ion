@@ -17,7 +17,7 @@ inline KittyElement::~KittyElement() {
 }
 
 inline int KittyElement::move(int x, int y) {
-	return print("\x1B[%i;%iH", y, x);
+	return print("\x1B[%i;%iH", y+1, x+1);
 }
 
 /*inline int KittyElement::move(int x, int y) 
@@ -56,7 +56,7 @@ inline int KittyElement::erase(int columns) {
 }
 
 inline int KittyElement::erase(int x, int y, int c) {
-	return print("\x1B[%i;%iH\x1B[%iX", y, x, c);
+	return print("\x1B[%i;%iH\x1B[%iX", y+1, x+1, c);
 }
 
 inline int KittyElement::eraseAfter() {
@@ -64,7 +64,7 @@ inline int KittyElement::eraseAfter() {
 }
 
 inline int KittyElement::eraseAfter(int x, int y) {
-	return print("\x1B[%i;%iH\x1B[0K", y, x);
+	return print("\x1B[%i;%iH\x1B[0K", y+1, x+1);
 }
 
 inline int KittyElement::eraseBefore() {
@@ -72,7 +72,7 @@ inline int KittyElement::eraseBefore() {
 }
 
 inline int KittyElement::eraseBefore(int x, int y) {
-	return print("\x1B[%i;%iH\x1B[1K", y, x);
+	return print("\x1B[%i;%iH\x1B[1K", y+1, x+1);
 }
 
 inline int KittyElement::put(const char c, size_t repeat) {
