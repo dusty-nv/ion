@@ -312,6 +312,7 @@ int mqttClient::readPacket( int timeout, mqtt_message* buffer )
     if( timeout == MQTT_TIMEOUT )
         timeout = mConfig.timeout;
 
+    // poll socket for data availability
 	if( timeout >= 0 && !(mConfig.ssl && SSL_pending(mSSL) > 0) )
 	{
 		fd_set fds;
@@ -338,46 +339,72 @@ int mqttClient::readPacket( int timeout, mqtt_message* buffer )
         }
 	}
 
-	int total_bytes = 0, bytes_rcvd = 0;
-	//memset(packet_buffer, 0, sizeof(packet_buffer));
-	
-    if( (bytes_rcvd = readPacket(mRxBuffer, mConfig.maxMessageSize)) <= 0 )
+    // read fixed-length header
+	int bytes_rcvd = readPacket(mRxBuffer, 2), total=bytes_rcvd;
+
+    if( bytes_rcvd <= 0 )
         return bytes_rcvd;
 
-    const uint64_t timestamp = ion::timestamp();
-	total_bytes += bytes_rcvd; // keep tally of total bytes
-    
-	if( total_bytes < 2 )
-    {
-        LogError("Malformed short packet read from %s (%i bytes)", mURL.c_str(), total_bytes);
-		return MQTT_ERROR;
-    }
+	const uint64_t rx_time = ion::timestamp();
+	const uint8_t msg_type = mqtt_message::parse_type(mRxBuffer);
+    const uint8_t min_size = mqtt_message::minimum_size(msg_type);
 
-	// total length = remaining length + byte 1 of fixed header + remaining length part of fixed header
-	const uint8_t rlb = mqtt_num_rem_len_bytes(mRxBuffer);
-    const uint16_t rem_len = mqtt_parse_rem_len(mRxBuffer);
-    const uint32_t packet_length = rem_len + rlb + 1;
-
-    if( packet_length > mConfig.maxMessageSize )
+    if( !min_size ) 
     {
-        LogError("MQTT packet exceeds the maximum message size (%u vs %u)", packet_length, mConfig.maxMessageSize);
+        LogWarning("MQTT message had unrecognized type: %hhu (size=%i)", msg_type, bytes_rcvd);
         return MQTT_ERROR;
     }
 
-	while( total_bytes < packet_length )
-	{
-        if( (bytes_rcvd = readPacket(mRxBuffer + total_bytes, packet_length - total_bytes)) <= 0 ) // mConfig.maxMessageSize - total_bytes
+    while( total < min_size ) 
+    {
+        if( (bytes_rcvd = readPacket(mRxBuffer + total, min_size - total)) <= 0 )
             return bytes_rcvd;
 
-		total_bytes += bytes_rcvd;
+        total += bytes_rcvd;
+    }
+
+	/*if( total < 2 )
+    {
+        LogWarning("Malformed short packet read from %s (%i bytes)", mURL.c_str(), total);
+		return MQTT_ERROR;
+    }*/
+
+	// total length = remaining length + rlb header + byte 1 of fixed header 
+    // below an extra byte for null-termination of payload is reserved (>=) 
+	/*ref*/uint8_t rlb = 0; 
+    const uint32_t rlen = mqtt_parse_rem_len(mRxBuffer, rlb);
+    const uint32_t packet_length = rlen + rlb + 1;
+
+    if( rlb > 4 ) {
+        LogWarning("MQTT packet had malformed length field:  rlb=%hhu rlen=%u", rlb, rlen);
+        return MQTT_ERROR;
+    }
+
+    if( packet_length >= mConfig.maxMessageSize ) {
+        LogWarning("MQTT packet exceeds the maximum message size (%u vs %u)", packet_length, mConfig.maxMessageSize);
+        return MQTT_ERROR;
+    }
+
+    if( total > packet_length ) {
+        LogWarning("MQTT received multiple messages in packet (%u bytes of %i used)", packet_length, total);
+    }
+
+    // read remaining payload packets
+	while( total < packet_length )
+	{
+        if( (bytes_rcvd = readPacket(mRxBuffer + total, packet_length - total)) <= 0 )
+            return bytes_rcvd;
+
+		total += bytes_rcvd;
 	}
 
+    // message parsing
     if( buffer != NULL ) 
     {
-        if( !buffer->parse(mRxBuffer, packet_length, rem_len, rlb) )
+        if( !buffer->parse(mRxBuffer, packet_length, rlen, rlb) )
             return MQTT_ERROR;
 
-        buffer->timestamp = timestamp;
+        buffer->timestamp = rx_time;
     }
 
 	return packet_length;

@@ -93,11 +93,15 @@ struct mqtt_message
     uint64_t timestamp; /**< RX timestamp of the packet (in nanoseconds) */
     char*    topic;     /**< Topic name (MQTT_PUBLISH messages only) */
     uint8_t* data;      /**< Payload data (MQTT_PUBLISH messages only) */
-    uint16_t size;      /**< Payload size (MQTT_PUBLISH messages only) */
+    uint32_t size;      /**< Payload size (MQTT_PUBLISH messages only) */
 
     /// Parse raw MQTT packet into struct
-    bool parse(uint8_t* buffer, size_t size, uint16_t remlen, uint8_t rlb);
+    bool parse(uint8_t* data, uint32_t size, uint32_t rlen, uint8_t rlb);
 
+    /// Extract message type and header size
+    static inline uint8_t parse_type(uint8_t* data);
+    static inline uint8_t minimum_size(uint8_t type);
+    
     /// Return message type code as string
     inline const char* type_str() const;
     static inline const char* type_str(uint8_t type);

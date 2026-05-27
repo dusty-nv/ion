@@ -82,7 +82,8 @@ int main(int argc, char * argv[])
         .ssl = args.get_value<bool>("ssl"),
         .clean = args.get_value<bool>("clean"),
         .timeout = args.get_value<uint16_t>("timeout"),
-        .keepAlive = args.get_value<uint16_t>("keep_alive")
+        .keepAlive = args.get_value<uint16_t>("keep_alive"),
+        /*.maxMessageSize = 16383*/
     })) 
         return 1;
 
@@ -129,7 +130,7 @@ int main(int argc, char * argv[])
             if( res == MQTT_OK )
             {
                 if( msg.type == MQTT_PUBLISH ) {
-                    LogInfo("Received %s message on '%s' (qos=%hhu size=%hu)   %s", msg.type_str(), msg.topic, msg.qos, msg.size, msg.data);
+                    LogInfo("Received %s message on '%s' (qos=%hhu size=%u)   %s", msg.type_str(), msg.topic, msg.qos, msg.size, msg.data);
                 }
                 else {
                     LogInfo("Received %s message", msg.type_str());

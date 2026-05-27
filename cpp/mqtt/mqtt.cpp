@@ -12,7 +12,7 @@ namespace ion
 {
 
 // parse
-bool mqtt_message::parse(uint8_t* buf, size_t length, uint16_t remlen, uint8_t rlb)
+bool mqtt_message::parse(uint8_t* buf, uint32_t packet_length, uint32_t rlen, uint8_t rlb)
 {
     type = MQTTParseMessageType(buf);
     qos = MQTTParseMessageQos(buf);
@@ -59,10 +59,22 @@ bool mqtt_message::parse(uint8_t* buf, size_t length, uint16_t remlen, uint8_t r
 		data = buf + offset;
 				
 		// length of the message is remaining length - variable header
-		// variable header is offset - fixed header
-		// fixed header is 1 + rlb
+		// variable header is: offset - fixed header
+		// fixed header is: 1 + rlb
 		// so, lom = remlen - (offset - (1+rlb))
-      	size = remlen - (offset-(rlb+1));
+      	size = rlen - (offset-(rlb+1));
+
+        if( len > 16 ) {
+            LogWarning("Unusual topic length=%hu in MQTT message (rlb=%hhu rlen=%u pkt=%u size=%u)", len, rlb, rlen, packet_length, size);
+            return false;
+        }
+
+        const uint32_t exp = packet_length - offset /*- rlb - 1*/;
+
+        if( size != exp ) {
+            LogWarning("MQTT message had unexpected payload length (%u vs %u)", size, exp);
+            return false;
+        }
 
         // move the topic string to the beginning of the buffer so we can add NULL-termination
         // as the payload follows directly after the topic, and the header is done being used
@@ -73,10 +85,6 @@ bool mqtt_message::parse(uint8_t* buf, size_t length, uint16_t remlen, uint8_t r
 
         topic[len] = '\0';
         data[size] = '\0';
-
-        if( len > 16 ) {
-            LogWarning("Unusual topic length=%hu in MQTT message:  %s", len, topic);
-        }
     }
     else
     {

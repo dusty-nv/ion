@@ -37,9 +37,7 @@
 
 uint8_t mqtt_num_rem_len_bytes(const uint8_t* buf) {
 	uint8_t num_bytes = 1;
-	
-	//printf("mqtt_num_rem_len_bytes\n");
-	
+
 	if ((buf[1] & 0x80) == 0x80) {
 		num_bytes++;
 		if ((buf[2] & 0x80) == 0x80) {
@@ -52,13 +50,31 @@ uint8_t mqtt_num_rem_len_bytes(const uint8_t* buf) {
 	return num_bytes;
 }
 
+uint32_t mqtt_parse_rem_len(const uint8_t* buf, uint8_t& rlb) {
+	uint32_t multiplier = 1;
+	uint32_t value = 0;
+	uint8_t digit;
+	
+	buf++;	// skip "flags" byte in fixed header
+	rlb = 0;
+
+	do {
+		rlb++;
+		if( rlb > 4 ) return value; // malformed
+		digit = *buf;
+		value += uint32_t((digit & 127)) * multiplier;
+		multiplier *= 128;
+		buf++;
+	} while ((digit & 128) != 0);
+
+	return value;
+}
+
 uint16_t mqtt_parse_rem_len(const uint8_t* buf) {
 	uint16_t multiplier = 1;
 	uint16_t value = 0;
 	uint8_t digit;
-	
-	//printf("mqtt_parse_rem_len\n");
-	
+
 	buf++;	// skip "flags" byte in fixed header
 
 	do {

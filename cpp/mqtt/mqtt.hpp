@@ -20,6 +20,29 @@ namespace ion {
     
 using namespace ion::mqtt;
 
+// minimum_size
+inline uint8_t mqtt_message::minimum_size(uint8_t type)
+{
+    switch(type)
+    {
+        case MQTT_PUBLISH:
+        case MQTT_SUBACK:
+        case MQTT_SUBSCRIBE:      
+        case MQTT_UNSUBSCRIBE:  
+        case MQTT_CONNECT:      return 5;
+        case MQTT_PUBACK:
+        case MQTT_PUBREC:
+        case MQTT_PUBREL:
+        case MQTT_PUBCOMP:
+        case MQTT_CONNACK:
+        case MQTT_UNSUBACK:     return 4;
+        case MQTT_PINGREQ:
+        case MQTT_PINGRESP:
+        case MQTT_DISCONNECT:   return 2;
+        default:                return 0;
+    }
+}
+
 // type_str
 inline const char* mqtt_message::type_str(uint8_t type)
 {
@@ -46,6 +69,11 @@ inline const char* mqtt_message::type_str(uint8_t type)
 // type_str
 inline const char* mqtt_message::type_str() const {
     return type_str(type);
+}
+
+// parse_type
+inline uint8_t mqtt_message::parse_type(uint8_t* data) {
+    return *data & 0xF0;
 }
 
 // defaults
