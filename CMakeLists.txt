@@ -1,7 +1,8 @@
 #
 # Dependencies:
-#   sudo apt install cmake libssl-dev uuid-dev libcurl4-openssl-dev
-#
+#   sudo apt install cmake binutils-dev libunwind-dev uuid-dev \
+#                    libssl-dev libcurl4-openssl-dev
+#                    
 # Build:
 #   mkdir build
 #   cd build
@@ -17,7 +18,11 @@ project(ion CXX)
 find_package(ZLIB REQUIRED)
 find_package(CURL REQUIRED)
 find_package(OpenSSL REQUIRED)
-find_library(UUID_LIB uuid)
+
+find_library(LIBUNWIND unwind REQUIRED)
+find_library(LIBUUID uuid REQUIRED)
+find_library(LIBBFD bfd REQUIRED)
+find_library(LIBDL dl REQUIRED)
 
 
 # setup build output dirs
@@ -60,10 +65,13 @@ target_include_directories(ion PUBLIC
 
 target_link_libraries(ion PRIVATE 
     OpenSSL::SSL OpenSSL::Crypto 
-    CURL::libcurl ZLIB::ZLIB ${UUID_LIB}
+    CURL::libcurl ZLIB::ZLIB 
+    ${LIBUNWIND} ${LIBUUID} 
+    ${LIBBFD} ${LIBDL}
 )
 
 target_compile_features(ion PUBLIC cxx_std_20)
+target_compile_options(ion PUBLIC -g) # debug symbols
 
 
 # Installation (optional)
