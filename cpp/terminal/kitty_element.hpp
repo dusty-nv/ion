@@ -10,14 +10,23 @@
 namespace ion::kitty
 {
 
-inline KittyElement::KittyElement() : stream(NULL), streamOwner(false) {}
+// escape sequences
+#define MOVE_CURSOR "\x1B[%i;%iH"
+#define ERASE_CELLS "\x1B[%iX"
+#define ERASE_AFTER "\x1B[0K"
+#define ERASE_BEFORE "\x1B[1K"
+
+
+inline KittyElement::KittyElement() : stream(NULL), streamOwner(false) {
+
+}
 
 inline KittyElement::~KittyElement() {
 	setOutputStream(nullptr);
 }
 
 inline int KittyElement::move(int x, int y) {
-	return print("\x1B[%i;%iH", y+1, x+1);
+	return print(MOVE_CURSOR, y+1, x+1);
 }
 
 /*inline int KittyElement::move(int x, int y) 
@@ -52,27 +61,27 @@ inline int KittyElement::move(int x, int y) {
 }*/
 
 inline int KittyElement::erase(int columns) {
-	return print("\x1B[%iX", columns);
+	return print(ERASE_CELLS, columns);
 }
 
 inline int KittyElement::erase(int x, int y, int c) {
-	return print("\x1B[%i;%iH\x1B[%iX", y+1, x+1, c);
+	return print(MOVE_CURSOR ERASE_CELLS, y+1, x+1, c);
 }
 
 inline int KittyElement::eraseAfter() {
-	return puts("\x1B[0K");
+	return puts(ERASE_AFTER);
 }
 
 inline int KittyElement::eraseAfter(int x, int y) {
-	return print("\x1B[%i;%iH\x1B[0K", y+1, x+1);
+	return print(MOVE_CURSOR ERASE_AFTER, y+1, x+1);
 }
 
 inline int KittyElement::eraseBefore() {
-	return puts("\x1B[1K");
+	return puts(ERASE_BEFORE);
 }
 
 inline int KittyElement::eraseBefore(int x, int y) {
-	return print("\x1B[%i;%iH\x1B[1K", y+1, x+1);
+	return print(MOVE_CURSOR ERASE_BEFORE, y+1, x+1);
 }
 
 inline int KittyElement::put(const char c, size_t repeat) {
