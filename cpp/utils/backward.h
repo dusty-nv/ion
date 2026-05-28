@@ -4306,6 +4306,14 @@ public:
       st.load_here(32, reinterpret_cast<void *>(uctx), info->si_addr);
     }
 
+    // DF: restore terminal if active
+#ifdef __ION_KITTY_TERMINAL_H_
+    ion::KittyTerminal* term = ion::kitty_instance();
+
+    if( term != NULL )
+      term->restore();
+#endif
+
     Printer printer;
     printer.address = true;
     printer.print(st, stderr);

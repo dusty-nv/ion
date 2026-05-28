@@ -11,6 +11,9 @@
 //	- line and column numbers
 //	- source code snippet (assuming the file is accessible)
 
+// DF: include kitty terminal so it can be restored on faults
+#include "ion/kitty.h"
+
 // Install one of the following libraries then uncomment one of the macro (or
 // better, add the detection of the lib and the macro definition in your build
 // system)
