@@ -106,10 +106,10 @@ size_t KittyTerminal::parse_kitty_msg(const char* buf, size_t len, size_t pos)
 
     // log errors / status messages
     if( strncmp(buf, "OK", 2) != 0 ) {
-        LogWarning("Kitty image status:  %s (i=%i p=%i)", buf, iid, pid);
+        LogWarning("Kitty image status - %s (i=%i p=%i)", buf, iid, pid);
     }
     /*else {
-        LogVerbose("Kitty image status:  %s (i=%i p=%i)", buf, iid, pid);
+        LogVerbose("Kitty image status - %s (i=%i p=%i)", buf, iid, pid);
     }*/
 
     return chr + 1; // include leading <ESC>
