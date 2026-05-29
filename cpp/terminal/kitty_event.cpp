@@ -2,6 +2,7 @@
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
 #include <ion/kitty.h>
+#include <ion/logging.h>
 
 
 namespace ion::kitty
@@ -56,6 +57,63 @@ static inline uint parse_uint_ptr(const char **p, const char *end)
     return v;
 }
 
+//-----------------------------------------------------------------------------
+// KITTY status message parsing of the form:
+//      <ESC>_Gi=<id>;OK<ESC>\
+//      <ESC>_Gi=<id>,p=<id>;OK<ESC>\
+//      <ESC>_Gi=<id>;ENOENT:<some detailed error msg><ESC>\
+//-----------------------------------------------------------------------------
+size_t KittyTerminal::parse_kitty_msg(const char* buf, size_t len, size_t pos) 
+{
+    if( pos + 8 >= len ) 
+		return 0;
+
+    // sequence begins with <ESC>_G
+    if( buf[pos] != '\x1b' || buf[pos+1] != '_' || buf[pos+2] != 'G' ) 
+		return 0;
+
+    buf += pos + 1;
+    len -= pos + 1;
+
+    int iid = 0;
+    int pid = -1;
+    int chr = 0;
+
+    // check if placement is included (p=N)
+    if( memmem(buf, len, "p=", 2) != NULL ) {
+        if( sscanf(buf, "_Gi=%d,p=%d;%n", &iid, &pid, &chr) != 2 )
+            return 0;
+    }
+    else {
+        if( sscanf(buf, "_Gi=%d;%n", &iid, &chr) != 1 )
+            return 0;
+    }
+
+    if( chr + 2 >= len )
+        return 0;
+
+    buf += chr;
+    len -= chr;
+
+    // look for the end sequence: <ESC><BS> 
+    char* end = (char*)memmem(buf, len, "\x1b\\", 2);
+
+    if( !end )
+        return 0;
+
+    *end = '\0';
+    chr += end - buf + 2;
+
+    // log errors / status messages
+    if( strncmp(buf, "OK", 2) != 0 ) {
+        LogWarning("Kitty image status:  %s (i=%i p=%i)", buf, iid, pid);
+    }
+    /*else {
+        LogVerbose("Kitty image status:  %s (i=%i p=%i)", buf, iid, pid);
+    }*/
+
+    return chr + 1; // include leading <ESC>
+}
 
 //-----------------------------------------------------------------------------
 // KITTY Keyboard CSI u parsing
@@ -329,7 +387,7 @@ size_t KittyTerminal::parse_escape_code(const char* buf, size_t len, size_t pos)
         return 1;
 
     // Otherwise check sequence begins with ESC (len >= 3)
-    if (buf[pos] != '\x1b' || pos + 2 >= len) 
+    if( buf[pos] != '\x1b' || pos + 2 >= len ) 
         return 0;
 
     const char cmd = buf[pos+1];

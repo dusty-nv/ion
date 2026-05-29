@@ -89,8 +89,9 @@ protected:
 	size_t parse_csi_key(const char* buf, size_t len, size_t pos);
 	size_t parse_ascii_key(const char* buf, size_t len, size_t pos);
 	size_t parse_kitty_key(const char* buf, size_t len, size_t pos);
+	size_t parse_kitty_msg(const char* buf, size_t len, size_t pos);
 	size_t parse_mouse_sgr(const char* buf, size_t len, size_t pos);
-	size_t parse_escape_code(const char* buf, size_t len, size_t pos);	
+	size_t parse_escape_code(const char* buf, size_t len, size_t pos);
 };
 
 } // namespace ion

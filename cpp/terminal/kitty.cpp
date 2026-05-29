@@ -205,6 +205,10 @@ int KittyTerminal::pollEvents(int timeout)
 		if( !consumed && n + 1 < len && buffer[n] == '\x1b' && buffer[n+1] == '[' )
 			consumed = parse_kitty_key(buffer, len, n);
 
+		// Kitty status message
+		if( !consumed && n + 8 < len && buffer[n] == '\x1b' && buffer[n+1] == '_' )
+			consumed = parse_kitty_msg(buffer, len, n);
+		
 		// Other escape codes
 		if( !consumed )
 			consumed = parse_escape_code(buffer, len, n);

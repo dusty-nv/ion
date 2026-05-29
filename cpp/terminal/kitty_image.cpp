@@ -216,7 +216,7 @@ bool KittyImage::Display(int x, int y, uint flags)
 			return false;
 	}
 	else {
-		printf("\x1B[%d;%dH\x1B_Ga=p,i=%u,p=%u;", y+1, x+1, id, id);
+		printf("\x1B[%d;%dH\x1B_Ga=p,q=1,i=%u,p=%u;", y+1, x+1, id, id);
     	fflush(stdout);
 	}
 
@@ -257,7 +257,7 @@ bool KittyImage::Flush()
 		} while( zstream->avail_out == 0 );
 
 		if( zstream->avail_in != 0 ) {
-			LogError("KittyImage - %zu bytes remaining (%zu out) from zlib partial compression of %ux%u image (ID=%u)", zstream->avail_in, zstream->total_out, width, height, id);
+			LogError("KittyImage - %u bytes remaining (%zu out) from zlib partial compression of %ux%u image (ID=%u)", zstream->avail_in, zstream->total_out, width, height, id);
 			return false;
 		}
 
@@ -296,7 +296,7 @@ bool KittyImage::Flush()
         const int continue_next = !!(sent_bytes + chunk_size < b64_size);
 
         if (sent_bytes == 0) {
-            fprintf(stdout, "\x1B_Ga=T,f=%u,i=%u,p=%u,s=%d,v=%d,m=%d%s;", 
+            fprintf(stdout, "\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%d,v=%d,m=%d%s;", 
 				kitty_channels(flags) * 8, id, id, width, height, 
                 continue_next, zstream ? ",o=z" : "");
         } else {
