@@ -32,11 +32,32 @@ static inline uint32_t kitty_stride(uint32_t width, uint32_t flags) {
 	return kitty_channels(flags) * width;
 } 
 
+// unpack ARGB->RGB24
+static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
+{
+    for( int y=0; y < height; y++) 
+	{    
+        int x = width;
+        while (x >= 4) {
+            uint32_t p0 = src[0], p1 = src[1], p2 = src[2], p3 = src[3];
+            // extract and store 12 bytes (r,g,b) for each pixel; order depends on endianness/layout
+            dst[0]= (p0>>16)&0xFF; dst[1]= (p0>>8)&0xFF; dst[2]= p0&0xFF;
+            dst[3]= (p1>>16)&0xFF; dst[4]= (p1>>8)&0xFF; dst[5]= p1&0xFF;
+            dst[6]= (p2>>16)&0xFF; dst[7]= (p2>>8)&0xFF; dst[8]= p2&0xFF;
+            dst[9]= (p3>>16)&0xFF; dst[10]= (p3>>8)&0xFF; dst[11]= p3&0xFF;
+            src += 4; dst += 12; x -= 4;
+        }
+        while (x--) { uint32_t p = *src++; *dst++ = (p>>16)&0xFF; *dst++ = (p>>8)&0xFF; *dst++ = p&0xFF; }
+    }
+}
 
-// constructor
+
+//-----------------------------------------------------------------------------
+// KittyImage
+//-----------------------------------------------------------------------------
 KittyImage::KittyImage() : data(NULL), work(NULL), id(0), size(0),
 						   width(0), height(0), stride(0), padding(0),
-						   flags(0), zstream(NULL)
+						   flags(0), x(-1), y(-1), zstream(NULL)
 {
 	
 }
@@ -189,16 +210,19 @@ bool KittyImage::Display(int x, int y, uint flags)
 	flags |= this->flags;
 
 	if( flags & KITTY_FLUSH ) {
-		printf("\x1B[%d;%dH", y, x);
+		printf("\x1B[%d;%dH", y+1, x+1);
 
 		if( !Flush() )
 			return false;
 	}
 	else {
-		printf("\x1B[%d;%dH\x1B_Ga=p,i=%u,p=%u;", y, x, id, id);
+		printf("\x1B[%d;%dH\x1B_Ga=p,i=%u,p=%u;", y+1, x+1, id, id);
     	fflush(stdout);
 	}
 
+	this->x = x;
+	this->y = y;
+	
 	return true;
 }
 
@@ -210,8 +234,9 @@ bool KittyImage::Flush()
 	
 	// unpacking
 	if( padding > 0 ) {
-		in_data = work;
+		kitty_unpack_rgb((uint32_t*)data, work, width, height);
 		in_size = kitty_stride(width, flags) * height;
+		in_data = work;
 	}
 
 	// compression
@@ -219,24 +244,30 @@ bool KittyImage::Flush()
 	{
 		const uint avail_in = zstream->avail_in;
 		const uint avail_out = zstream->avail_out;
+		uint8_t* const next_in = zstream->next_in;
+		uint8_t* const next_out = zstream->next_out;
 
 		do {
 			const int res = deflate(zstream, Z_FINISH);
 
 			if( res == Z_STREAM_ERROR ) {
-				LogError("KittyImage - zlib error compressing %u x %u image (ID=%u)", width, height, id);
+				LogError("KittyImage - zlib error compressing %ux%u image (ID=%u)", width, height, id);
 				return false;
 			}
 		} while( zstream->avail_out == 0 );
 
 		if( zstream->avail_in != 0 ) {
-			LogError("KittyImage - zlib partial compression of %u x %u image (ID=%u)", width, height, id);
+			LogError("KittyImage - %zu bytes remaining (%zu out) from zlib partial compression of %ux%u image (ID=%u)", zstream->avail_in, zstream->total_out, width, height, id);
 			return false;
 		}
 
 		in_data = work + (padding > 0 ? in_size : 0);
 		in_size = zstream->total_out;
 
+		deflateReset(zstream); //deflateResetKeep(zstream);
+
+		zstream->next_in = next_in;
+		zstream->next_out = next_out;
 		zstream->avail_in = avail_in;
 		zstream->avail_out = avail_out;
 		zstream->total_out = 0;

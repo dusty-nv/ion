@@ -64,6 +64,7 @@ public:
 	uint32_t padding;
 	uint32_t flags;
 	uint32_t id;
+    int32_t  x,y;
 
 	z_stream_s* zstream;
 };
