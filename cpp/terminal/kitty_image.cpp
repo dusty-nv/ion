@@ -6,6 +6,7 @@
 #include <ion/base64.h>
 #include <ion/image.h>
 
+#include <sys/uio.h>
 #include <zlib.h>
 
 
@@ -129,12 +130,12 @@ bool KittyImage::Alloc(uint width, uint height, uint stride, uint flags)
 		zstream = new z_stream_s();
 		deflateInit(zstream, (flags & KITTY_COMPRESSION_FAST) ? Z_BEST_SPEED : Z_BEST_COMPRESSION);
 		const uint zlen = deflateBound(zstream, exp_size);
-		workspace += zlen + base64_encode_size(zlen);
+		workspace += zlen + base64_encode_size(zlen) + 1;
 		zstream->avail_in = exp_size;
 		zstream->avail_out = zlen;
 	}
 	else {
-		workspace += base64_encode_size(exp_size);
+		workspace += base64_encode_size(exp_size) + 1; // +1 for <ESC><BS>
 	}
 
 	data = (uint8_t*)malloc(workspace);
@@ -205,24 +206,52 @@ bool KittyImage::Load(string_view path, uint width, uint height, uint flags)
 }
 
 // Display
-bool KittyImage::Display(int x, int y, uint flags)
+bool KittyImage::Display(int cx, int cy, uint flags)
 {
+	x = cx; y = cy;
+
+	// upload if needed
 	flags |= this->flags;
 
-	if( flags & KITTY_FLUSH ) {
-		printf("\x1B[%d;%dH", y+1, x+1);
+	if( flags & KITTY_FLUSH )
+		return Flush();
 
-		if( !Flush() )
-			return false;
+	// move coordinates
+	char str[48];
+
+	const int len = snprintf(str, sizeof(str), "\x1B[%d;%dH\x1B_Ga=p,q=1,i=%u,p=%u;", y+1, x+1, id, id);
+	const ssize_t res = write(STDOUT_FILENO, str, len);
+
+	if( res < 0 ) {
+		LogError("KittyImage - failed to send request to move image %i (errno %i - %s)", id, errno, strerror(errno));
+		return false;
 	}
-	else {
-		printf("\x1B[%d;%dH\x1B_Ga=p,q=1,i=%u,p=%u;", y+1, x+1, id, id);
-    	fflush(stdout);
+	else if( res < len ) {
+		LogError("KittyImage - only sent %li of %i bytes from request to move image %i", res, len, id);
+		return false;
 	}
 
-	this->x = x;
-	this->y = y;
+	return true;
+}
+
+// Remove
+bool KittyImage::Remove()
+{
+	char str[32];
 	
+	const int len = snprintf(str, sizeof(str), "\x1B_Ga=d,d=I,i=%i\x1B\\", id);
+	const ssize_t res = write(STDOUT_FILENO, str, len);
+
+	if( res < 0 ) {
+		LogError("KittyImage - failed to send request to remove image %i (errno %i - %s)", id, errno, strerror(errno));
+		return false;
+	}
+	else if( res < len ) {
+		LogError("KittyImage - only sent %li of %i bytes from request to remove image %i", res, len, id);
+		return false;
+	}
+
+	flags |= KITTY_FLUSH; // re-upload on display
 	return true;
 }
 
@@ -283,33 +312,78 @@ bool KittyImage::Flush()
 		return false;
 	}
 
+	b64_size -= 1; // skip transmission of NULL terminator
+
+	/*const float img_size = kitty_stride(width, flags) * height;
+	LogVerbose("KittyImage - %ux%u=%0.0f  z=%u (%g%%)  b64=%u (%g%%)", 
+			   width, height, img_size, in_size, float(in_size)/img_size,
+			   b64_size, float(b64_size)/img_size);*/
+
 	// write kitty protocol image in chunks
 	// 
-    //  <ESC>_Gf=32,s=<w>,v=<h>,m=1;<encoded pixel data first chunk><ESC>
-    //  <ESC>_Gm=1;<encoded pixel data second chunk><ESC>
-    //  <ESC>_Gm=0;<encoded pixel data last chunk><ESC>
+    //  <ESC>_Gf=32,s=<w>,v=<h>,m=1;<encoded pixel data first chunk><ESC><BS>
+    //  <ESC>_Gm=1;<encoded pixel data second chunk><ESC><BS>
+    //  <ESC>_Gm=0;<encoded pixel data last chunk><ESC><BS>
 	//
-	uint32_t sent_bytes = 0;
+	const char* cont = "\x1B\\\x1B_Gm=1;";
+	const char* last = "\x1B\\\x1B_Gm=0;";
+	const char* term = "\x1B\\";
 
-    while( sent_bytes < b64_size ) {
-        const size_t chunk_size = ion::min(b64_size - sent_bytes, KITTY_CHUNK_SIZE);
-        const int continue_next = !!(sent_bytes + chunk_size < b64_size);
+	char header[64];
 
-        if (sent_bytes == 0) {
-            fprintf(stdout, "\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%d,v=%d,m=%d%s;", 
-				kitty_channels(flags) * 8, id, id, width, height, 
-                continue_next, zstream ? ",o=z" : "");
-        } else {
-            fprintf(stdout,"\x1B_Gm=%d;", continue_next);
-        }
-        
-		fwrite(b64_data + sent_bytes, chunk_size, 1, stdout);
-        fprintf(stdout, "\x1B\\");
+	snprintf(header, sizeof(header), "\x1B[%d;%dH\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%d,v=%d,m=%d%s;",
+			 y+1, x+1, kitty_channels(flags) * 8, id, id, width, height,
+			 b64_size > KITTY_CHUNK_SIZE ? 1 : 0, zstream ? ",o=z" : "");
 
-        sent_bytes += chunk_size;
-    }
+	iovec iov[IOV_MAX];
+	uint iov_count = 0;
+	uint iov_bytes = 0;
 
-    fflush(stdout);
+	while( iov_bytes < b64_size )
+	{
+		const uint chunk_size = ion::min(b64_size - iov_bytes, KITTY_CHUNK_SIZE);
+		const bool chunk_cont = (iov_bytes + chunk_size < b64_size);
+		
+		if( iov_count + 3 >= IOV_MAX ) {
+			LogError("KittyImage - %ux%u image with %u byte encoded buffer exceeded the maximum number of chunks (%u)", width, height, b64_size, IOV_MAX);
+			return false;
+		}
+
+		if( iov_bytes == 0 ) {
+			iov[iov_count].iov_base = header;
+			iov[iov_count++].iov_len = strlen(header);
+		}
+		else if( chunk_cont ) {
+			iov[iov_count].iov_base = (void*)cont;
+			iov[iov_count++].iov_len = 9;
+		}
+		else {
+			iov[iov_count].iov_base = (void*)last;
+			iov[iov_count++].iov_len = 9;
+		}
+
+		iov[iov_count].iov_base = b64_data + iov_bytes;
+		iov[iov_count++].iov_len = chunk_size;
+
+		if( !chunk_cont ) {
+			iov[iov_count].iov_base = (void*)term;
+			iov[iov_count++].iov_len = 2;
+		}
+
+		iov_bytes += chunk_size;
+	}
+
+	const ssize_t iov_sent = writev(STDOUT_FILENO, iov, iov_count);
+
+	if( iov_sent < 0 ) {
+		LogError("KittyImage - failed to send %u byte encoding for %ux%u image (errno %i - %s)", b64_size, width, height, errno, strerror(errno));
+		return false;
+	}
+	else if( iov_sent < b64_size ) {
+		LogError("KittyImage - sent less bytes than expected for encoded %ux%u image (%li vs %u)", width, height, iov_sent, b64_size);
+		return false;
+	}
+
 	flags &= ~KITTY_FLUSH;
 	return true;
 }

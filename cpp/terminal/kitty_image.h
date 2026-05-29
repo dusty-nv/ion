@@ -52,7 +52,7 @@ public:
 	bool Load(string_view path, uint width, uint height, uint flags=0);
 
 	bool Display(int x, int y, uint flags=0);
-	
+	bool Remove();
 	bool Flush();
 
 	uint8_t* data;
