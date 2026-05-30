@@ -8,67 +8,11 @@
 namespace ion
 {
 
-//-----------------------------------------------------------------------------
-// Image format fields
-//-----------------------------------------------------------------------------
-static inline uint image_channels(uint flags) 
-{
-    if( flags & IMAGE_RGBA )
-        return 4;
-    else if( flags & IMAGE_RGB )
-        return 3;
-    else if( flags & IMAGE_ALPHA )
-        return 1;
-    else
-        return 0;
-}
-
-// per-component bit depth
-static inline uint image_type_depth(uint flags)
-{
-    if( flags & IMAGE_UINT8 )
-        return 8;
-    else if( flags & IMAGE_UINT4 )
-        return 4;
-    else if( flags & IMAGE_FLOAT )
-        return 32;
-    else
-        return 0;
-}
-
-// per-pixel bit depth
-static inline uint image_bit_depth(uint flags) {
-    return image_type_depth(flags) * (flags & IMAGE_PALETTE) ? 1 : image_channels(flags);
-}
-
-// bytes per line
-static inline uint image_stride(uint width, uint flags) {
-    return width * image_bit_depth(flags) / 8;
-}
-
-// total bytes per image
-static inline uint image_size(uint width, uint height, uint flags) {
-    return height * image_stride(width, flags);
-}
-
-// palette entries (16 for 4-bit and 256 for 8-bit)
-static inline uint image_palette_colors(uint flags) {
-    return (flags & IMAGE_PALETTE) ? (1 << image_bit_depth(flags)) : 0;
-}
-
-// palette table size (16 or 256 RGB/RGBA colors)
-static inline uint image_palette_size(uint flags) {
-    return image_palette_colors(flags) * image_channels(flags);
-}
-
-
-//-----------------------------------------------------------------------------
-// Image constructor
-//-----------------------------------------------------------------------------
+// constructor
 Image::Image() : data(NULL), palette(NULL), png(NULL), flags(0),  
-                 width(0), height(0), stride(0), size(0)
-{
-
+                 width(0), height(0), stride(0), size(0) 
+{ 
+    
 }
 
 // constructor
@@ -127,8 +71,12 @@ bool Image::Alloc(uint width_, uint height_, uint flags_)
             return false;
         }
 
-        memset(palette, 255, size);
+        memset(palette, 255, palette_size);
     }
+
+    LogDebug("Allocated %u bytes for %ux%u %u-bit image (%u colors)", 
+             size, width, height, image_bit_depth(flags),
+             (palette_size > 0) ? image_palette_colors(flags) : 16777216);
 
     return true;
 }

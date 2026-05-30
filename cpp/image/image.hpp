@@ -1,0 +1,130 @@
+/*
+ * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
+ */
+#ifndef __ION_IMAGE_HPP__
+#define __ION_IMAGE_HPP__
+
+#include <ion/image.h>
+#include <cstring>
+
+namespace ion
+{
+    
+//-----------------------------------------------------------------------------
+// Image format fields
+//-----------------------------------------------------------------------------
+inline uint image_channels(uint flags) 
+{
+    if( flags & IMAGE_RGBA )
+        return 4;
+    else if( flags & IMAGE_RGB )
+        return 3;
+    else if( flags & IMAGE_ALPHA )
+        return 1;
+    else
+        return 0;
+}
+
+// per-component bit depth
+inline uint image_type_depth(uint flags)
+{
+    if( flags & IMAGE_UINT8 )
+        return 8;
+    else if( flags & IMAGE_UINT4 )
+        return 4;
+    else if( flags & IMAGE_FLOAT )
+        return 32;
+    else
+        return 0;
+}
+
+// per-pixel bit depth
+inline uint image_bit_depth(uint flags) {
+    return image_type_depth(flags) * (flags & IMAGE_PALETTE) ? 1 : image_channels(flags);
+}
+
+// bytes per line
+inline uint image_stride(uint width, uint flags) {
+    return width * image_bit_depth(flags) / 8;
+}
+
+// total bytes per image
+inline uint image_size(uint width, uint height, uint flags) {
+    return height * image_stride(width, flags);
+}
+
+// palette entries (16 for 4-bit and 256 for 8-bit)
+inline uint image_palette_colors(uint flags) {
+    return (flags & IMAGE_PALETTE) ? (1 << image_bit_depth(flags)) : 0;
+}
+
+// palette table size (16 or 256 RGB/RGBA colors)
+inline uint image_palette_size(uint flags) {
+    return image_palette_colors(flags) * image_channels(flags);
+}
+
+//-----------------------------------------------------------------------------
+// Color packing
+//-----------------------------------------------------------------------------
+inline uint32_t pack_rgb(uint8_t r, uint8_t g, uint8_t b) {
+    return ((uint32_t)b << 16) | ((uint32_t)g << 8) | (uint32_t)r;
+}
+
+inline uint32_t pack_bgr(uint8_t r, uint8_t g, uint8_t b) {
+    return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+}
+
+inline uint32_t pack_rgba(uint8_t r, uint8_t g, uint8_t b, uint8_t a=255) {
+    return ((uint32_t)a << 24) | ((uint32_t)b << 16) | ((uint32_t)g << 8) | (uint32_t)r;
+}
+
+inline uint32_t pack_bgra(uint8_t r, uint8_t g, uint8_t b, uint8_t a=255) {
+    return ((uint32_t)a << 24) | ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+}
+
+//-----------------------------------------------------------------------------
+// Pixel accessors
+//-----------------------------------------------------------------------------
+inline void Image::setPixel(uint x, uint y, uint8_t index) {
+    data[y*stride+x] = index;
+}
+
+inline void Image::setPixel(uint x, uint y, uint8_t r, uint8_t g, uint8_t b) {
+    const uint32_t rgb = pack_rgb(r,g,b);
+    memcpy(data + y*stride+x, &rgb, 3);
+}
+
+inline void Image::setPixel(uint x, uint y, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+    *((uint32_t*)(data + y*stride+x)) = pack_rgba(r,g,b,a);
+}
+
+inline void Image::setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b) {
+    uint8_t* ptr = palette + index * 3;
+    ptr[0] = r; ptr[1] = g; ptr[2] = b;
+}
+
+inline void Image::setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+    setPalette(index, r, g, b);
+    palette[image_palette_colors(flags) * 3 + index] = a;
+}
+
+inline void Image::fill(uint8_t index) {
+    memset(data, index, size);
+}
+
+inline void Image::fill(uint8_t r, uint8_t g, uint8_t b) {
+    const uint32_t rgb = pack_rgb(r,g,b);
+    const size_t count = width * height;
+
+    for( size_t n=0; n < count; n++ )
+        memcpy(data + n*3, &rgb, 3);
+}
+
+inline void Image::fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+    std::fill_n((uint32_t*)data, width * height, pack_rgba(r,g,b,a));
+}
+
+} // namespace ion
+
+#endif
+

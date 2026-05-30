@@ -86,9 +86,16 @@ public:
     // set palette colormap entry
     inline void setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b);
     inline void setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+
+    // fill background color
+    inline void fill(uint8_t index);
+    inline void fill(uint8_t r, uint8_t g, uint8_t b);
+    inline void fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
 };
 
 } // namespace ion
+
+#include <ion/image.hpp>
 
 #endif
 
