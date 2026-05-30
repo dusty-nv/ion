@@ -130,7 +130,7 @@ string path_join( string_view a, string_view b )
 std::pair<string, string> path_split( string_view path )
 {
 	const string::size_type slashIdx = path.find_last_of("/");
-	const string ext = file_ext(path);
+	const string ext = file_extension(path);
 	
 	if( slashIdx == string::npos )
 	{
@@ -466,8 +466,8 @@ ssize_t file_size( string_view path )
 	return fstat.st_size;
 }
 
-// file_ext
-string file_ext( string_view path )
+// file_extension
+string file_extension( string_view path )
 {
 	const string::size_type dotIdx = path.find_last_of(".");
 
@@ -479,16 +479,16 @@ string file_ext( string_view path )
 	return ext;
 }
 
-// file_ext
-bool file_ext( string_view path, string_view extension )
+// file_extension
+bool file_extension( string_view path, string_view extension )
 {
-	return file_ext(path, {path});
+	return file_extension(path, {path});
 }
 
-// file_ext
-bool file_ext( string_view path, const vector<string>& extensions )
+// file_extension
+bool file_extension( string_view path, const vector<string>& extensions )
 {
-	const string pathExtension = file_ext(path);
+	const string pathExtension = file_extension(path);
 	const size_t numExtensions = extensions.size();
 
 	if( numExtensions == 0 || pathExtension.size() == 0 )

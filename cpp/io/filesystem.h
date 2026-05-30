@@ -203,18 +203,18 @@ ssize_t file_size( string_view path );
  * This function will return all contents of the path to the right of the right-most `'.'`
  * The extension will be returned in all lowercase characters.
  */
-string file_ext( string_view path );
+string file_extension( string_view path );
 
 /**
  * Return true if the file has the given extension, otherwise false.
  * For example, `file_ext("~/workspace/image.jpg", "jpg")` would return true.
  */
-bool file_ext( string_view path, string_view extension );
+bool file_extension( string_view path, string_view extension );
 
 /**
  * Return true if the file has one of the given extensions, otherwise false.
  */
-bool file_ext( string_view path, const vector<string>& extensions );
+bool file_extension( string_view path, const vector<string>& extensions );
 
 /**
  * Return the input string with the file extension removed.
