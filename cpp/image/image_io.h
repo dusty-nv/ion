@@ -1,8 +1,8 @@
 /*
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
-#ifndef __ION_IMAGE_H__
-#define __ION_IMAGE_H__
+#ifndef __ION_IMAGE_IO_H__
+#define __ION_IMAGE_IO_H__
 
 #include <ion/config.h>
 

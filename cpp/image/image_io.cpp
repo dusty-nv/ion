@@ -1,10 +1,9 @@
 /*
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
-#include <ion/image.h>
-#include <ion/logging.h>
+#include <ion/image_io.h>
 #include <ion/filesystem.h>
-
+#include <ion/logging.h>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
