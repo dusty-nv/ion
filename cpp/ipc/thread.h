@@ -74,13 +74,13 @@ public:
 	 * This can change frequently unless the affinity is locked or the
 	 * thread has been set to run with a high priority.
 	 */
-	static int GetActiveCPU();
+	static int ActiveCPU();
 
 	/**
 	 * Returns the number of CPU cores (or how many cores are available to the process)
 	 * This is typically used a factor in determining the limit of concurrent threads.
 	 */
-	static int GetNumCPU();
+	static int CpuCores();
 
     /**
      * Returns the thread ID of the currently running thread that calls this function.

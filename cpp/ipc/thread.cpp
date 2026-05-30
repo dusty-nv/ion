@@ -165,14 +165,14 @@ void Thread::Yield( unsigned int ms )
 	sleep_ms(ms);
 }
 
-// GetActiveCPU
-int Thread::GetActiveCPU()
+// ActiveCPU
+int Thread::ActiveCPU()
 {
 	return sched_getcpu();
 }
 
-// GetNumCPU
-int Thread::GetNumCPU()
+// CpuCores
+int Thread::CpuCores()
 {
 	return std::thread::hardware_concurrency();
 }

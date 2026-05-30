@@ -71,7 +71,7 @@ target_link_libraries(ion PRIVATE
 )
 
 target_compile_features(ion PUBLIC cxx_std_20)
-target_compile_options(ion PUBLIC -g) # debug symbols
+target_compile_options(ion PUBLIC -g -O3 -mavx2)
 
 
 # Installation (optional)

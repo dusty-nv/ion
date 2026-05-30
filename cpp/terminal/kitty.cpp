@@ -4,6 +4,7 @@
 #include <ion/kitty.h>
 #include <ion/logging.h>
 #include <ion/filesystem.h>
+#include <ion/cpu_info.h>
 
 #include <sys/ioctl.h>
 #include <termios.h>
@@ -53,6 +54,9 @@ bool KittyTerminal::init()
 	if( Log::GetFile() == stdout )
 		Log::SetFile(("./" + basename(process_path()) + ".log").c_str());
 
+	// log system info
+	cpu_print_info();
+
 	// enable UTF-8
 	setlocale(LC_ALL, "");
 	setlocale(LC_CTYPE, "");
@@ -73,7 +77,8 @@ bool KittyTerminal::init()
 	pixels = int2(dims.ws_xpixel, dims.ws_ypixel);
 	dpi = int2(pixels.x / cells.x, pixels.y / cells.y);
 
-	LogInfo("Terminal dimensions:  %ix%i px  (%ix%i cells)", pixels.x, pixels.y, cells.x, cells.y);
+	LogInfo("Terminal:  pixels=%ix%i  cells=%ix%i  dpi=%ix%i  (%s)", 
+			pixels.x, pixels.y, cells.x, cells.y, dpi.x, dpi.y, getenv("TERM"));
 
 	// alternate settings
 	setAlternateMode(true);
