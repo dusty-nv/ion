@@ -9,7 +9,7 @@
 
 namespace ion
 {
-    
+
 //-----------------------------------------------------------------------------
 // Image format fields
 //-----------------------------------------------------------------------------
@@ -85,8 +85,21 @@ inline uint32_t pack_bgra(uint8_t r, uint8_t g, uint8_t b, uint8_t a=255) {
 //-----------------------------------------------------------------------------
 // Pixel accessors
 //-----------------------------------------------------------------------------
-inline void Image::setPixel(uint x, uint y, uint8_t index) {
-    data[y*stride+x] = index;
+inline void Image::setPixel(uint x, uint y, uint8_t index) 
+{
+    if( flags & IMAGE_UINT4 ) 
+    {
+        uint8_t* row = data + y * stride;
+        const int offset = x>>1;
+
+        if( (x & 1) == 0 ) 
+            row[offset] = (row[offset] & 0x0F) | (uint8_t)(index<<4);
+        else
+            row[offset] = (row[offset] & 0xF0) | (uint8_t)(index & 0x0F);
+    }
+    else {
+        data[y*stride+x] = index;
+    }
 }
 
 inline void Image::setPixel(uint x, uint y, uint8_t r, uint8_t g, uint8_t b) {
