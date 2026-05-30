@@ -12,7 +12,7 @@ namespace ion
 Image::Image() : data(NULL), palette(NULL), png(NULL), flags(0),  
                  width(0), height(0), stride(0), size(0) 
 { 
-    
+
 }
 
 // constructor
