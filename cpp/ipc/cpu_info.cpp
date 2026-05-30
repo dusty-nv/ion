@@ -60,7 +60,7 @@ static inline bool cpu_probe_sse2()
 }
 
 // AVX2
-bool cpu_avx2() 
+bool cpu_has_avx2() 
 {
 	if( CPU_HAS_AVX2 < 0 )
 		CPU_HAS_AVX2 = cpu_probe_avx2();
@@ -69,7 +69,7 @@ bool cpu_avx2()
 }
 
 // SSE2
-bool cpu_sse2() 
+bool cpu_has_sse2() 
 {
 	if( CPU_HAS_SSE2 < 0 )
 		CPU_HAS_SSE2 = cpu_probe_sse2();
@@ -87,7 +87,7 @@ uint cpu_cores()
 void cpu_print_info() 
 {
 	LogInfo("CPU info:  cores=%u  AVX2=%i  SSE2=%i", 
-			cpu_cores(), (int)cpu_avx2(), (int)cpu_sse2());
+			cpu_cores(), (int)cpu_has_avx2(), (int)cpu_has_sse2());
 }
 
 } // namespace ion

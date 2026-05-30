@@ -11,19 +11,19 @@ namespace ion
 {
 
 /**
+ * Returns the number of logical CPU cores available to the process.
+ */
+uint cpu_cores();
+
+/**
  * Returns true if the system supports AVX2 vector intrinsics.
  */
-bool cpu_avx2();
+bool cpu_has_avx2();
 
 /**
  * Returns true if the system supports SSE2 vector intrinsics.
  */
-bool cpu_sse2();
-
-/**
- * Returns the number of logical CPU cores available to the process.
- */
-uint cpu_cores();
+bool cpu_has_sse2();
 
 /**
  * Log CPU info to the terminal (by default with level LOG_INFO)
