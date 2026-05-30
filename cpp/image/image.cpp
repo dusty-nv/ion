@@ -3,6 +3,7 @@
  */
 #include <ion/image.h>
 #include <ion/logging.h>
+#include <ion/filesystem.h>
 
 
 namespace ion
@@ -27,6 +28,9 @@ Image::Image(uint8_t* data, uint width, uint height, uint flags)
 // destructor
 Image::~Image()
 {
+    void png_free_encoder(png_enc*);
+    png_free_encoder(png);
+
     if( !(flags & IMAGE_EXTERNAL) ) 
     {
         SAFE_FREE(data);
@@ -117,9 +121,38 @@ Image* Image::Load(string_view path, uint flags)
     return Load(path, 0, 0, flags);
 }
 
-// Save (TODO - palette formats)
+// Save
 bool Image::Save(string_view path, uint quality)
 {
+    if( flags & IMAGE_PALETTE ) 
+    {
+        if( file_extension(path) != "png" ) {
+            LogError("Can only save palettized images to PNG format: %s", path.data());
+            return false;
+        }
+
+        uint8_t* png_data = NULL;
+        const uint png_size = Encode(&png_data, quality);
+
+        if( !png_size )
+            return false;
+
+        FILE* out = fopen(path.data(), "wb");
+
+        if( !out ) {
+            LogError("Failed to open file for writing: %s", path.data());
+            return false;
+        }
+
+        fwrite(png_data, 1, png_size, out);
+        fclose(out);
+
+        LogVerbose("Saved %ux%u %u-bit PNG image to %s (%u bytes)",  
+                   width, height, image_bit_depth(flags), path.data(), png_size);
+
+        return true;
+    }
+
     return saveImage(path, data, width, height, image_channels(flags), quality);
 }
 

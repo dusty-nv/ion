@@ -105,7 +105,7 @@ bool saveImage( string_view path, uint8_t* img, uint width, uint height, uint ch
 		quality = 100;
 	
 	// determine the file extension
-	const string ext = file_ext(path);
+	const string ext = file_extension(path);
 
 	if( ext.size() == 0 )
 	{

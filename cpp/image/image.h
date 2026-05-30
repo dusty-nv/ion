@@ -10,6 +10,9 @@
 namespace ion
 {
 
+struct png_enc; // forward declarations
+
+
 /**
  * Image flags
  */
@@ -51,7 +54,7 @@ class Image
 public:
     uint8_t* data;    // pixels or colormap indices
     uint8_t* palette; // if used with IMAGE_PALETTE
-    uint8_t* png;     // if encoding with IMAGE_PNG
+    png_enc* png;     // if encoding with IMAGE_PNG
     
     // dimensions
     uint width;
