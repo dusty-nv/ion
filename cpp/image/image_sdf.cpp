@@ -16,7 +16,7 @@
 #endif
 
 
-namespace ion
+namespace ion::image
 {
 
 // vectorized smooth cubic smoothstep: returns values in [0,1] for t in [0,1].
@@ -52,6 +52,81 @@ static inline uint8_t coverage_to_index(uint8_t coverage, int base_idx, int leve
     
     const int lev = (coverage * (levels-1) + 127) / 255; // round
     return (uint8_t)(base_idx + lev);
+}
+
+// Xiaolin-Wu antialiased line: for each pixel produce coverage 0..255 mapped to palette indices
+static void draw_aa_line_single(Image* img, int x0, int y0, int x1, int y1, int base_idx, int levels)
+{
+    const bool steep = abs(y1 - y0) > abs(x1 - x0);
+
+    if( steep ) { 
+        std::swap(x0,y0); 
+        std::swap(x1,y1); 
+    }
+
+    if( x0 > x1 ) { 
+        std::swap(x0,x1); 
+        std::swap(y0,y1); 
+    }
+
+    const int dx = x1 - x0; 
+    const int dy = y1 - y0;
+
+    const float gradient = (dx==0) ? 1.0f : (float)dy / (float)dx;
+
+    for( int x = x0; x <= x1; x++ ) 
+    {
+        const float y = y0 + gradient * (x - x0);
+        const int yint = (int)floor(y);
+        const uint8_t cov_top = (uint8_t)roundf((1.0f - (y - yint)) * 255.0f);
+        const uint8_t cov_bot = (uint8_t)roundf((y - yint) * 255.0f);
+
+        if( steep ) {
+            if( yint < img->width && x < img->height && cov_top ) 
+                img->setPixel(yint, x, coverage_to_index(cov_top, base_idx, levels));
+
+            if( yint+1 < img->width && x < img->height && cov_bot ) 
+                img->setPixel(yint+1, x, coverage_to_index(cov_bot, base_idx, levels));
+        } else {
+            if( x < img->width && yint < img->height && cov_top) 
+                img->setPixel(x, yint, coverage_to_index(cov_top, base_idx, levels));
+
+            if( x < img->width && yint+1 < img->height && cov_bot) 
+                img->setPixel(x, yint+1, coverage_to_index(cov_bot, base_idx, levels));
+        }
+    }
+}
+
+// Xiaolin-Wu antialiased line with integer thickness (>=1)
+static void draw_aa_line(Image* img, int x0, int y0, int x1, int y1, int thickness, int base_idx, int levels)
+{
+    if( thickness <= 1) { 
+        draw_aa_line_single(img, x0, y0, x1, y1, base_idx, levels); 
+        return; 
+    }
+
+    // compute unit normal (perpendicular) to the line (float)
+    const float dx = (float)(x1 - x0);
+    const float dy = (float)(y1 - y0);
+    const float len = sqrtf(dx*dx + dy*dy);
+
+    float nx = 0.0f, ny = 0.0f;
+
+    if( len > 0.0001f ) { 
+        nx = -dy / len; 
+        ny = dx / len; 
+    }
+
+    // center the thickness around the main line. use integer offsets perpendicular.
+    const int half = thickness / 2;
+
+    for( int off = -half; off <= half; ++off ) {
+        // for even thickness, skip one side bias by shifting by 0.5 to better center
+        const float shift = (thickness % 2 == 0) ? (off + 0.5f) : (float)off;
+        const int ox = (int)lroundf(nx * shift);
+        const int oy = (int)lroundf(ny * shift);
+        draw_aa_line_single(img, x0 + ox, y0 + oy, x1 + ox, y1 + oy, base_idx, levels);
+    }
 }
 
 // Scalar implementation (unchanged semantic)
@@ -451,6 +526,11 @@ static void sdf_blit_thick_segment_sse2(Image* img,
 void Image::line(int x0, int y0, int x1, int y1, float thickness,
                  uint8_t color_index, uint8_t levels)
 {
+    /*if( thickness < 4 ) {
+        draw_aa_line(this,x0,y0,x1,y1,thickness,color_index,levels);
+        return;
+    }*/
+
 #ifdef __AVX2__
     if( cpu_has_avx2() ) { 
         sdf_blit_thick_segment_avx2(this,x0,y0,x1,y1,thickness,color_index,levels); 
