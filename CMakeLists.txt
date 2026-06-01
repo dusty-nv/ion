@@ -1,13 +1,14 @@
 #
 # Dependencies:
 #   sudo apt install cmake binutils-dev libunwind-dev uuid-dev \
-#                    libssl-dev libcurl4-openssl-dev \
-#                    libpng-dev zlib1g-dev
+#                    libssl-dev libcurl4-openssl-dev zlib1g-dev
 #                    
 # Build:
+#
+#   DIST=~/workspace/dist
 #   mkdir build
 #   cd build
-#   cmake -DCMAKE_INSTALL_PREFIX=~/workspace/dist ../
+#   cmake -DCMAKE_PREFIX_PATH=$DIST -DCMAKE_INSTALL_PREFIX=$DIST ../
 #   make
 #   make install
 #

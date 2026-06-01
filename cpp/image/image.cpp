@@ -6,7 +6,7 @@
 #include <ion/filesystem.h>
 
 
-namespace ion
+namespace ion::image
 {
 
 // constructor
@@ -28,7 +28,7 @@ Image::Image(uint8_t* data, uint width, uint height, uint flags)
 // destructor
 Image::~Image()
 {
-    void png_free_encoder(png_enc*);
+    void png_free_encoder(void*);
     png_free_encoder(png);
 
     if( !(flags & IMAGE_EXTERNAL) ) 
@@ -57,7 +57,7 @@ bool Image::Alloc(uint width_, uint height_, uint flags_)
     data = (uint8_t*)malloc(size);
 
     if( !data ) {
-        LogError("Failed to allocate %u bytes for %ux%u %u-bit image", size, width, height, image_bit_depth(flags));
+        LogError("Failed to allocate %u bytes for %ux%u %u-bit %s image", size, width, height, image_bit_depth(flags), image_format_str(flags));
         return false;
     }
 
@@ -71,15 +71,15 @@ bool Image::Alloc(uint width_, uint height_, uint flags_)
         palette = (uint8_t*)malloc(palette_size);
 
         if( !palette_size ) {
-            LogError("Failed to allocate %u byte palette for %ux%u %u-bit image", palette_size, width, height, image_bit_depth(flags));
+            LogError("Failed to allocate %u byte palette for %ux%u %u-bit %s image", palette_size, width, height, image_bit_depth(flags), image_format_str(flags));
             return false;
         }
 
         memset(palette, 255, palette_size);
     }
 
-    LogDebug("Allocated %u bytes for %ux%u %u-bit image (%u colors)", 
-             size, width, height, image_bit_depth(flags),
+    LogDebug("Allocated %u bytes for %ux%u %u-bit %s image (%u colors)", 
+             size, width, height, image_bit_depth(flags), image_format_str(flags),
              (palette_size > 0) ? image_palette_colors(flags) : 16777216);
 
     return true;
@@ -147,8 +147,9 @@ bool Image::Save(string_view path, uint quality)
         fwrite(png_data, 1, png_size, out);
         fclose(out);
 
-        LogVerbose("Saved %ux%u %u-bit PNG image to %s (%u bytes)",  
-                   width, height, image_bit_depth(flags), path.data(), png_size);
+        LogVerbose("Saved %ux%u %u-bit %s image to %s (%u bytes)",  
+                   width, height, image_bit_depth(flags), 
+                   image_format_str(flags), path.data(), png_size);
 
         return true;
     }

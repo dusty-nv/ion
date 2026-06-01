@@ -7,7 +7,7 @@
 #include <ion/image.h>
 #include <cstring>
 
-namespace ion
+namespace ion::image
 {
 
 //-----------------------------------------------------------------------------
@@ -38,9 +38,20 @@ inline uint image_type_depth(uint flags)
         return 0;
 }
 
+// image format strings
+inline const char* image_format_str(uint flags)
+{
+    if( flags & IMAGE_RGBA )
+        return "RGBA";
+    else if( flags & IMAGE_RGB )
+        return "RGB";
+    else
+        return "";
+}
+
 // per-pixel bit depth
 inline uint image_bit_depth(uint flags) {
-    return image_type_depth(flags) * (flags & IMAGE_PALETTE) ? 1 : image_channels(flags);
+    return image_type_depth(flags) * ((flags & IMAGE_PALETTE) ? 1 : image_channels(flags));
 }
 
 // bytes per line
@@ -87,6 +98,11 @@ inline uint32_t pack_bgra(uint8_t r, uint8_t g, uint8_t b, uint8_t a=255) {
 //-----------------------------------------------------------------------------
 inline void Image::setPixel(uint x, uint y, uint8_t index) 
 {
+    /*if( x >= width || y >= height ) {
+        LogWarning("Image pixel %u %u is out of bounds", x, y);
+        return;
+    }*/
+
     if( flags & IMAGE_UINT4 ) 
     {
         uint8_t* row = data + y * stride;
@@ -137,7 +153,11 @@ inline void Image::fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
     std::fill_n((uint32_t*)data, width * height, pack_rgba(r,g,b,a));
 }
 
+void image_palette_plot(Image* img); // generate palettized test plot
+
 } // namespace ion
+
+namespace ion { using namespace ion::image; }
 
 #endif
 

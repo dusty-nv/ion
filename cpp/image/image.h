@@ -7,11 +7,8 @@
 #include <ion/image_io.h>
 
 
-namespace ion
+namespace ion::image
 {
-
-struct png_enc; // forward declarations
-
 
 /**
  * Image flags
@@ -54,7 +51,7 @@ class Image
 public:
     uint8_t* data;    // pixels or colormap indices
     uint8_t* palette; // if used with IMAGE_PALETTE
-    png_enc* png;     // if encoding with IMAGE_PNG
+    uint8_t* png;     // if encoding with IMAGE_PNG
     
     // dimensions
     uint width;
