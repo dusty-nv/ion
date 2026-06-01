@@ -27,6 +27,16 @@ inline int2 KittyTerminal::cell(int px, int py) const {
     return int2(px / dpi.x, py / dpi.y);
 }
 
+// pixel -> row
+inline int KittyTerminal::row(int py) const {
+    return py / dpi.y;
+}
+
+// pixel -> column
+inline int KittyTerminal::column(int px) const {
+    return px / dpi.x;
+}
+
 // clear
 inline bool KittyTerminal::clear() {
 	return write("\x1B[2J") > 0;

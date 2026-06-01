@@ -52,13 +52,16 @@ public:
 	template<typename F> void addEventHandler(F&& f);
 
 	// window dimensions
-	inline int rows() const;
-	inline int columns() const;
-
 	inline int width() const;
 	inline int height() const;
 
+	inline int rows() const;
+	inline int columns() const;
+
 	// coordinate space conversion
+	inline int row(int py) const;
+	inline int column(int px) const;
+
 	inline int2 px(int cx, int cy) const;
 	inline int2 cell(int px, int py) const;
 	
