@@ -18,19 +18,24 @@ constexpr size_t KITTY_CHUNK_SIZE = 4096;  // transmission chunk size limit
 
 
 // color channels per format
-static inline uint32_t kitty_channels(uint32_t flags)
+static inline uint kitty_channels(uint flags)
 {
-	if( flags & KITTY_RGB || flags & KITTY_BGR )
+	if( flags & KITTY_RGB )
 		return 3;
-	else if( flags & KITTY_RGBA || flags & KITTY_BGRA )
+	else if( flags & KITTY_RGBA )
 		return 4;
 	else
 		return 0;
 } 
 
 // default stride (no padding)
-static inline uint32_t kitty_stride(uint32_t width, uint32_t flags) {
+static inline uint kitty_stride(uint width, uint flags) {
 	return kitty_channels(flags) * width;
+} 
+
+// default size (no padding)
+static inline uint kitty_size(uint width, uint height, uint flags) {
+	return kitty_stride(width, flags) * height;
 } 
 
 // unpack ARGB->RGB24
@@ -40,7 +45,7 @@ static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
 	{    
         int x = width;
         while (x >= 4) {
-            uint32_t p0 = src[0], p1 = src[1], p2 = src[2], p3 = src[3];
+            uint p0 = src[0], p1 = src[1], p2 = src[2], p3 = src[3];
             // extract and store 12 bytes (r,g,b) for each pixel; order depends on endianness/layout
             dst[0]= (p0>>16)&0xFF; dst[1]= (p0>>8)&0xFF; dst[2]= p0&0xFF;
             dst[3]= (p1>>16)&0xFF; dst[4]= (p1>>8)&0xFF; dst[5]= p1&0xFF;
@@ -48,7 +53,7 @@ static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
             dst[9]= (p3>>16)&0xFF; dst[10]= (p3>>8)&0xFF; dst[11]= p3&0xFF;
             src += 4; dst += 12; x -= 4;
         }
-        while (x--) { uint32_t p = *src++; *dst++ = (p>>16)&0xFF; *dst++ = (p>>8)&0xFF; *dst++ = p&0xFF; }
+        while (x--) { uint p = *src++; *dst++ = (p>>16)&0xFF; *dst++ = (p>>8)&0xFF; *dst++ = p&0xFF; }
     }
 }
 
@@ -56,9 +61,9 @@ static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
 //-----------------------------------------------------------------------------
 // KittyImage
 //-----------------------------------------------------------------------------
-KittyImage::KittyImage() : data(NULL), work(NULL), id(0), size(0),
-						   width(0), height(0), stride(0), padding(0),
-						   flags(0), x(-1), y(-1), zstream(NULL)
+KittyImage::KittyImage() : data(NULL), work(NULL), id(0), flags(0),
+						   width(0), height(0), size(0), padding(0), 
+						   x(-1), y(-1), zstream(NULL)
 {
 	
 }
@@ -72,8 +77,10 @@ KittyImage::~KittyImage()
 		zstream = NULL;
 	}
 
-	SAFE_FREE(data);
-	work = NULL; // came out of same allocation as data
+	if( !(flags & KITTY_EXTERNAL) )
+		SAFE_FREE(data);
+
+	SAFE_FREE(work);
 }
 
 // Alloc
@@ -85,45 +92,45 @@ bool KittyImage::Alloc(uint width, uint height)
 // Alloc
 bool KittyImage::Alloc(uint width, uint height, uint flags)
 {
-	return Alloc(width, height, stride, flags);
+	return Alloc(width, height, 0, flags);
 }
 
 // Alloc
-bool KittyImage::Alloc(uint width, uint height, uint stride, uint flags)
+bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 {
-	if( !(flags & KITTY_RGB || flags & KITTY_BGR || flags & KITTY_RGBA || flags & KITTY_BGRA) ) 
-	{
+	if( !(flags & KITTY_RGB || flags & KITTY_RGBA || flags & KITTY_PNG) ) {
 		LogError("KittyImage - must specify one of the image format flags (ex. KITTY_RGB)");
 		return false;
 	}
 
-	if( width == 0 || height == 0 ) 
-	{
-		LogError("KittyImage - invalid width/height dimensions (%u x %u)", width, height);
+	if( !width || !height ) {
+		LogError("KittyImage - invalid width/height dimensions (%ux%u)", width, height);
 		return false;
 	}
 
 	// calculate stride + padding
-	const uint exp_stride = kitty_stride(width, flags);
-	const uint exp_size = exp_stride * height;
+	const uint exp_size = (flags & KITTY_PNG) ? size * 2 : kitty_size(width, height, flags);
 
-	if( stride == 0 ) {
-		stride = exp_stride;
-	}
-	else if( stride > exp_stride ) {
-		padding = (stride - exp_stride) / width;
-	}
-	else if( stride < exp_stride ) 
+	if( flags & KITTY_PNG ) 
 	{
-		LogError("KittyImage - unexpected stride of %u bytes for %u x %u image (less than expected %u bytes)", stride, width, height, exp_stride);
-		return false;
+		if( !size ) {
+			LogError("KittyImage - must provide encoded size in bytes when using KITTY_PNG");
+			return false;
+		}
 	}
-	
-	// allocate buffers
-	uint workspace = size = stride * height;
-	
-	if( padding > 0 ) // pixel unpacking
-		workspace += exp_size; 
+	else {
+		if( !size )
+			size = exp_size;
+		else if( size > exp_size ) // RGBA packing (24/32-bit)
+			padding = (size - exp_size) / (width * height);
+		else if( size < exp_size ) {
+			LogError("KittyImage - smaller than expected size of %u bytes for %ux%u image (expected at least %u bytes)", size, width, height, exp_size);
+			return false;
+		}
+	}
+
+	// reserve workspace
+	uint workspace = (padding > 0) ? exp_size : 0;
 
 	if( flags & KITTY_COMPRESSION_FAST || flags & KITTY_COMPRESSION_BEST ) 
 	{
@@ -138,15 +145,27 @@ bool KittyImage::Alloc(uint width, uint height, uint stride, uint flags)
 		workspace += base64_encode_size(exp_size) + 1; // +1 for <ESC><BS>
 	}
 
-	data = (uint8_t*)malloc(workspace);
-	work = data + size;
+	// allocate buffers
+	work = (uint8_t*)malloc(workspace);
 
-	if( !data ) 
-	{
-		LogError("KittyImage - failed to allocate %u bytes for %u x %u image", workspace, width, height);
+	if( !work ) {
+		LogError("KittyImage - failed to allocate %u bytes for %ux%u image workspace", workspace, width, height);
 		return false;
 	}
 
+	//LogInfo("KittyImage - allocated %u bytes for workspace (exp_size=%u size=%u)", workspace, exp_size, size);
+
+	if( !(flags & KITTY_EXTERNAL) && !data ) // data may already be allocated 
+	{ 
+		data = (uint8_t*)malloc(size);
+
+		if( !data ) {
+			LogError("KittyImage - failed to allocate %u bytes for %ux%u image", size, width, height);
+			return false;
+		} 
+	}
+
+	// stream offsets
 	if( zstream != NULL ) 
 	{	
 		if( padding > 0 ) {
@@ -159,12 +178,59 @@ bool KittyImage::Alloc(uint width, uint height, uint stride, uint flags)
 		}
 	}
 
+	// store members
 	this->id = ++KITTY_IMAGE_ID_COUNT;
-	
+	this->size = size;
 	this->flags = flags;
 	this->width = width;
 	this->height = height;
-	this->stride = stride;
+	
+	return true;
+}
+
+// Map
+bool KittyImage::Map(Image* img, uint flags)
+{
+	if( img->flags & IMAGE_PNG )
+		flags |= KITTY_PNG;
+	else if( img->flags & IMAGE_RGBA )
+		flags |= KITTY_RGBA;
+	else if( img->flags & IMAGE_RGB )
+		flags |= KITTY_RGB;
+
+	uint8_t* data = img->data;
+	uint32_t size = img->size;
+	
+	if( flags & KITTY_PNG ) {
+		if( (size = img->Encode(&data)) <= 0 )
+			return false;
+	}
+
+	return Map(data, img->width, img->height, size, flags);
+}
+
+// Map
+bool KittyImage::Map(uint8_t* img, uint width, uint height, uint flags)
+{
+	return Map(img, width, height, 0, flags);
+}
+
+// Map
+bool KittyImage::Map(uint8_t* img, uint width, uint height, uint size, uint flags_)
+{
+	flags |= KITTY_EXTERNAL | KITTY_FLUSH | flags_;
+	data = img;
+
+	if( !work ) {
+		return Alloc(width, height, size, flags);
+	}
+	else if( flags & KITTY_PNG ) {
+		if( size > this->size * 2 ) {
+			LogError("KittyImage - PNG was more than double the size as previous (%u vs %u)", size, this->size);
+			return false;
+		}
+		this->size = size;
+	}
 
 	return true;
 }
@@ -188,20 +254,14 @@ bool KittyImage::Load(string_view path, uint width, uint height, uint flags)
 	if( !(flags & KITTY_COMPRESSION_FAST || flags & KITTY_COMPRESSION_BEST) )
 		flags |= KITTY_COMPRESSION_FAST;
 
-	uint8_t* img = loadImage(path, width, height, channels);
+	data = loadImage(path, width, height, channels);
 
-	if( !img )
+	if( !data )
 		return false;
 
-	if( !Alloc(width, height, width * channels, flags) ) {
-		free(img);
+	if( !Alloc(width, height, width * height * channels, flags | KITTY_FLUSH) )
 		return false;
-	}
 
-	memcpy(data, img, size); // TODO use existing buffer
-	free(img);
-
-	this->flags |= KITTY_FLUSH;
 	return true;
 }
 
@@ -255,6 +315,8 @@ bool KittyImage::Remove()
 	return true;
 }
 
+static double b64_time = -1.0;
+
 // Flush
 bool KittyImage::Flush()
 {
@@ -264,7 +326,7 @@ bool KittyImage::Flush()
 	// unpacking
 	if( padding > 0 ) {
 		kitty_unpack_rgb((uint32_t*)data, work, width, height);
-		in_size = kitty_stride(width, flags) * height;
+		in_size = kitty_size(width, height, flags);
 		in_data = work;
 	}
 
@@ -303,7 +365,7 @@ bool KittyImage::Flush()
 	}
 
 	// base64 encoding
-	uint8_t* b64_data = in_data + in_size;
+	uint8_t* b64_data = (in_data != data) ? in_data + in_size : work;
 	uint32_t b64_size = base64_encode_size(in_size);
 	const ssize_t res = base64_encode(in_data, in_size, b64_data, b64_size);
 
@@ -329,10 +391,11 @@ bool KittyImage::Flush()
 	const char* last = "\x1B\\\x1B_Gm=0;";
 	const char* term = "\x1B\\";
 
-	char header[64];
+	char header[128];
 
-	snprintf(header, sizeof(header), "\x1B[%d;%dH\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%d,v=%d,m=%d%s;",
-			 y+1, x+1, kitty_channels(flags) * 8, id, id, width, height,
+	snprintf(header, sizeof(header), "\x1B[%d;%dH\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%u,v=%u,S=%u,m=%u%s;",
+			 y+1, x+1, (flags & KITTY_PNG) ? 100 : kitty_channels(flags) * 8, id, id, 
+			 width, height, (padding > 0) ? kitty_size(width, height, flags) : size,
 			 b64_size > KITTY_CHUNK_SIZE ? 1 : 0, zstream ? ",o=z" : "");
 
 	iovec iov[IOV_MAX];

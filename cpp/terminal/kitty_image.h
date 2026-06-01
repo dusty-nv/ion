@@ -5,6 +5,7 @@
 #define __ION_KITTY_IMAGE_H_
 
 #include <ion/kitty.h>
+#include <ion/image.h>
 
 
 // Forward declarations
@@ -20,18 +21,17 @@ namespace ion::kitty
 enum KittyFlags
 {
 	// Image Formats
-	KITTY_RGB  = (1<<1),
-	KITTY_RGBA = (1<<2),
-	KITTY_BGR  = (1<<3),
-	KITTY_BGRA = (1<<4),
+	KITTY_PNG = (1<<1),
+	KITTY_RGB = (1<<2),
+	KITTY_RGBA = (1<<3),
 
-	// Upload/Redraw
-	KITTY_FLUSH  = (1<<5),
-	KITTY_REDRAW = (1<<6),
+	// Memory management
+	KITTY_FLUSH = (1<<4),
+	KITTY_EXTERNAL = (1<<5),
 
 	// Compression Settings (zlib)
-	KITTY_COMPRESSION_FAST = (1<<7),
-	KITTY_COMPRESSION_BEST = (1<<8)
+	KITTY_COMPRESSION_FAST = (1<<6),
+	KITTY_COMPRESSION_BEST = (1<<7)
 };
 
 /**
@@ -46,8 +46,12 @@ public:
 
 	bool Alloc(uint width, uint height);
 	bool Alloc(uint width, uint height, uint flags);
-	bool Alloc(uint width, uint height, uint stride, uint flags);
+	bool Alloc(uint width, uint height, uint size, uint flags);
 
+	bool Map(Image* img, uint flags=0);
+	bool Map(uint8_t* data, uint width, uint height, uint flags);
+	bool Map(uint8_t* data, uint width, uint height, uint size, uint flags);
+	
 	bool Load(string_view path, uint flags=0);
 	bool Load(string_view path, uint width, uint height, uint flags=0);
 
@@ -57,14 +61,14 @@ public:
 
 	uint8_t* data;
 	uint8_t* work;
-	uint32_t size;
-	uint32_t width;
-	uint32_t height;
-	uint32_t stride;
-	uint32_t padding;
-	uint32_t flags;
-	uint32_t id;
-    int32_t  x,y;
+
+	uint size;
+	uint width;
+	uint height;
+	uint padding;
+	uint flags;
+	uint id;
+    int  x,y;
 
 	z_stream_s* zstream;
 };
