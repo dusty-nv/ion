@@ -15,11 +15,11 @@ namespace ion::image
 //-----------------------------------------------------------------------------
 inline uint image_channels(uint flags) 
 {
-    if( flags & IMAGE_RGBA )
+    if( (flags & IMAGE_RGBA) == IMAGE_RGBA )
         return 4;
-    else if( flags & IMAGE_RGB )
+    else if( (flags & IMAGE_RGB) == IMAGE_RGB )
         return 3;
-    else if( flags & IMAGE_ALPHA )
+    else if( (flags & IMAGE_ALPHA) == IMAGE_ALPHA )
         return 1;
     else
         return 0;
@@ -41,10 +41,12 @@ inline uint image_type_depth(uint flags)
 // image format strings
 inline const char* image_format_str(uint flags)
 {
-    if( flags & IMAGE_RGBA )
+    if( (flags & IMAGE_RGBA) == IMAGE_RGBA )
         return "RGBA";
-    else if( flags & IMAGE_RGB )
+    else if( (flags & IMAGE_RGB) == IMAGE_RGB )
         return "RGB";
+    else if( (flags & IMAGE_ALPHA) == IMAGE_ALPHA )
+        return "alpha";
     else
         return "";
 }
@@ -153,7 +155,10 @@ inline void Image::fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
     std::fill_n((uint32_t*)data, width * height, pack_rgba(r,g,b,a));
 }
 
-void image_palette_plot(Image* img); // generate palettized test plot
+class Font; // forward declarations
+
+// generate palettized test plot
+void image_palette_plot(Image* img, Font* font=NULL); 
 
 } // namespace ion
 

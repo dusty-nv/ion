@@ -45,13 +45,24 @@ Image::~Image()
 // Alloc
 bool Image::Alloc(uint width_, uint height_, uint flags_)
 {
+    // check for size change
+    if( width == width_ && height == height_ && flags == flags_ && data != NULL )
+        return true;
+
     width = width_;
     height = height_;
     flags = flags_;
 
+    SAFE_FREE(data);
+
     // calculate image size
     stride = image_stride(width, flags);
     size = image_size(width, height, flags);
+
+    if( !size ) {
+        LogError("Invalid dimensions or format requested for %ux%u %u-bit %s image (0x%02X)", width, height, image_bit_depth(flags), image_format_str(flags), flags);
+        return false;
+    }
 
     // allocate pixel data
     data = (uint8_t*)malloc(size);
@@ -80,7 +91,8 @@ bool Image::Alloc(uint width_, uint height_, uint flags_)
 
     LogDebug("Allocated %u bytes for %ux%u %u-bit %s image (%u colors)", 
              size, width, height, image_bit_depth(flags), image_format_str(flags),
-             (palette_size > 0) ? image_palette_colors(flags) : 16777216);
+             (palette_size > 0) ? image_palette_colors(flags) : 
+             (image_channels(flags) == 1) ? 256 : 16777216);
 
     return true;
 }
