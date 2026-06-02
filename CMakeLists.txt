@@ -1,7 +1,7 @@
 #
 # Dependencies:
 #   sudo apt install cmake binutils-dev libunwind-dev uuid-dev \
-#                    libssl-dev libcurl4-openssl-dev zlib1g-dev
+#                    libssl-dev libcurl4-openssl-dev
 #                    
 # Build:
 #
@@ -76,12 +76,14 @@ target_link_libraries(ion PRIVATE
 target_compile_features(ion PUBLIC cxx_std_20)
 target_compile_options(ion PUBLIC -g -O3 -mavx2)
 
+# Resolve local dependencies
+set_target_properties(ion PROPERTIES INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
+
 
 # Installation (optional)
 install(TARGETS ion EXPORT ionConfig DESTINATION lib)
 install(EXPORT ionConfig DESTINATION share/ion/cmake)
 install(DIRECTORY ${ION_INC_DIR} DESTINATION include)
-
 
 # Add subdirectories
 add_subdirectory(cpp/tools)
