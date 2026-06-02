@@ -2,6 +2,7 @@
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
 #include <ion/image.h>
+#include <ion/font.h>
 #include <ion/datetime.h>
 
 #include <math.h>
@@ -13,7 +14,7 @@ namespace ion::image
 //-----------------------------------------------------------------------------
 // Palette test image
 //-----------------------------------------------------------------------------
-void image_palette_plot(Image* img)
+void image_palette_plot(Image* img, Font* font)
 {
     // Setup palette: indices layout:
     // 0 = background (transparent)
@@ -23,9 +24,8 @@ void image_palette_plot(Image* img)
     const int COLOR_LEVELS = (img->flags & IMAGE_UINT4) ? 4 : 8; 
     const int COLOR_ALPHA = 0;
     const int COLOR_WHITE = COLOR_ALPHA + 1;
-    const int COLOR_RED = COLOR_WHITE + 1;
-    const int COLOR_GREEN = COLOR_RED + COLOR_LEVELS;
-    const int COLOR_YELLOW = COLOR_GREEN + COLOR_LEVELS;
+    const int COLOR_GREEN = COLOR_WHITE + 1; 
+    const int COLOR_RED = COLOR_GREEN + COLOR_LEVELS;
 
     img->setPalette(COLOR_ALPHA, 0, 0, 0, 0);
     img->setPalette(COLOR_WHITE, 255, 255, 255, 255);
@@ -33,14 +33,12 @@ void image_palette_plot(Image* img)
     for( int i=0; i < COLOR_LEVELS; i++ ) {
         //const uint8_t a = (uint8_t)((i * 255) / (COLOR_LEVELS-1));
         const uint8_t a = uint8_t((i+1) * 255 / COLOR_LEVELS);
-        img->setPalette(COLOR_RED + i, 220, 50, 50, a);
         img->setPalette(COLOR_GREEN + i, 50, 180, 50, a);
+        img->setPalette(COLOR_RED + i, 220, 50, 50, a);
     }
 
-    img->setPalette(COLOR_YELLOW, 240, 220, 100, 255);
-
     // clear background index 0
-    img->fill(0);
+    img->fill(COLOR_ALPHA);
 
     // axes (opaque white)
     for( int x=50; x <= img->width-20; x++ ) 
@@ -56,6 +54,13 @@ void image_palette_plot(Image* img)
         for( int x=50; x <= img->width-20; x++) 
             img->setPixel(x, gy, COLOR_GREEN + float(gy) / float(img->height - 50) * COLOR_LEVELS);
             //img->setPixel(x, gy, COLOR_GREEN + 1);
+
+    // labels
+    if( font != NULL ) {
+        const char* str = "Test Plot";
+        const int width = img->width / 2 - font->width(str) / 2;
+        font->text(img, width, 5, COLOR_GREEN, COLOR_LEVELS, str);
+    }
 
     // dataset: periodic sine wave
     const int N = 400;

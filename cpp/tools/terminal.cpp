@@ -3,6 +3,7 @@
  */
 #include <ion/kitty.h>
 #include <ion/image.h>
+#include <ion/font.h>
 #include <ion/argparse.h>
 #include <ion/filesystem.h>
 
@@ -63,6 +64,7 @@ int main(int argc, char * argv[])
     }
 
     // test plot
+    Font* font = NULL;
     Image* imgPlot = NULL;
     KittyImage kittyPlot;
 
@@ -71,6 +73,11 @@ int main(int argc, char * argv[])
         imgPlot = Image::Create(args.get_value<int>("plot_width"), args.get_value<int>("plot_height"), IMAGE_RGBA4);
 
         if( !imgPlot )
+            return 1;
+
+        font = Font::Load("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 40.0);
+
+        if( !font )
             return 1;
     }
 
@@ -86,7 +93,7 @@ int main(int argc, char * argv[])
         if( imgPlot ) 
         {
             times[0] = ion::get_time();
-            image_palette_plot(imgPlot);
+            image_palette_plot(imgPlot, font);
             times[1] = ion::get_time();
             kittyPlot.Map(imgPlot, KITTY_PNG);
             times[2] = ion::get_time();
@@ -121,6 +128,8 @@ int main(int argc, char * argv[])
     }
 
     SAFE_DELETE(imgPlot);
+    SAFE_DELETE(font);
+    
     return 0;
 }
 
