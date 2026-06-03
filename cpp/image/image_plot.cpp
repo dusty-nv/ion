@@ -37,23 +37,21 @@ void image_palette_plot(Image* img, Font* font)
         img->setPalette(COLOR_RED + i, 220, 50, 50, a);
     }
 
-    // clear background index 0
+    // chart layout
+    const int4 pad(50, 20, img->width-20, img->height-50);
+    const int4 plot(pad.x+10, pad.y+10, pad.z-pad.x-10, pad.w-pad.y-30);
+
+    const float axes_width = 2.0;
+    const float line_width = 3.0;
+
     img->fill(COLOR_ALPHA);
 
     // axes (opaque white)
-    for( int x=50; x <= img->width-20; x++ ) 
-        img->setPixel(x, img->height-50, COLOR_WHITE);
+    img->line(pad.x, pad.w, pad.z, pad.w, axes_width, COLOR_WHITE);
+    img->line(pad.x, pad.y, pad.x, pad.w, axes_width, COLOR_WHITE);
 
-    for( int y=20; y <= img->height-50; y++ ) 
-        img->setPixel(50, y, COLOR_WHITE);
-
-    for( int gx=100; gx < img->width-20; gx+=100 ) 
-        img->setPixel(gx, 20, COLOR_GREEN + 1);
-
-    for( int gy=80; gy < img->height-50; gy+=80 ) 
-        for( int x=50; x <= img->width-20; x++) 
-            img->setPixel(x, gy, COLOR_GREEN + float(gy) / float(img->height - 50) * COLOR_LEVELS);
-            //img->setPixel(x, gy, COLOR_GREEN + 1);
+    for( int y=80; y < pad.w; y += 80 )
+        img->line(pad.x, y, pad.z, y, axes_width, COLOR_GREEN);
 
     // labels
     if( font != NULL ) {
@@ -71,15 +69,12 @@ void image_palette_plot(Image* img, Font* font)
         ys[i] = 0.5f + 0.4f * sinf(xs[i] * 6.2831853f * 2.0f + ion::apptime() * ion::NS_TO_SEC); 
     }
 
-    int px0 = 60, py0 = 30, plot_w = img->width-80, plot_h = img->height-100;
-
-    // draw pairwise segments with AA
     for( int i=1; i < N; i++ ) {
-        int x0 = px0 + (int)(xs[i-1]* (plot_w - 1) + 0.5f);
-        int y0 = py0 + (int)((1.0f - ys[i-1]) * (plot_h - 1) + 0.5f);
-        int x1 = px0 + (int)(xs[i]* (plot_w - 1) + 0.5f);
-        int y1 = py0 + (int)((1.0f - ys[i]) * (plot_h - 1) + 0.5f);
-        img->line(x0, y0, x1, y1, 3.0, COLOR_GREEN, COLOR_LEVELS);
+        int x0 = plot.x + (int)(xs[i-1]* (plot.z - 1) + 0.5f);
+        int y0 = plot.y + (int)((1.0f - ys[i-1]) * (plot.w - 1) + 0.5f);
+        int x1 = plot.x + (int)(xs[i]* (plot.z - 1) + 0.5f);
+        int y1 = plot.y + (int)((1.0f - ys[i]) * (plot.w - 1) + 0.5f);
+        img->line(x0, y0, x1, y1, line_width, COLOR_GREEN, COLOR_LEVELS);
     }
 }
 
