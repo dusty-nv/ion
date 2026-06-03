@@ -10,24 +10,34 @@
 namespace ion::image
 {
 
+// char->glyph mapping
 inline int Font::glyph(char c) const {
-    return ion::max(ion::min(c, LastGlyph), FirstGlyph) - FirstGlyph;
+    return ion::max(ion::min(uint8_t(c), LastGlyph), InitGlyph) - InitGlyph;
 }
 
+// glyph baseline offset
 inline int Font::offset(char c) const {
     return -glyphs[glyph(c)].oy;
 }
 
+// text extents width
 inline int Font::width(string_view str) const 
 {
     int x = 0; const int len = str.size();
 
-    for( int n=0; n < len; n++ )
-        x += glyphs[glyph(str[n])].space;
+    for( int n=0; n < len; n++ ) 
+    {
+        const int c = glyph(str[n]);
+        x += glyphs[c].advance;
+
+        /*if( n < len-1 )
+            x += glyphs[c].kerning[glyph(str[n+1])];*/
+    }
 
     return x;
 }
 
+// text extents height
 inline int Font::height(string_view str) const
 {
     int y = 0; const int len = str.size();
@@ -38,13 +48,80 @@ inline int Font::height(string_view str) const
     return y;
 }
 
+// text size extents
 inline int2 Font::extents(string_view str) const {
     return int2(width(str), height(str));
 }
 
+// text rectangle extents
 inline int4 Font::extents(string_view str, int x, int y) const {
     const int w = width(str); const int h = height(str);
     return int4(x, y, x + w, y + h);
+}
+
+// text overload
+inline void Font::text(Image* image, int x, int y, uint8_t color, string_view str) const {
+    text(image, x, y, color, 1, str);
+}
+
+// text formatting
+kwargs void Font::text(Image* image, int x, int y, uint8_t color, string_view fmt, Args&&... args) const 
+{
+    text(image, x, y, color, 1, fmt, std::forward<Args>(args)...);
+}
+
+// text formatting
+kwargs void Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view fmt, Args&&... args) const 
+{
+    if( std::strchr(fmt.data(), '%') == nullptr ) {
+        text(image, x, y, color, levels, fmt);
+        return;
+    }
+
+    char str[MaxLength];
+    const int n = std::snprintf(str, MaxLength, fmt, std::forward<Args>(args)...);
+
+    if( n < MaxLength ) {
+        text(image, x, y, color, levels, str);
+        return;
+    }
+
+    char* dyn = new char[n + 1];
+    std::snprintf(dyn, n + 1, fmt, std::forward<Args>(args)...);
+    text(image, x, y, color, levels, dyn);
+    delete[] dyn;
+    #undef kwargs
+}
+
+// text overlay
+void Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const
+{
+    const int len = str.size();
+
+	if( !image || !len )
+		return;
+
+    int px = x;
+	int py = y + height(str); // adjust baseline
+    
+	for( int n=0; n < len; n++ )
+	{
+        if( str[n] == '\n' ) {
+            py += ascent - descent + lineGap;
+            px = x; continue;
+        }
+
+		const int c = glyph(str[n]);
+
+		image_overlay(&atlas, glyphs[c].x, glyphs[c].y, 
+			          image, px + glyphs[c].ox, py + glyphs[c].oy, 
+			          glyphs[c].w, glyphs[c].h, color, levels);
+
+		px += glyphs[c].advance;
+
+        /*if( n < len-1 )
+            px += glyphs[c].kerning[glyph(str[n+1])] * scale;*/
+	}
 }
 
 } // namespace ion

@@ -6,12 +6,17 @@
 
 #include <ion/image.h>
 #include <ion/vector.h>
+#include <ion/kwargs.h>
+
 
 namespace ion::image
 {
 
 /**
- * Font loader + text rendering
+ * TTF font loader + text rendering
+ *
+ * @note System fonts are normally found under:
+ *         /usr/share/fonts/truetype
  */
 class Font
 {
@@ -20,14 +25,16 @@ public:
     Font(); 
     ~Font();
 
-    // load from TTF - /usr/share/fonts/truetype
+    // load from TTF (size is height in pixels)
     static Font* Load(string_view path, float size);
     bool load(string_view path, float size);
 
     // overlay text
-    void text(Image* image, int x, int y, uint8_t color, string_view str) const;
-    void text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const;
-
+    inline void text(Image* image, int x, int y, uint8_t color, string_view str) const;
+    inline void text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const;
+    kwargs void text(Image* image, int x, int y, uint8_t color, string_view fmt, Args&&... args) const;
+    kwargs void text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view fmt, Args&&... args) const;
+    
     // glyph offsets
     inline int glyph(char c) const;
     inline int offset(char c) const;
@@ -40,19 +47,28 @@ public:
     inline int4 extents(string_view str, int x, int y) const;
 
 private:
-    static const uint FirstGlyph = 32;
+    static const uint MaxLength = 256;
+    static const uint InitGlyph = 32;
 	static const uint LastGlyph = 155;
-	static const uint NumGlyphs = LastGlyph - FirstGlyph;
-
+	static const uint NumGlyphs = LastGlyph - InitGlyph;
+    
     struct Glyph { 
         int w, h;
         int x, y;
         int ox,oy;
-        int space;
+        int advance;
+        //int kerning[NumGlyphs];
     };
 
     Glyph glyphs[NumGlyphs];
     Image atlas;
+
+    int ascent;
+    int descent;
+    int lineGap;
+
+    float scale;
+    float size;
 };
 
 } // namespace ion
