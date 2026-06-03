@@ -42,7 +42,7 @@ template<typename T> struct vec4
     T x, y, z, w;
 
     inline vec4() : x(0), y(0), z(0), w(0)  {}
-    inline vec4(const T& x, const T& y, const T& z, const T& w) : x(x), y(y), z(z), w(z) {}
+    inline vec4(const T& x, const T& y, const T& z, const T& w) : x(x), y(y), z(z), w(w) {}
 };
 
 
