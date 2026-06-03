@@ -2,10 +2,11 @@
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
 #include <ion/kitty.h>
-#include <ion/image.h>
-#include <ion/font.h>
+#include <ion/kitty_colors.h>
+
 #include <ion/argparse.h>
 #include <ion/filesystem.h>
+#include <ion/font.h>
 
 
 using namespace ion::kitty;
@@ -17,6 +18,29 @@ void onEvent(const KittyEvent& event)
     event.print();
 }
 
+inline int calcMetrics( double* times, double* rates, int N )
+{
+    static uint64_t iterations = 0;
+
+    for( int n=N-1; n > 0; n-- )
+        times[n] = (times[n] - times[n-1]) * 1000;
+
+    times[N] = 0;
+
+    for( int n=1; n < N; n++ )
+        times[N] += times[n];
+
+    if( iterations == 20 ) {
+        for( int n=0; n < N; n++ )
+            rates[n] = times[n+1];
+    }
+    else if( iterations > 20 ) {
+        for( int n=0; n < N; n++ )
+            rates[n] = rates[n] * 0.99 + times[n+1] * 0.01;
+    }
+
+    return ++iterations;
+}
 
 int main(int argc, char * argv[]) 
 {
@@ -43,8 +67,11 @@ int main(int argc, char * argv[])
     term.addEventHandler(onEvent);
     //term.addEventHandler(std::bind_front(&MyStruct::onEvent, &s));
 
-    int x = args.get_value<int>("x"), x2 = 0;
-    int y = args.get_value<int>("y"), y2 = 0;
+    // layout coordinates
+    int x = args.get_value<int>("x");
+    int y = args.get_value<int>("y");
+
+    int2 plotPos(x,y), textPos(0,y);
 
     // load/display image
     if( args.get("load") )
@@ -54,13 +81,13 @@ int main(int argc, char * argv[])
         if( !img.Load(args.get_value("load"), args.get_value<int>("load_width"), args.get_value<int>("load_height")) )
             return 1;
 
-        img.Display(x, y);
+        img.Display(x,y);
 
         const int2 cells = term.cell(img.width, img.height);
         term.print(x, y + cells.y + 1, "%s (%ux%u px)", ion::basename(args.get_value("load")).c_str(), img.width, img.height);
 
-        x += cells.x + 2;
-        y2 = y + cells.y + 3;
+        plotPos.x += cells.x + 2;
+        textPos.y += cells.y + 3;
     }
 
     // test plot
@@ -81,8 +108,6 @@ int main(int argc, char * argv[])
             return 1;
     }
 
-    term.move(x2, y2);
-
     double rates[] = {0,0,0,0};
     double times[] = {0,0,0,0,0};
     int iterations = 0;
@@ -97,29 +122,17 @@ int main(int argc, char * argv[])
             times[1] = ion::get_time();
             kittyPlot.Map(imgPlot, KITTY_PNG);
             times[2] = ion::get_time();
-            kittyPlot.Display(x,y);
+            kittyPlot.Display(plotPos);
             times[3] = ion::get_time();
-            term.move(x2,y2);
-
-            for( int n=3; n > 0; n-- )
-                times[n] = (times[n] - times[n-1]) * 1000;
-
-            times[4] = times[1] + times[2] + times[3];
-
-            if( iterations == 20 ) {
-                for( int n=0; n < 4; n++ )
-                    rates[n] = times[n+1];
-            }
-            else if( iterations > 20 ) {
-                for( int n=0; n < 4; n++ )
-                    rates[n] = rates[n] * 0.99 + times[n+1] * 0.01;
-
+            
+            if( calcMetrics(times, rates, 4) > 20 ) {
                 LogVerbose("Plot: %0.3lf (~%0.3lf)  Encode: %0.3lf (~%0.3lf)  Display: %0.4lf (~%0.4lf)  Total: %0.3lf (~%0.3lf)",
                            times[1], rates[0], times[2], rates[1], times[3], rates[2], times[4], rates[3]);
             }
-
-            iterations++;
         }
+
+        term.print(x, y-1, COLOR_RGB("%s", 0, 220, 127), ion::timefmt(ion::timestamp(), ion::YMD_HMMS).c_str());
+        term.move(textPos);
 
         const int res = term.pollEvents(100);
 
