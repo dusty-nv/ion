@@ -123,13 +123,13 @@ protected:
  * Log a printf-style verbose message (Log::VERBOSE)
  * @ingroup log
  */
-#define LogVerbose(format, args...)   LogMessageLevel(ion::LOG_VERBOSE, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_VERBOSE format LOG_COLOR_RESET, ## args)
+#define LogVerbose(format, args...)   LogMessageLevel(ion::LOG_VERBOSE, LOG_COLOR_DIM LOG_LEVEL_PREFIX_VERBOSE format LOG_COLOR_RESET, ## args)
 
 /**
  * Log a printf-style debug message (Log::DEBUG)
  * @ingroup log
  */
-#define LogDebug(format, args...)     LogMessageLevel(ion::LOG_DEBUG, LOG_COLOR_LIGHT_GRAY LOG_LEVEL_PREFIX_DEBUG format LOG_COLOR_RESET, ## args)
+#define LogDebug(format, args...)     LogMessageLevel(ion::LOG_DEBUG, LOG_COLOR_DIM LOG_LEVEL_PREFIX_DEBUG format LOG_COLOR_RESET, ## args)
 
 
 
@@ -186,6 +186,7 @@ protected:
 	#define LOG_COLOR_CYAN       "\033[0;36m"
 	#define LOG_COLOR_LIGHT_GRAY "\033[0;37m"
 	#define LOG_COLOR_DARK_GRAY  "\033[0;90m"
+	#define LOG_COLOR_DIM		 "\033[0;2m"
 #endif
 
 #ifdef LOG_DISABLE_LEVEL_PREFIX
