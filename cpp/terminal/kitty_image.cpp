@@ -294,6 +294,12 @@ bool KittyImage::Display(int cx, int cy, uint flags)
 	return true;
 }
 
+// Display
+bool KittyImage::Display(const int2& pos, uint flags)
+{
+	return Display(pos.x, pos.y, flags);
+}
+
 // Remove
 bool KittyImage::Remove()
 {
