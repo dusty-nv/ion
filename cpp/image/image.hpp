@@ -76,6 +76,14 @@ inline uint image_palette_size(uint flags) {
     return image_palette_colors(flags) * image_channels(flags);
 }
 
+// map pixel coverage (0..255) to palette index range [base .. base+levels-1]
+inline uint8_t image_palette_coverage(uint8_t coverage, int index, int levels)
+{
+    if( levels <= 1 ) return index;
+    const int lev = (coverage * (levels-1) + 127) / 255; // round
+    return uint8_t(index + lev);
+}
+
 //-----------------------------------------------------------------------------
 // Color packing
 //-----------------------------------------------------------------------------
@@ -155,9 +163,44 @@ inline void Image::fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
     std::fill_n((uint32_t*)data, width * height, pack_rgba(r,g,b,a));
 }
 
-class Font; // forward declarations
+//-----------------------------------------------------------------------------
+// Composition & overlays
+//-----------------------------------------------------------------------------
+inline void image_overlay(const Image* src, int sx, int sy, Image* dst, int dx, int dy, 
+				 		  uint width, uint height, uint8_t color, uint8_t levels=1)
+{
+	if( !width || !height )
+		return;
 
-// generate palettized test plot
+	for( uint y=0; y < height; y++ )
+	{
+		const int src_y = sy + y;
+		const int dst_y = dy + y;
+		
+		if( src_y < 0 || dst_y < 0 || src_y >= src->height || dst_y >= dst->height )
+			continue;
+
+        const uint8_t* const src_ptr = src->data + src_y * src->stride;
+
+		for( uint x=0; x < width; x++ )
+		{
+			const int src_x = sx + x;
+			const int dst_x = dx + x;
+
+			if( src_x < 0 || dst_x < 0 || src_x >= src->width || dst_x >= dst->width )
+				continue;
+
+			const uint8_t cov = src_ptr[src_x];
+
+			if( !cov )
+				continue;
+
+			dst->setPixel(dst_x, dst_y, image_palette_coverage(cov, color, levels));
+		}
+    }
+}
+
+class Font; // generate palettized test plot
 void image_palette_plot(Image* img, Font* font=NULL); 
 
 } // namespace ion
@@ -165,4 +208,3 @@ void image_palette_plot(Image* img, Font* font=NULL);
 namespace ion { using namespace ion::image; }
 
 #endif
-
