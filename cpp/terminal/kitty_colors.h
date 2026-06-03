@@ -10,48 +10,12 @@
 namespace ion::kitty
 {
 
-/**
- * Foreground/background colors
- */
-enum KittyColor
-{
-    COLOR_DEFAULT = 39,
-    BLACK = 30,
-    RED,
-    GREEN,
-    YELLOW,
-    BLUE,
-    MAGENTA,
-    CYAN,
-    LIGHT_GRAY,
-    DARK_GRAY = 90,
-    LIGHT_RED,
-    LIGHT_GREEN,
-    LIGHT_YELLOW,
-    LIGHT_BLUE,
-    LIGHT_MAGENTA,
-    LIGHT_CYAN,
-    WHITE
-};
-
-
-/** 
- * Line drawing styles
- */
-enum KittyStyle
-{
-    STYLE_DEFAULT = 0,
-    STYLE_LIGHT,
-    STYLE_HEAVY,
-    STYLE_ROUND
-};
-
-
 //-----------------------------------------------------------------------------
 // Color / style escape sequences
 //-----------------------------------------------------------------------------
 #define STYLE_ESC(x)   STYLE_STR(x) 
 #define STYLE_STR(x)   "\x1B[" #x "m"
+#define STRINGIFY(x)   #x
 
 #define STYLE_RESET    STYLE_ESC(0)
 #define COLOR_RESET    STYLE_ESC(39;49)
@@ -83,9 +47,13 @@ enum KittyStyle
 #define FG(color)      STYLE_ESC(COLOR_FG_ ## color)
 #define BG(color)      STYLE_ESC(COLOR_BG_ ## color)
 
-#define COLOR(fg, str)      FG(color) str FG(DEFAULT)
-#define COLORS(fg, bg, str) FG(color) BG(color) str COLOR_RESET
-#define COLOR_BG(bg, str)   BG(color) str BG(DEFAULT)
+#define FG_RGB(r,g,b)  "\x1b[38;2;" STRINGIFY(r) ";" STRINGIFY(g) ";" STRINGIFY(b) "m"
+#define BG_RGB(r,g,b)  "\x1b[48;2;" STRINGIFY(r) ";" STRINGIFY(g) ";" STRINGIFY(b) "m"
+
+#define COLOR(fg, str)       FG(color) str FG(DEFAULT)
+#define COLORS(fg, bg, str)  FG(color) BG(color) str COLOR_RESET
+#define COLOR_BG(bg, str)    BG(color) str BG(DEFAULT)
+#define COLOR_RGB(str,r,g,b) FG_RGB(r,g,b) str FG(DEFAULT)
 
 
 //-----------------------------------------------------------------------------
@@ -175,6 +143,39 @@ enum KittyStyle
 #define BOX_TEE_RIGHT_MD    "\xe2\x94\xa3"  // ┣
 
 #define BOX_STRLEN 3 
+
+
+/*
+enum KittyColor
+{
+    COLOR_DEFAULT = 39,
+    BLACK = 30,
+    RED,
+    GREEN,
+    YELLOW,
+    BLUE,
+    MAGENTA,
+    CYAN,
+    LIGHT_GRAY,
+    DARK_GRAY = 90,
+    LIGHT_RED,
+    LIGHT_GREEN,
+    LIGHT_YELLOW,
+    LIGHT_BLUE,
+    LIGHT_MAGENTA,
+    LIGHT_CYAN,
+    WHITE
+};
+
+
+enum KittyStyle
+{
+    STYLE_DEFAULT = 0,
+    STYLE_LIGHT,
+    STYLE_HEAVY,
+    STYLE_ROUND
+};*/
+
 
 } // namespace ion
 
