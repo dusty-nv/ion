@@ -26,26 +26,33 @@ public:
 
 	// cursor control
 	inline int move(int x, int y);
-	
+	inline int move(const int2& pos);
+
 	// erase contents
 	inline int erase(int columns);
 	inline int erase(int x, int y, int c);
+	inline int erase(const int2& pos, int c);
 
 	inline int eraseAfter();
 	inline int eraseAfter(int x, int y);
+	inline int eraseAfter(const int2& pos);
 
 	inline int eraseBefore();
 	inline int eraseBefore(int x, int y);
+	inline int eraseBefore(const int2& pos);
 
 	// string output
 	inline int put(const char c, size_t repeat=1);
 	inline int put(int x, int y, const char c, size_t repeat=1);
+	inline int put(const int2& pos, const char c, size_t repeat=1);
 
 	inline int puts(const char* data, size_t size=0, size_t repeat=1);
 	inline int puts(int x, int y, const char* data, size_t size=0, size_t repeat=1);
+	inline int puts(const int2& pos, const char* data, size_t size=0, size_t repeat=1);
 
 	inline int print(const char* fmt, ...);
 	inline int print(int x, int y, const char* fmt, ...);
+	inline int print(const int2& pos, const char* fmt, ...);
 
 	// immediate mode
 	inline int write(const char* data=NULL, size_t size=0);

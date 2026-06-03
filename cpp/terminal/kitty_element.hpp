@@ -29,6 +29,10 @@ inline int KittyElement::move(int x, int y) {
 	return print(MOVE_CURSOR, y+1, x+1);
 }
 
+inline int KittyElement::move(const int2& pos) {
+	return move(pos.x, pos.y);
+}
+
 /*inline int KittyElement::move(int x, int y) 
 {
 	const bool xp = (x > 0);
@@ -68,12 +72,20 @@ inline int KittyElement::erase(int x, int y, int c) {
 	return print(MOVE_CURSOR ERASE_CELLS, y+1, x+1, c);
 }
 
+inline int KittyElement::erase(const int2& pos, int c) {
+	return erase(pos.x, pos.y, c);
+}
+
 inline int KittyElement::eraseAfter() {
 	return puts(ERASE_AFTER);
 }
 
 inline int KittyElement::eraseAfter(int x, int y) {
 	return print(MOVE_CURSOR ERASE_AFTER, y+1, x+1);
+}
+
+inline int KittyElement::eraseAfter(const int2& pos) {
+	return eraseAfter(pos.x, pos.y);
 }
 
 inline int KittyElement::eraseBefore() {
@@ -84,6 +96,10 @@ inline int KittyElement::eraseBefore(int x, int y) {
 	return print(MOVE_CURSOR ERASE_BEFORE, y+1, x+1);
 }
 
+inline int KittyElement::eraseBefore(const int2& pos) {
+	return eraseBefore(pos.x, pos.y);
+}
+
 inline int KittyElement::put(const char c, size_t repeat) {
 	return outputStream()->put(c, repeat);
 }
@@ -92,12 +108,20 @@ inline int KittyElement::put(int x, int y, const char c, size_t repeat) {
 	return move(x,y) + outputStream()->put(c, repeat);
 }
 
+inline int KittyElement::put(const int2& pos, const char c, size_t repeat) {
+	return put(pos.x, pos.y, c, repeat);
+}
+
 inline int KittyElement::puts(const char* data, size_t size, size_t repeat) {
 	return outputStream()->puts(data, size, repeat);
 }
 
 inline int KittyElement::puts(int x, int y, const char* data, size_t size, size_t repeat) {
 	return move(x,y) + outputStream()->puts(data, size, repeat);
+}
+
+inline int KittyElement::puts(const int2& pos, const char* data, size_t size, size_t repeat) {
+	return puts(pos.x, pos.y, data, size, repeat);
 }
 
 inline int KittyElement::print(const char* fmt, ...)
@@ -113,6 +137,17 @@ inline int KittyElement::print(const char* fmt, ...)
 inline int KittyElement::print(int x, int y, const char* fmt, ...)
 {
 	int res = move(x,y);
+	va_list args;
+	va_start(args, fmt);
+	res += outputStream()->printv(fmt, args);
+	va_end(args);
+
+	return res;
+}
+
+inline int KittyElement::print(const int2& pos, const char* fmt, ...)
+{
+	int res = move(pos);
 	va_list args;
 	va_start(args, fmt);
 	res += outputStream()->printv(fmt, args);
