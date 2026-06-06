@@ -7,6 +7,7 @@
 #include <ion/image.h>
 
 #include <sys/uio.h>
+#include <limits.h>
 #include <zlib.h>
 
 
@@ -135,6 +136,7 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 	if( flags & KITTY_COMPRESSION_FAST || flags & KITTY_COMPRESSION_BEST ) 
 	{
 		zstream = new z_stream_s();
+		LogVerbose("zlib version:  %s", zlibVersion());
 		deflateInit(zstream, (flags & KITTY_COMPRESSION_FAST) ? Z_BEST_SPEED : Z_BEST_COMPRESSION);
 		const uint zlen = deflateBound(zstream, exp_size);
 		workspace += zlen + base64_encode_size(zlen) + 1;
