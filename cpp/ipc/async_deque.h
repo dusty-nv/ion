@@ -6,6 +6,8 @@
 
 #include <deque>
 #include <mutex>
+#include <chrono>
+#include <type_traits>
 #include <condition_variable>
 
 
@@ -37,6 +39,23 @@ public:
         deque.pop_front();
         if(maxSize) notFull.notify_one();
         return item;
+    }
+
+    bool pop(T& out, int timeout) {
+        std::unique_lock<std::mutex> lock(mutex);
+        const bool ready = notEmpty.wait_for(lock, std::chrono::milliseconds(timeout), [&]{ return !deque.empty(); });
+        if(!ready) return false;
+        out = std::move(deque.front());
+        deque.pop_front();
+        if(maxSize) notFull.notify_one();
+        return true;
+    }
+
+    template<typename U = T, typename = std::enable_if_t<std::is_pointer<U>::value>>
+    U pop(int timeout) {
+        U out = nullptr;
+        if(pop(out, timeout)) return out;
+        return nullptr;
     }
 
     inline bool try_pop(T &out) {
