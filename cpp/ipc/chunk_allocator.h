@@ -46,17 +46,15 @@ public:
     inline ChunkAllocator(size_t chunk_size=0);
     inline ~ChunkAllocator();
 
-    inline T* Alloc(size_t size);
     inline T* Alloc(size_t size, Chunk<T>** chunk=NULL);
-    
-    inline bool Reserve(size_t size);
     inline void Release();
 
     inline size_t GetSize() const;
     inline size_t GetCapacity() const;
     
-    inline Chunk<T>* FindChunk(T* ptr) const;
-    
+    inline Chunk<T>* Find(T* ptr) const;
+    inline Chunk<T>* Reserve(T* ptr, size_t size);
+
     Chunk<T>* chunks;
     Chunk<T>* chunkTail;
     size_t    chunkSize;

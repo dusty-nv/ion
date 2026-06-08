@@ -25,11 +25,13 @@ template<typename T> inline Chunk<T>::Chunk(size_t request) : capacity(0)
     }
 }
 
+// Destructor (free chunk memory)
 template<typename T> inline Chunk<T>::~Chunk() 
 {
     Release();
 }
 
+// Free memory allocated by this chunk
 template<typename T> inline void Chunk<T>::Release()
 {
     SAFE_FREE(data);
@@ -37,6 +39,7 @@ template<typename T> inline void Chunk<T>::Release()
     size = 0;
 }
 
+// Allocate memory out of this chunk
 template<typename T> inline T* Chunk<T>::Alloc(size_t request)
 {
     if( size + request > capacity )
@@ -47,6 +50,7 @@ template<typename T> inline T* Chunk<T>::Alloc(size_t request)
     return ptr;
 }
 
+// Reserve storage capacity for this chunk
 template<typename T> inline bool Chunk<T>::Reserve(size_t request)
 {
     if( !request || data != NULL )
@@ -71,11 +75,13 @@ template<typename T> inline ChunkAllocator<T>::ChunkAllocator(size_t chunk_size)
     chunkSize = chunk_size;
 }
 
+// Destructor (releases memory)
 template<typename T> inline ChunkAllocator<T>::~ChunkAllocator()
 {
     Release();
 }
 
+// Free all chunks and memory allocations
 template<typename T> inline void ChunkAllocator<T>::Release()
 {
     auto chunk = chunks;
@@ -91,11 +97,7 @@ template<typename T> inline void ChunkAllocator<T>::Release()
     chunkTail = NULL;
 }
 
-template<typename T> inline T* ChunkAllocator<T>::Alloc(size_t request)
-{
-    return Alloc(request, NULL);
-}
-
+// Allocate memory from a chunk or create a new chunk if full
 template<typename T> inline T* ChunkAllocator<T>::Alloc(size_t request, Chunk<T>** chunkOut)
 {
     if( !request )
@@ -154,6 +156,39 @@ template<typename T> inline T* ChunkAllocator<T>::Alloc(size_t request, Chunk<T>
     return ptr;
 }
 
+// Reserve a new chunk from existing memory
+template<typename T> inline Chunk<T>* ChunkAllocator<T>::Reserve(T* ptr, size_t size)
+{
+    auto chunk = new Chunk<T>();
+
+    chunk->data = ptr;
+    chunk->size = size;
+    chunk->capacity = size;
+
+    if( !chunks )
+        chunks = chunk;
+
+    if( chunkTail != NULL )
+        chunkTail->next = chunk;
+
+    chunkTail = chunk;
+
+    return chunk;
+}
+
+// Find which chunk a memory pointer belongs to
+template<typename T> inline Chunk<T>* ChunkAllocator<T>::Find(T* ptr) const
+{
+    for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
+    {
+        if( ptr >= chunk->data && ptr < (T*)((uint8_t*)chunk->data + chunk->size) )
+            return chunk;
+    }
+
+    return NULL;
+}
+
+// Get total allocated size across all chunks
 template<typename T> inline size_t ChunkAllocator<T>::GetSize() const
 {
     size_t size = 0;
@@ -164,6 +199,7 @@ template<typename T> inline size_t ChunkAllocator<T>::GetSize() const
     return size;
 }
 
+// Get total capacity across all chunks
 template<typename T> inline size_t ChunkAllocator<T>::GetCapacity() const
 {
     size_t capacity = 0;
@@ -172,17 +208,6 @@ template<typename T> inline size_t ChunkAllocator<T>::GetCapacity() const
         capacity += chunk->capacity;
 
     return capacity;
-}
-
-template<typename T> inline Chunk<T>* ChunkAllocator<T>::FindChunk(T* ptr) const
-{
-    for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
-    {
-        if( ptr >= chunk->data && ptr < (T*)((uint8_t*)chunk->data + chunk->size) )
-            return chunk;
-    }
-
-    return NULL;
 }
 
 } // namespace ion
