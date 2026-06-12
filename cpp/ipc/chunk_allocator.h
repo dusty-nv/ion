@@ -46,8 +46,8 @@ public:
     inline ChunkAllocator(size_t chunk_size=0);
     inline ~ChunkAllocator();
 
-    template<typename T2> 
-    inline T2* Alloc(Chunk<T>** chunk=NULL);
+    template<typename U> 
+    inline U* Alloc(Chunk<T>** chunk=NULL);
     inline T* Alloc(size_t size, Chunk<T>** chunk=NULL);
 
     inline void Release();

@@ -98,9 +98,9 @@ template<typename T> inline void ChunkAllocator<T>::Release()
 }
 
 // Allocate one object of the given type and size (may vary)
-template<typename T> template<typename T2> inline T2* ChunkAllocator<T>::Alloc(Chunk<T>** chunkOut)
+template<typename T> template<typename U> inline U* ChunkAllocator<T>::Alloc(Chunk<T>** chunkOut)
 {
-    return (T2*)Alloc(sizeof(T2), chunkOut);
+    return (U*)Alloc(sizeof(U), chunkOut);
 }
 
 // Allocate memory from a chunk or create a new chunk if full
