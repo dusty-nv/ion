@@ -63,8 +63,8 @@ public:
     size_t    chunkSize;
 };
 
-template <typename T> using chunk_allocator = ChunkAllocator<T>;
-template <typename T> using chunk_t = Chunk<T>;
+using chunk_allocator = ChunkAllocator<>;
+using chunk_t = Chunk<>;
 
 } // namespace ion
 
