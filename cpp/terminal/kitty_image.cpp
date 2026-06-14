@@ -64,13 +64,13 @@ static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
 //-----------------------------------------------------------------------------
 KittyImage::KittyImage() : data(NULL), work(NULL), id(0), flags(0),
 						   width(0), height(0), size(0), padding(0), 
-						   x(-1), y(-1), zstream(NULL)
-{
-	
-}
+						   reserved(0), x(-1), y(-1), zstream(NULL)  { }
 
 // destructor
-KittyImage::~KittyImage()
+KittyImage::~KittyImage()  { Release(); }
+
+// Release
+void KittyImage::Release()
 {
 	if( zstream != NULL ) 
 	{
@@ -110,7 +110,7 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 	}
 
 	// calculate stride + padding
-	const uint exp_size = (flags & KITTY_PNG) ? size * 2 : kitty_size(width, height, flags);
+	reserved = (flags & KITTY_PNG) ? size * 2 : kitty_size(width, height, flags);
 
 	if( flags & KITTY_PNG ) 
 	{
@@ -121,30 +121,30 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 	}
 	else {
 		if( !size )
-			size = exp_size;
-		else if( size > exp_size ) // RGBA packing (24/32-bit)
-			padding = (size - exp_size) / (width * height);
-		else if( size < exp_size ) {
-			LogError("KittyImage - smaller than expected size of %u bytes for %ux%u image (expected at least %u bytes)", size, width, height, exp_size);
+			size = reserved;
+		else if( size > reserved ) // RGBA packing (24/32-bit)
+			padding = (size - reserved) / (width * height);
+		else if( size < reserved ) {
+			LogError("KittyImage - smaller than expected size of %u bytes for %ux%u image (expected at least %u bytes)", size, width, height, reserved);
 			return false;
 		}
 	}
 
 	// reserve workspace
-	uint workspace = (padding > 0) ? exp_size : 0;
+	uint workspace = (padding > 0) ? reserved : 0;
 
 	if( flags & KITTY_COMPRESSION_FAST || flags & KITTY_COMPRESSION_BEST ) 
 	{
 		zstream = new z_stream_s();
 		LogVerbose("zlib version:  %s", zlibVersion());
 		deflateInit(zstream, (flags & KITTY_COMPRESSION_FAST) ? Z_BEST_SPEED : Z_BEST_COMPRESSION);
-		const uint zlen = deflateBound(zstream, exp_size);
+		const uint zlen = deflateBound(zstream, reserved);
 		workspace += zlen + base64_encode_size(zlen) + 1;
-		zstream->avail_in = exp_size;
+		zstream->avail_in = reserved;
 		zstream->avail_out = zlen;
 	}
 	else {
-		workspace += base64_encode_size(exp_size) + 1; // +1 for <ESC><BS>
+		workspace += base64_encode_size(reserved) + 1; // +1 for <ESC><BS>
 	}
 
 	// allocate buffers
@@ -154,8 +154,6 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 		LogError("KittyImage - failed to allocate %u bytes for %ux%u image workspace", workspace, width, height);
 		return false;
 	}
-
-	//LogInfo("KittyImage - allocated %u bytes for workspace (exp_size=%u size=%u)", workspace, exp_size, size);
 
 	if( !(flags & KITTY_EXTERNAL) && !data ) // data may already be allocated 
 	{ 
@@ -172,7 +170,7 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 	{	
 		if( padding > 0 ) {
 			zstream->next_in = work;
-			zstream->next_out = work + exp_size;
+			zstream->next_out = work + reserved;
 		}
 		else {
 			zstream->next_in = data;
@@ -180,8 +178,10 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 		}
 	}
 
-	// store members
-	this->id = ++KITTY_IMAGE_ID_COUNT;
+	// assign unique ID
+	if( !id )
+		id = ++KITTY_IMAGE_ID_COUNT;
+
 	this->size = size;
 	this->flags = flags;
 	this->width = width;
@@ -218,20 +218,22 @@ bool KittyImage::Map(uint8_t* img, uint width, uint height, uint flags)
 }
 
 // Map
-bool KittyImage::Map(uint8_t* img, uint width, uint height, uint size, uint flags_)
+bool KittyImage::Map(uint8_t* img, uint w, uint h, uint length, uint flags_)
 {
 	flags |= KITTY_EXTERNAL | KITTY_FLUSH | flags_;
 	data = img;
 
 	if( !work ) {
-		return Alloc(width, height, size, flags);
+		return Alloc(w, h, length, flags);
 	}
 	else if( flags & KITTY_PNG ) {
-		if( size > this->size * 2 ) {
-			LogError("KittyImage - PNG was more than double the size as previous (%u vs %u)", size, this->size);
-			return false;
+		if( length > reserved ) {
+			LogDebug("KittyImage - PNG exceeded reserved capacity (re-allocating %u bytes)", length);
+			Release();
+			return Alloc(w, h, length, flags);
+		} else {
+			size=length; width=w; height=h;
 		}
-		this->size = size;
 	}
 
 	return true;

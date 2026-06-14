@@ -58,9 +58,10 @@ public:
 	bool Display(int x, int y, uint flags=0);
 	bool Display(const int2& pos, uint flags=0);
 	
-	bool Remove();
 	bool Flush();
-
+	bool Remove();
+	void Release();
+	
 	uint8_t* data;
 	uint8_t* work;
 
@@ -68,6 +69,7 @@ public:
 	uint width;
 	uint height;
 	uint padding;
+	uint reserved;
 	uint flags;
 	uint id;
     int  x,y;

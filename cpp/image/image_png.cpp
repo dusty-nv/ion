@@ -25,6 +25,8 @@ struct png_enc
     size_t allocated;
 };
 
+static bool png_global_init = false;
+
 // I/O callbacks
 static void png_write_mem(png_structp png_ptr, png_bytep data, png_size_t length)
 {
@@ -32,8 +34,11 @@ static void png_write_mem(png_structp png_ptr, png_bytep data, png_size_t length
 
     if( png->size + length > png->capacity )
     {
-        png->capacity = png->capacity ? (png->capacity * 2 + length) : (length * 2);
+        png->capacity = png->capacity ? png->capacity * 2 : length * 2;
+        LogDebug("Reallocating PNG encoder memory (%zu bytes) at %p", png->capacity, png->data);
         png->data = (uint8_t*)realloc(png->data, png->capacity); 
+        if( !png->data )
+            LogError("Failed to reallocate PNG encoder memory (%zu bytes)", png->capacity);
     }
 
     memcpy(png->data + png->size, data, length); 
@@ -83,12 +88,16 @@ static png_enc* png_create_encoder()
 
     memset(png, 0, sizeof(png_enc));
 
-#ifdef PNG_WRITE_DEFLATE_RESET
-    LogVerbose("libpng version:  %s (with PNG_WRITE_DEFLATE_RESET)", PNG_LIBPNG_VER_STRING);
-#else
-    LogWarning("libpng version:  %s (without PNG_WRITE_DEFLATE_RESET)", PNG_LIBPNG_VER_STRING);
-    #warning("Using libpng without extension PNG_WRITE_DEFLATE_RESET")
-#endif
+    if( !png_global_init ) {
+        png_global_init = true;
+
+    #ifdef PNG_WRITE_DEFLATE_RESET
+        LogVerbose("libpng version:  %s (with PNG_WRITE_DEFLATE_RESET)", PNG_LIBPNG_VER_STRING);
+    #else
+        LogWarning("libpng version:  %s (without PNG_WRITE_DEFLATE_RESET)", PNG_LIBPNG_VER_STRING);
+        #warning("Using libpng without extension PNG_WRITE_DEFLATE_RESET")
+    #endif
+    }
 
     return png;
 }
