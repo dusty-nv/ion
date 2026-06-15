@@ -193,7 +193,7 @@ template<typename T> inline Chunk<T>* ChunkAllocator<T>::Find(T* ptr) const
 {
     for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
     {
-        if( chunk->Contains(ptr) )
+        if( chunk->Resides(ptr) )
             return chunk;
     }
 
