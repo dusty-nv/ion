@@ -220,9 +220,9 @@ uint Image::Encode(uint8_t** out, uint quality)
     if( out != NULL )
         *out = png->data;
 
-    LogDebug("Encoded %ux%u %u-bit %s image to PNG in %0.3lf ms (%zu bytes)", 
+    /*LogDebug("Encoded %ux%u %u-bit %s image to PNG in %0.3lf ms (%zu bytes)", 
               width, height, image_bit_depth(flags), image_format_str(flags), 
-              (ion::timestamp() - time_begin) * ion::NS_TO_MS, png->size);
+              (ion::timestamp() - time_begin) * ion::NS_TO_MS, png->size);*/
     
     return png->size;
 }
