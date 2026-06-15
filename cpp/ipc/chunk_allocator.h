@@ -24,8 +24,9 @@ public:
     inline T* Alloc(size_t size);
 
     inline bool Reserve(size_t size);
+    inline bool Resides(const T* ptr) const;
     inline void Release();
-
+    
     T*     data;
     size_t size;
     size_t capacity;

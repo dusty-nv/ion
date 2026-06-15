@@ -65,6 +65,12 @@ template<typename T> inline bool Chunk<T>::Reserve(size_t request)
     return true;
 }
 
+// Return true if the memory is contained within this chunk
+template<typename T> inline bool Chunk<T>::Resides(const T* ptr) const 
+{
+    return ptr >= data && ptr < (T*)((uint8_t*)data + size - sizeof(T));
+}
+
 //-----------------------------------------------------------------------------
 // ChunkAllocator
 //-----------------------------------------------------------------------------
@@ -187,7 +193,7 @@ template<typename T> inline Chunk<T>* ChunkAllocator<T>::Find(T* ptr) const
 {
     for( auto chunk=chunks; chunk != NULL; chunk=chunk->next )
     {
-        if( ptr >= chunk->data && ptr < (T*)((uint8_t*)chunk->data + chunk->size) )
+        if( chunk->Contains(ptr) )
             return chunk;
     }
 
