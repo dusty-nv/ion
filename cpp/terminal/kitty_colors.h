@@ -95,7 +95,7 @@ namespace ion::kitty
 
 
 //-----------------------------------------------------------------------------
-// Box drawing characters
+// Box & line characters
 //-----------------------------------------------------------------------------
 #define BOX_TOP             BOX_HORIZONTAL_LT
 #define BOX_BOTTOM          BOX_HORIZONTAL_LT
@@ -133,49 +133,105 @@ namespace ion::kitty
 #define BOX_TEE_LT          "\xe2\x94\xbc"  // ┼
 #define BOX_TEE_UP_LT       "\xe2\x94\xb4"  // ┴
 #define BOX_TEE_DOWN_LT     "\xe2\x94\xac"  // ┬
-#define BOX_TEE_LEFT_LT     "\xe2\x94\xa4"  // ┤
-#define BOX_TEE_RIGHT_LT    "\xe2\x94\x9c"  // ├
+#define BOX_TEE_LEFT_LT     "\xe2\x94\x9c"  // ├
+#define BOX_TEE_RIGHT_LT    "\xe2\x94\xa4"  // ┤
 
 #define BOX_TEE_MD          "\xe2\x95\x8b"  // ╋
 #define BOX_TEE_UP_MD       "\xe2\x94\xbb"  // ┻
 #define BOX_TEE_DOWN_MD     "\xe2\x94\xb3"  // ┳
-#define BOX_TEE_LEFT_MD     "\xe2\x94\xab"  // ┫
-#define BOX_TEE_RIGHT_MD    "\xe2\x94\xa3"  // ┣
+#define BOX_TEE_LEFT_MD     "\xe2\x94\xa3"  // ┣
+#define BOX_TEE_RIGHT_MD    "\xe2\x94\xab"  // ┫
 
 #define BOX_STRLEN 3 
 
 
-/*
-enum KittyColor
+//-----------------------------------------------------------------------------
+// Box drawing functions
+//-----------------------------------------------------------------------------
+#define KITTY_TOP    (1 << 1)  // draw top segment
+#define KITTY_BOTTOM (1 << 2)  // draw bottom segment
+#define KITTY_BORDER (1 << 3)  // draw all sides
+#define KITTY_BOLD   (1 << 4)  // use heavy font
+#define KITTY_LINE   (1 << 5)  // horizontal divider
+#define KITTY_MID    (1 << 6)  // dual-column midpoints
+#define KITTY_ROW    (1 << 7)  // empty row with sides
+
+/**< Draw box shapes and outlines to terminal stream */
+inline void kitty_box(KittyElement* io, int x, int y, int width, int height, uint32_t flags)
 {
-    COLOR_DEFAULT = 39,
-    BLACK = 30,
-    RED,
-    GREEN,
-    YELLOW,
-    BLUE,
-    MAGENTA,
-    CYAN,
-    LIGHT_GRAY,
-    DARK_GRAY = 90,
-    LIGHT_RED,
-    LIGHT_GREEN,
-    LIGHT_YELLOW,
-    LIGHT_BLUE,
-    LIGHT_MAGENTA,
-    LIGHT_CYAN,
-    WHITE
-};
+    if( flags & KITTY_BORDER ) {
+        flags &= KITTY_BORDER;
+        kitty_box(io, x, y++, width, height, flags | KITTY_TOP);
 
+        for( int r=0; r < height; r++ )
+            kitty_box(io, x, y++, width, height, flags | KITTY_ROW);
 
-enum KittyStyle
-{
-    STYLE_DEFAULT = 0,
-    STYLE_LIGHT,
-    STYLE_HEAVY,
-    STYLE_ROUND
-};*/
+        kitty_box(io, x, y++, width, height, flags | KITTY_BOTTOM);
+    }
 
+    io->move(x,y);
+
+    if( flags & KITTY_MID ) {
+        const int mid = (width - 3) / 2;
+
+        if( flags & KITTY_TOP ) {
+            io->puts(BOX_TOP_LEFT, BOX_STRLEN);
+            io->puts(BOX_TOP, BOX_STRLEN, mid);
+            io->puts(BOX_TEE_DOWN, BOX_STRLEN);
+            io->puts(BOX_TOP, BOX_STRLEN, mid);
+            io->puts(BOX_TOP_RIGHT, BOX_STRLEN);
+        }
+        else if( flags & KITTY_BOTTOM ) {
+            io->puts(BOX_BOTTOM_LEFT, BOX_STRLEN);
+            io->puts(BOX_BOTTOM, BOX_STRLEN, mid);
+            io->puts(BOX_TEE_UP, BOX_STRLEN);
+            io->puts(BOX_BOTTOM, BOX_STRLEN, mid);
+            io->puts(BOX_BOTTOM_RIGHT, BOX_STRLEN);
+        }
+        else if( flags & KITTY_LINE ) {
+            io->puts(BOX_TEE_LEFT, BOX_STRLEN);
+            io->puts(BOX_HORIZONTAL, BOX_STRLEN, mid);
+            io->puts(BOX_TEE, BOX_STRLEN);
+            io->puts(BOX_HORIZONTAL, BOX_STRLEN, mid);
+            io->puts(BOX_TEE_RIGHT, BOX_STRLEN);
+        }
+        else if( flags & KITTY_ROW ) {
+            io->puts(BOX_LEFT, BOX_STRLEN);
+            io->put(' ', mid);
+            io->puts(BOX_TEE, BOX_STRLEN);
+            io->put(' ', mid);
+            io->puts(BOX_RIGHT, BOX_STRLEN);
+        }
+    }
+    else {
+        if( flags & KITTY_TOP ) {
+            io->puts(BOX_TOP_LEFT, BOX_STRLEN);
+            io->puts(BOX_TOP, BOX_STRLEN, width-2);
+            io->puts(BOX_TOP_RIGHT, BOX_STRLEN);
+        }
+        else if( flags & KITTY_BOTTOM ) {
+            io->puts(BOX_BOTTOM_LEFT, BOX_STRLEN);
+            io->puts(BOX_BOTTOM, BOX_STRLEN, width-2);
+            io->puts(BOX_BOTTOM_RIGHT, BOX_STRLEN);
+        }
+        else if( flags & KITTY_LINE ) {
+            io->puts(BOX_TEE_LEFT, BOX_STRLEN);
+            io->puts(BOX_HORIZONTAL, BOX_STRLEN, width-2);
+            io->puts(BOX_TEE_RIGHT, BOX_STRLEN);
+        }
+        else if( flags & KITTY_ROW ) {
+            io->puts(BOX_LEFT, BOX_STRLEN);
+            io->put(' ', width-2);
+            io->puts(BOX_RIGHT, BOX_STRLEN);
+        }
+    }
+    
+}
+
+/**< Draw box shapes (components not needing the height) */
+inline void kitty_box(KittyElement* io, int x, int y, int width, uint32_t flags) {
+    kitty_box(io, x, y, width, 0, flags);
+}
 
 } // namespace ion
 
