@@ -147,10 +147,26 @@ inline void Image::setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b, ui
     palette[image_palette_colors(flags) * 3 + index] = a;
 }
 
+//-----------------------------------------------------------------------------
+// Area fill
+//-----------------------------------------------------------------------------
 inline void Image::fill(uint8_t index) {
     memset(data, index, size);
 }
 
+// fill area (palette)
+inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t index) {
+    const int W = x2 - x1;
+    const int D = (flags & IMAGE_UINT8) ? 1 : 2;
+
+    if( flags & IMAGE_UINT4 )
+        index |= (uint8_t)(index << 4);
+
+    for( int y=y1; y < y2; y++ )
+        memset(data + y * stride + (x1 / D), index, W / D);
+}
+
+// fill background (RGB)
 inline void Image::fill(uint8_t r, uint8_t g, uint8_t b) {
     const uint32_t rgb = pack_rgb(r,g,b);
     const size_t count = width * height;
@@ -159,8 +175,32 @@ inline void Image::fill(uint8_t r, uint8_t g, uint8_t b) {
         memcpy(data + n*3, &rgb, 3);
 }
 
+// fill area (RGB)
+inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b) {
+    const uint C = pack_rgb(r,g,b);
+    const uint D = image_bit_depth(flags) / 8;
+    const uint W = x2 - x1;
+    const uint X = x1 * D;
+    const uint S = W * D;
+
+    for( int y=y1; y < y2; y++ )
+        memcpy(data + y * stride + X, &C, S);
+}
+
+// fill background (RGBA)
 inline void Image::fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-    std::fill_n((uint32_t*)data, width * height, pack_rgba(r,g,b,a));
+    std::fill_n((uint*)data, width * height, pack_rgba(r,g,b,a));
+}
+
+// fill area (RGBA)
+inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+    const uint C = pack_rgba(r,g,b,a);
+    const uint D = image_bit_depth(flags) / 8;
+    const uint W = x2 - x1;
+    const uint X = x1 * D;
+
+    for( int y=y1; y < y2; y++ )
+        std::fill_n((uint*)(data + y * stride + X), W, C);
 }
 
 //-----------------------------------------------------------------------------

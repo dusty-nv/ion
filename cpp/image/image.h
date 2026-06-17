@@ -92,6 +92,11 @@ public:
     inline void fill(uint8_t r, uint8_t g, uint8_t b);
     inline void fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
 
+    // fill area with color
+    inline void fill(int x1, int y1, int x2, int y2, uint8_t index);
+    inline void fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b);
+    inline void fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+
     // line drawing
     void line(int x1, int y1, int x2, int y2, float thickness,
               uint8_t color_index, uint8_t color_levels=1);
