@@ -34,11 +34,14 @@ static void png_write_mem(png_structp png_ptr, png_bytep data, png_size_t length
 
     if( png->size + length > png->capacity )
     {
-        png->capacity = png->capacity ? png->capacity * 2 : length * 2;
-        LogDebug("Reallocating PNG encoder memory (%zu bytes) at %p", png->capacity, png->data);
-        png->data = (uint8_t*)realloc(png->data, png->capacity); 
-        if( !png->data )
-            LogError("Failed to reallocate PNG encoder memory (%zu bytes)", png->capacity);
+        const size_t cap = png->capacity ? png->capacity * 2 + length : length * 2;
+        LogDebug("Reallocating PNG encoder memory (%zu->%zu bytes) at %p", png->capacity, cap, png->data);
+        png->data = (uint8_t*)realloc(png->data, cap); 
+        if( !png->data ) {
+            LogError("Failed to reallocate PNG encoder memory (%zu->%zu bytes)", png->capacity, cap);
+            return;
+        }
+        png->capacity = cap;
     }
 
     memcpy(png->data + png->size, data, length); 
