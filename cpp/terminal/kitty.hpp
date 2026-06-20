@@ -66,7 +66,7 @@ template<typename F> void KittyTerminal::addEventHandler(F&& f) {
 }
 
 // instance shortcut
-inline KittyTerminal* kitty_instance() { 
+inline KittyTerminal* kitty_terminal() { 
     return KittyTerminal::Instance(); 
 }
 

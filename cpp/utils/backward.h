@@ -4308,7 +4308,7 @@ public:
 
     // DF: restore terminal if active
 #ifdef __ION_KITTY_TERMINAL_H_
-    ion::KittyTerminal* term = ion::kitty_instance();
+    ion::KittyTerminal* term = ion::kitty_terminal();
 
     if( term != NULL )
       term->restore();
