@@ -77,7 +77,7 @@ bool Image::Alloc(uint width_, uint height_, uint flags_)
     // allocate color palette (if needed)
     const uint palette_size = image_palette_size(flags);
 
-    if( palette_size > 0 )
+    if( palette_size > 0 && !palette )
     {
         palette = (uint8_t*)malloc(palette_size);
 
