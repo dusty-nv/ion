@@ -30,10 +30,10 @@ public:
     bool load(string_view path, float size);
 
     // overlay text
-    inline void text(Image* image, int x, int y, uint8_t color, string_view str) const;
-    inline void text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const;
-    kwargs void text(Image* image, int x, int y, uint8_t color, string_view fmt, Args&&... args) const;
-    kwargs void text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view fmt, Args&&... args) const;
+    inline int2 text(Image* image, int x, int y, uint8_t color, string_view str) const;
+    inline int2 text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const;
+    kwargs int2 text(Image* image, int x, int y, uint8_t color, string_view fmt, Args&&... args) const;
+    kwargs int2 text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view fmt, Args&&... args) const;
     
     // glyph offsets
     inline int glyph(char c) const;

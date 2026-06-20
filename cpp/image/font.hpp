@@ -60,46 +60,42 @@ inline int4 Font::extents(string_view str, int x, int y) const {
 }
 
 // text overload
-inline void Font::text(Image* image, int x, int y, uint8_t color, string_view str) const {
-    text(image, x, y, color, 1, str);
+inline int2 Font::text(Image* image, int x, int y, uint8_t color, string_view str) const {
+    return text(image, x, y, color, 1, str);
 }
 
 // text formatting
-kwargs void Font::text(Image* image, int x, int y, uint8_t color, string_view fmt, Args&&... args) const 
-{
-    text(image, x, y, color, 1, fmt, std::forward<Args>(args)...);
+kwargs int2 Font::text(Image* image, int x, int y, uint8_t color, string_view fmt, Args&&... args) const {
+    return text(image, x, y, color, 1, fmt, std::forward<Args>(args)...);
 }
 
 // text formatting
-kwargs void Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view fmt, Args&&... args) const 
+kwargs int2 Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view fmt, Args&&... args) const 
 {
-    if( std::strchr(fmt.data(), '%') == nullptr ) {
-        text(image, x, y, color, levels, fmt);
-        return;
-    }
+    if( std::strchr(fmt.data(), '%') == nullptr )
+        return text(image, x, y, color, levels, fmt);
 
     char str[MaxLength];
     const int n = std::snprintf(str, MaxLength, fmt, std::forward<Args>(args)...);
 
-    if( n < MaxLength ) {
-        text(image, x, y, color, levels, str);
-        return;
-    }
+    if( n < MaxLength )
+        return text(image, x, y, color, levels, str);
 
     char* dyn = new char[n + 1];
     std::snprintf(dyn, n + 1, fmt, std::forward<Args>(args)...);
-    text(image, x, y, color, levels, dyn);
+    const int2 dims = text(image, x, y, color, levels, dyn);
     delete[] dyn;
+    return dims;
     #undef kwargs
 }
 
 // text overlay
-void Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const
+int2 Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const
 {
     const int len = str.size();
 
 	if( !image || !len )
-		return;
+		return int2();
 
     int px = x;
 	int py = y + height(str); // adjust baseline
@@ -122,6 +118,8 @@ void Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, strin
         /*if( n < len-1 )
             px += glyphs[c].kerning[glyph(str[n+1])] * scale;*/
 	}
+
+    return int2(px - x, py - y);
 }
 
 } // namespace ion
