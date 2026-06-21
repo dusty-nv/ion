@@ -12,6 +12,17 @@ namespace ion::kitty
 {
 
 /**
+ * Menu state/config flags
+ */
+enum MenuFlags
+{
+	MENU_VISIBLE = (1<<1),
+	MENU_ACTIVE = (1<<2),
+	MENU_DIRTY = (1<<3),
+	MENU_VALUE = (1<<4),
+};
+
+/**
  * Context menus and selection drop-downs are rendered to image
  * and displayed in the terminal via Kitty Graphics Protocol.
  * 
@@ -21,23 +32,34 @@ namespace ion::kitty
 class KittyMenu
 {
 public:
-	inline KittyMenu(string_view text, KittyMenu* parent=NULL);
-	inline KittyMenu(string_view text, uint flags, KittyMenu* parent=NULL);
+	inline KittyMenu(string_view text, KittyMenu* parent);
+	inline KittyMenu(string_view text, uint flags=0, KittyMenu* parent=NULL);
+	inline KittyMenu(string_view text, int value, uint flags=0, KittyMenu* parent=NULL);
+	
+	inline KittyMenu();
 	inline ~KittyMenu();
 
-	inline void AddItem(KittyMenu* menu);
+	inline KittyMenu* AddItem(KittyMenu* menu);
 	inline KittyMenu* GetItem(uint index) const;
 	inline uint GetNumItems() const;
 
-	inline KittyMenu* GetParent() const;
+	inline int GetValue() const;
 	inline const string& GetText() const;
+
+	inline KittyMenu* GetParent() const;
+	inline KittyMenu* GetRoot();
 
 	inline uint GetWidth() const;
 	inline uint GetHeight() const;
 	inline uint GetFlags() const;
 
-	bool Display(int px, int py);
+	inline bool IsVisible() const;
+	inline bool IsHidden() const;
 
+	bool Event(const KittyEvent& event);
+	bool Display(int px, int py);
+	bool Hide();
+	
 private:
 	struct Graphics {
 		KittyImage* term;
@@ -53,14 +75,18 @@ private:
 	uint flags;
 	uint width;
 	uint height;
-	uint x, y;
 
-	static constexpr int padding = 5;
+	int value;
+	int x, y;
+
+	static constexpr int padding = 10;
 
 	bool renderInit();
 	bool renderMenu(int px, int py);
 
 	inline bool calcSize();
+	inline uint levelDepth() const;
+	inline uint recursiveFlags() const;
 	inline void setGraphics(Graphics* gfx);
 };
 

@@ -325,8 +325,6 @@ bool KittyImage::Remove()
 	return true;
 }
 
-static double b64_time = -1.0;
-
 // Flush
 bool KittyImage::Flush()
 {

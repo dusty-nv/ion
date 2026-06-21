@@ -2,20 +2,50 @@
  * Copyright (c) 2026, GAMMA RAY LABS. All rights reserved.
  */
 #include <ion/kitty.h>
+#include <ion/kitty_menu.h>
 #include <ion/kitty_colors.h>
 
 #include <ion/argparse.h>
 #include <ion/filesystem.h>
 #include <ion/font.h>
+#include <ion/logging.h>
 
 
 using namespace ion::kitty;
 using namespace ion::image;
 
 
+KittyMenu* createMenu()
+{
+    KittyMenu* menu = new KittyMenu();
+
+    menu->AddItem(new KittyMenu("Action"));
+    menu->AddItem(new KittyMenu("Option"));
+
+    KittyMenu* submenu = new KittyMenu("Drop-down", menu);
+
+    submenu->AddItem(new KittyMenu("Item XYZ"));
+    submenu->AddItem(new KittyMenu("Item 2"));
+
+    menu->AddItem(new KittyMenu("Menu 4"));
+    
+    return menu;
+}
+
+KittyMenu* menu = createMenu();
+
 void onEvent(const KittyEvent& event)
 {
     event.print();
+
+    if( menu->Event(event) )
+        return;
+    else if( menu->IsVisible() )
+        menu->Hide();
+    else if( event.type != KITTY_MOUSE_DOWN && event.button == 2 ) {
+        if( !menu->Display(event.x, event.y) )
+            LogWarning("Failed to display context menu");
+    }
 }
 
 inline int calcMetrics( double* times, double* rates, int N )
@@ -63,9 +93,7 @@ int main(int argc, char * argv[])
 
     // setup terminal
     KittyTerminal term(true);
-
-    term.addEventHandler(onEvent);
-    //term.addEventHandler(std::bind_front(&MyStruct::onEvent, &s));
+    term.addEventHandler(onEvent); // std::bind_front(&MyStruct::onEvent, &s)
 
     // layout coordinates
     int x = args.get_value<int>("x");
@@ -142,7 +170,8 @@ int main(int argc, char * argv[])
 
     SAFE_DELETE(imgPlot);
     SAFE_DELETE(font);
-    
+    SAFE_DELETE(menu);
+
     return 0;
 }
 
