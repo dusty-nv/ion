@@ -15,28 +15,26 @@ using namespace ion::kitty;
 using namespace ion::image;
 
 
-KittyMenu* createMenu()
+KittyMenu* menu = NULL;
+KittyMenu* animate = NULL;
+
+void createMenu()
 {
-    KittyMenu* menu = new KittyMenu();
-
-    menu->AddItem(new KittyMenu("Action"));
-    menu->AddItem(new KittyMenu("Option"));
-
+    menu = new KittyMenu();
+    animate = new KittyMenu("Animate", 1, MENU_CHECKBOX, menu);
+    menu->AddItem(new KittyMenu("Option 2", 0, MENU_CHECKBOX));
+    
     KittyMenu* submenu = new KittyMenu("Drop-down", menu);
 
     submenu->AddItem(new KittyMenu("Item XYZ"));
     submenu->AddItem(new KittyMenu("Item 2"));
 
     menu->AddItem(new KittyMenu("Menu 4"));
-    
-    return menu;
 }
-
-KittyMenu* menu = createMenu();
 
 void onEvent(const KittyEvent& event)
 {
-    event.print();
+    event.print(1, kitty_terminal()->rows() - 2);
 
     if( menu->Event(event) )
         return;
@@ -94,6 +92,7 @@ int main(int argc, char * argv[])
     // setup terminal
     KittyTerminal term(true);
     term.addEventHandler(onEvent); // std::bind_front(&MyStruct::onEvent, &s)
+    createMenu();
 
     // layout coordinates
     int x = args.get_value<int>("x");
@@ -143,6 +142,9 @@ int main(int argc, char * argv[])
     // poll for events
     while(true)
     {
+        if( !animate->IsChecked() )
+            goto poll_events;
+
         if( imgPlot ) 
         {
             times[0] = ion::get_time();
@@ -162,6 +164,7 @@ int main(int argc, char * argv[])
         term.print(x, y-1, COLOR_RGB("%s", 0, 220, 127), ion::timefmt(ion::timestamp(), ion::YMD_HMMS).c_str());
         term.move(textPos);
 
+    poll_events:
         const int res = term.pollEvents(100);
 
         if( res == KITTY_EXIT )
