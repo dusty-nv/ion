@@ -77,7 +77,7 @@ inline uint image_palette_size(uint flags) {
 }
 
 // map pixel coverage (0..255) to palette index range [base .. base+levels-1]
-inline uint8_t image_palette_coverage(uint8_t coverage, int index, int levels)
+inline uint8 image_palette_coverage(uint8 coverage, int index, int levels)
 {
     if( levels <= 1 ) return index;
     const int lev = (coverage * (levels-1) + 127) / 255; // round
@@ -87,26 +87,26 @@ inline uint8_t image_palette_coverage(uint8_t coverage, int index, int levels)
 //-----------------------------------------------------------------------------
 // Color packing
 //-----------------------------------------------------------------------------
-inline uint32_t pack_rgb(uint8_t r, uint8_t g, uint8_t b) {
+inline uint32_t pack_rgb(uint8 r, uint8 g, uint8 b) {
     return ((uint32_t)b << 16) | ((uint32_t)g << 8) | (uint32_t)r;
 }
 
-inline uint32_t pack_bgr(uint8_t r, uint8_t g, uint8_t b) {
+inline uint32_t pack_bgr(uint8 r, uint8 g, uint8 b) {
     return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
 }
 
-inline uint32_t pack_rgba(uint8_t r, uint8_t g, uint8_t b, uint8_t a=255) {
+inline uint32_t pack_rgba(uint8 r, uint8 g, uint8 b, uint8 a=255) {
     return ((uint32_t)a << 24) | ((uint32_t)b << 16) | ((uint32_t)g << 8) | (uint32_t)r;
 }
 
-inline uint32_t pack_bgra(uint8_t r, uint8_t g, uint8_t b, uint8_t a=255) {
+inline uint32_t pack_bgra(uint8 r, uint8 g, uint8 b, uint8 a=255) {
     return ((uint32_t)a << 24) | ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
 }
 
 //-----------------------------------------------------------------------------
 // Pixel accessors
 //-----------------------------------------------------------------------------
-inline void Image::setPixel(uint x, uint y, uint8_t index) 
+inline void Image::setPixel(uint x, uint y, uint8 index) 
 {
     /*if( x >= width || y >= height ) {
         LogWarning("Image pixel %u %u is out of bounds", x, y);
@@ -128,21 +128,21 @@ inline void Image::setPixel(uint x, uint y, uint8_t index)
     }
 }
 
-inline void Image::setPixel(uint x, uint y, uint8_t r, uint8_t g, uint8_t b) {
+inline void Image::setPixel(uint x, uint y, uint8 r, uint8 g, uint8 b) {
     const uint32_t rgb = pack_rgb(r,g,b);
     memcpy(data + y*stride+x, &rgb, 3);
 }
 
-inline void Image::setPixel(uint x, uint y, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+inline void Image::setPixel(uint x, uint y, uint8 r, uint8 g, uint8 b, uint8 a) {
     *((uint32_t*)(data + y*stride+x)) = pack_rgba(r,g,b,a);
 }
 
-inline void Image::setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b) {
+inline void Image::setPalette(uint8 index, uint8 r, uint8 g, uint8 b) {
     uint8_t* ptr = palette + index * 3;
     ptr[0] = r; ptr[1] = g; ptr[2] = b;
 }
 
-inline void Image::setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+inline void Image::setPalette(uint8 index, uint8 r, uint8 g, uint8 b, uint8 a) {
     setPalette(index, r, g, b);
     palette[image_palette_colors(flags) * 3 + index] = a;
 }
@@ -150,12 +150,28 @@ inline void Image::setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b, ui
 //-----------------------------------------------------------------------------
 // Area fill
 //-----------------------------------------------------------------------------
-inline void Image::fill(uint8_t index) {
+inline void Image::fill(uint8 index) {
     memset(data, index, size);
 }
 
+// fill background (RGBA)
+inline void Image::fill(uint8 r, uint8 g, uint8 b, uint8 a) {
+    std::fill_n((uint*)data, width * height, pack_rgba(r,g,b,a));
+}
+
+// fill background (RGB)
+inline void Image::fill(uint8 r, uint8 g, uint8 b) 
+{
+    const uint32_t rgb = pack_rgb(r,g,b);
+    const size_t count = width * height;
+
+    for( size_t n=0; n < count; n++ )
+        memcpy(data + n*3, &rgb, 3);
+}
+
 // fill area (palette)
-inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t index) {
+inline void Image::fill(int x1, int y1, int x2, int y2, uint8 index) 
+{
     const int W = x2 - x1;
     const int D = (flags & IMAGE_UINT8) ? 1 : 2;
 
@@ -166,17 +182,9 @@ inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t index) {
         memset(data + y * stride + (x1 / D), index, W / D);
 }
 
-// fill background (RGB)
-inline void Image::fill(uint8_t r, uint8_t g, uint8_t b) {
-    const uint32_t rgb = pack_rgb(r,g,b);
-    const size_t count = width * height;
-
-    for( size_t n=0; n < count; n++ )
-        memcpy(data + n*3, &rgb, 3);
-}
-
 // fill area (RGB)
-inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b) {
+inline void Image::fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b) 
+{
     const uint C = pack_rgb(r,g,b);
     const uint D = image_bit_depth(flags) / 8;
     const uint W = x2 - x1;
@@ -187,13 +195,9 @@ inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, ui
         memcpy(data + y * stride + X, &C, S);
 }
 
-// fill background (RGBA)
-inline void Image::fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-    std::fill_n((uint*)data, width * height, pack_rgba(r,g,b,a));
-}
-
 // fill area (RGBA)
-inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+inline void Image::fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b, uint8 a) 
+{
     const uint C = pack_rgba(r,g,b,a);
     const uint D = image_bit_depth(flags) / 8;
     const uint W = x2 - x1;
@@ -204,10 +208,50 @@ inline void Image::fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, ui
 }
 
 //-----------------------------------------------------------------------------
+// Rect outline + fill
+//-----------------------------------------------------------------------------
+inline void Image::rect(int x1, int y1, int x2, int y2, uint8 fill_color, uint8 fill_levels,
+                        uint8 line_color, uint8 line_levels, float line_thickness ) 
+{
+    const bool outline = (line_levels > 0 && line_thickness > 0);
+
+    if( fill_levels > 0 ) {
+        const float ht = outline ? line_thickness * 0.5f : 0;
+        fill(x1 + ht, y1 + ht, x2 - ht, y2 - ht, fill_color + fill_levels - 1);
+    }
+
+    if( outline ) {
+        line(x1, y1, x2, y1, line_thickness, line_color, line_levels);
+        line(x2, y1, x2, y2, line_thickness, line_color, line_levels);
+        line(x1, y2, x2, y2, line_thickness, line_color, line_levels);
+        line(x1, y1, x1, y2, line_thickness, line_color, line_levels);
+    }
+}
+
+//-----------------------------------------------------------------------------
+// Line segments
+//-----------------------------------------------------------------------------
+inline void Image::line(const int2& p1, const int2& p2, float thickness, uint8 color, uint8 levels) {
+    line(p1.x, p1.y, p2.x, p2.y, thickness, color, levels);
+}
+
+inline void Image::line(const int2& p1, const int2& p2, float thickness, uint8 r, uint8 g, uint8 b, uint8 a) {
+    line(p1.x, p1.y, p2.x, p2.y, thickness, r, g, b, a);
+}
+
+inline void Image::lines(const int2* pt, uint n, float thickness, uint8 color, uint8 levels) {
+    for( uint i=0; i < n-1; i++ ) line(pt[i], pt[i+1], thickness, color, levels);
+}
+
+inline void Image::lines(const int2* pt, uint n, float thickness, uint8 r, uint8 g, uint8 b, uint8 a) {
+    for( uint i=0; i < n-1; i++ ) line(pt[i], pt[i+1], thickness, r, g, b, a);
+}
+
+//-----------------------------------------------------------------------------
 // Composition & overlays
 //-----------------------------------------------------------------------------
 inline void image_overlay(const Image* src, int sx, int sy, Image* dst, int dx, int dy, 
-				 		  uint width, uint height, uint8_t color, uint8_t levels=1)
+				 		  uint width, uint height, uint8 color, uint8 levels=1)
 {
 	if( !width || !height )
 		return;
@@ -230,7 +274,7 @@ inline void image_overlay(const Image* src, int sx, int sy, Image* dst, int dx, 
 			if( src_x < 0 || dst_x < 0 || src_x >= src->width || dst_x >= dst->width )
 				continue;
 
-			const uint8_t cov = src_ptr[src_x];
+			const uint8 cov = src_ptr[src_x];
 
 			if( !cov )
 				continue;

@@ -5,6 +5,7 @@
 #define __ION_IMAGE_H__
 
 #include <ion/image_io.h>
+#include <ion/vector.h>
 
 
 namespace ion::image
@@ -79,30 +80,49 @@ public:
     uint Encode(uint8_t** png, uint quality=95);
     
     // set pixel data or palette index
-    inline void setPixel(uint x, uint y, uint8_t index);
-    inline void setPixel(uint x, uint y, uint8_t r, uint8_t g, uint8_t b);
-    inline void setPixel(uint x, uint y, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+    inline void setPixel(uint x, uint y, uint8 color_index);
+    inline void setPixel(uint x, uint y, uint8 r, uint8 g, uint8 b);
+    inline void setPixel(uint x, uint y, uint8 r, uint8 g, uint8 b, uint8 a);
     
     // set palette colormap entry
-    inline void setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b);
-    inline void setPalette(uint8_t index, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+    inline void setPalette(uint8 index, uint8 r, uint8 g, uint8 b);
+    inline void setPalette(uint8 index, uint8 r, uint8 g, uint8 b, uint8 a);
 
     // fill background color
-    inline void fill(uint8_t index);
-    inline void fill(uint8_t r, uint8_t g, uint8_t b);
-    inline void fill(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+    inline void fill(uint8 color_index);
+    inline void fill(uint8 r, uint8 g, uint8 b);
+    inline void fill(uint8 r, uint8 g, uint8 b, uint8 a);
 
     // fill area with color
-    inline void fill(int x1, int y1, int x2, int y2, uint8_t index);
-    inline void fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b);
-    inline void fill(int x1, int y1, int x2, int y2, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+    inline void fill(int x1, int y1, int x2, int y2, uint8 color_index);
+    inline void fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b);
+    inline void fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b, uint8 a);
+
+    // rect outline + fill
+    inline void rect(int x1, int y1, int x2, int y2, 
+                     uint8 fill_color, uint8 fill_levels,
+                     uint8 line_color, uint8 line_levels, 
+                     float line_thickness=1 );
 
     // line drawing
     void line(int x1, int y1, int x2, int y2, float thickness,
-              uint8_t color_index, uint8_t color_levels=1);
+              uint8 color_index, uint8 color_levels=1);
 
     void line(int x1, int y1, int x2, int y2, float thickness,
-              uint8_t r, uint8_t g, uint8_t b, uint8_t a=255);
+              uint8 r, uint8 g, uint8 b, uint8 a=255);
+
+    inline void line(const int2& p1, const int2& p2, float thickness,
+                     uint8 color_index, uint8 color_levels=1);
+
+    inline void line(const int2& p1, const int2& p2, float thickness,
+                     uint8 r, uint8 g, uint8 b, uint8 a=255);
+
+    inline void lines(const int2* pt, uint n, float thickness,
+                      uint8 color_index, uint8 color_levels=1);
+
+    inline void lines(const int2* pt, uint n, float thickness,
+                      uint8 r, uint8 g, uint8 b, uint8 a=255);
+              
 };
 
 } // namespace ion
