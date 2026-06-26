@@ -97,7 +97,7 @@ int2 Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, strin
 	if( !image || !len )
 		return int2();
 
-    int px = x;
+    int px = x, xmax = x;
 	int py = y + height(str); // adjust baseline
     
 	for( int n=0; n < len; n++ )
@@ -114,12 +114,13 @@ int2 Font::text(Image* image, int x, int y, uint8_t color, uint8_t levels, strin
 			          glyphs[c].w, glyphs[c].h, color, levels);
 
 		px += glyphs[c].advance;
+        xmax = ion::max(px, xmax);
 
         /*if( n < len-1 )
             px += glyphs[c].kerning[glyph(str[n+1])] * scale;*/
 	}
 
-    return int2(px - x, py - y);
+    return int2(xmax - x, py - y);
 }
 
 } // namespace ion
