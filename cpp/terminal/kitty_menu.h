@@ -16,10 +16,16 @@ namespace ion::kitty
  */
 enum MenuFlags
 {
-	MENU_VISIBLE = (1<<1),
-	MENU_ACTIVE = (1<<2),
+	MENU_ACTIVE = (1<<1),
+	MENU_HIDDEN = (1<<2),
 	MENU_DIRTY = (1<<3),
 	MENU_VALUE = (1<<4),
+	MENU_OPTION = (1<<5),
+	MENU_CHECKBOX = (1<<6),
+	MENU_EXPANDED = (1<<7),
+	MENU_REQUIRED = (1<<8),
+	MENU_PARENT = (1<<9),
+	MENU_CHILD = (1<<10),
 };
 
 /**
@@ -41,20 +47,23 @@ public:
 
 	inline KittyMenu* AddItem(KittyMenu* menu);
 	inline KittyMenu* GetItem(uint index) const;
-	inline uint GetNumItems() const;
-
-	inline int GetValue() const;
-	inline const string& GetText() const;
-
 	inline KittyMenu* GetParent() const;
 	inline KittyMenu* GetRoot();
 
 	inline uint GetWidth() const;
 	inline uint GetHeight() const;
-	inline uint GetFlags() const;
+	inline uint GetItems() const;
 
+	inline int GetValue() const;
+	inline const string& GetText() const;
+
+	inline uint GetFlags(uint mods=0) const;
+	inline bool HasFlags(uint flags, uint mods=0) const;
+	
 	inline bool IsVisible() const;
 	inline bool IsHidden() const;
+	inline bool IsChecked() const;
+	inline bool IsExpanded() const;
 
 	bool Event(const KittyEvent& event);
 	bool Display(int px, int py);
@@ -85,8 +94,7 @@ private:
 	bool renderMenu(int px, int py);
 
 	inline bool calcSize();
-	inline uint levelDepth() const;
-	inline uint recursiveFlags() const;
+	inline uint levelIndent() const;
 	inline void setGraphics(Graphics* gfx);
 };
 
