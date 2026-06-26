@@ -144,21 +144,30 @@ inline bool KittyEvent::mouse() const {
     return type >= KITTY_MOUSE_MOVE && type <= KITTY_WHEEL_RIGHT;
 }
 
-inline void KittyEvent::print(const char* end, bool flush) const 
-{
+inline void KittyEvent::print(const char* end) const {
+    return print(-1, -1, end);
+}
+
+inline void KittyEvent::print(int x, int y, const char* end) const {
+    char move[32];
+
+    if( x >= 0 && y >= 0 )
+        snprintf(move, sizeof(move), MOVE_CURSOR, y+1, x+1);
+    else
+        move[0] = '\0';
+
     if( key() ) {
         if( mods != 0 )
-            printf("%-11s  key=%s (%hhu)  mods=%s (0x%hhX)%s", type_str(), key_str(), keycode, mod_str(), mods, end);
+            printf("%s%-11s  key=%s (%hhu)  mods=%s (0x%hhX)%s", move, type_str(), key_str(), keycode, mod_str(), mods, end);
         else
-            printf("%-11s  key=%s (%hhu)%s", type_str(), key_str(), keycode, end);
+            printf("%s%-11s  key=%s (%hhu)%s", move, type_str(), key_str(), keycode, end);
     }
     else if( mouse() )
-        printf("%-11s  btn=%hhu x=%hu y=%hu%s", type_str(), button, x, y, end);
+        printf("%s%-11s  btn=%hhu x=%hu y=%hu%s", move, type_str(), button, x, y, end);
     else
-        printf("%-11s  type=%hhu%s", type_str(), type, end);
+        printf("%s%-11s  type=%hhu%s", move, type_str(), type, end);
 
-    if( flush )
-        fflush(stdout);
+    fflush(stdout);
 }
 
 //-----------------------------------------------------------------------------

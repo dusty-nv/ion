@@ -95,7 +95,8 @@ struct KittyEvent
     inline const char* type_str() const;
     inline static const char* type_str(uint8_t type);
 
-    inline void print(const char* end="\r\n", bool flush=true) const;
+    inline void print(const char* end="\r\n") const;
+    inline void print(int x, int y, const char* end="\r\n") const;
 };
 
 } // namespace ion
