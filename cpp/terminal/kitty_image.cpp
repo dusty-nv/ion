@@ -62,7 +62,7 @@ static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
 //-----------------------------------------------------------------------------
 // KittyImage
 //-----------------------------------------------------------------------------
-KittyImage::KittyImage() : data(NULL), work(NULL), id(0), flags(0),
+KittyImage::KittyImage() : data(NULL), work(NULL), id(0), flags(KITTY_HIDDEN),
 						   width(0), height(0), size(0), padding(0), 
 						   reserved(0), x(-1), y(-1), zstream(NULL)  { }
 
@@ -183,7 +183,7 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 		id = ++KITTY_IMAGE_ID_COUNT;
 
 	this->size = size;
-	this->flags = flags;
+	this->flags = flags | (this->flags & KITTY_HIDDEN);
 	this->width = width;
 	this->height = height;
 	
@@ -304,8 +304,8 @@ bool KittyImage::Display(const int2& pos, uint flags)
 	return Display(pos.x, pos.y, flags);
 }
 
-// Remove
-bool KittyImage::Remove()
+// Hide
+bool KittyImage::Hide()
 {
 	char str[32];
 	
@@ -321,7 +321,7 @@ bool KittyImage::Remove()
 		return false;
 	}
 
-	flags |= KITTY_FLUSH; // re-upload on display
+	flags |= KITTY_HIDDEN | KITTY_FLUSH; // re-upload on display
 	return true;
 }
 
@@ -455,7 +455,8 @@ bool KittyImage::Flush()
 		return false;
 	}
 
-	flags &= ~KITTY_FLUSH;
+	flags &= ~(KITTY_FLUSH | KITTY_HIDDEN);
+
 	return true;
 }
 

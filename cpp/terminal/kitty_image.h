@@ -27,11 +27,12 @@ enum KittyFlags
 
 	// Memory management
 	KITTY_FLUSH = (1<<4),
-	KITTY_EXTERNAL = (1<<5),
-
+	KITTY_HIDDEN = (1<<5),
+	KITTY_EXTERNAL = (1<<6),
+	
 	// Compression Settings (zlib)
-	KITTY_COMPRESSION_FAST = (1<<6),
-	KITTY_COMPRESSION_BEST = (1<<7)
+	KITTY_COMPRESSION_FAST = (1<<7),
+	KITTY_COMPRESSION_BEST = (1<<8)
 };
 
 /**
@@ -58,9 +59,12 @@ public:
 	bool Display(int x, int y, uint flags=0);
 	bool Display(const int2& pos, uint flags=0);
 	
+	bool Hide();
 	bool Flush();
-	bool Remove();
 	void Release();
+	
+	inline bool Hidden() const  { return flags & KITTY_HIDDEN; }
+	inline bool Visible() const { return !Hidden(); }
 	
 	uint8_t* data;
 	uint8_t* work;
