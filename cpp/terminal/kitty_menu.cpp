@@ -173,7 +173,7 @@ bool KittyMenu::Hide()
 	if( parent )
 		return true;
 	
-	if( !gfx || !gfx->term || !gfx->term->Remove() )
+	if( !gfx || !gfx->term || !gfx->term->Hide() )
 		return false;
 
 	return true;
@@ -182,7 +182,7 @@ bool KittyMenu::Hide()
 // Event
 bool KittyMenu::Event(const KittyEvent& event)
 {
-	if( !IsVisible() || !event.mouse() )
+	if( Hidden() || !event.mouse() )
 		return false;
 
 	// transform global coordinates
@@ -229,7 +229,7 @@ bool KittyMenu::Event(const KittyEvent& event)
 	}
 
 return_true:
-	if( root == this && IsVisible() && HasFlags(MENU_DIRTY, MENU_CHILD) )
+	if( root == this && Visible() && HasFlags(MENU_DIRTY, MENU_CHILD) )
 		Display(-1,-1);
 
 	return true;

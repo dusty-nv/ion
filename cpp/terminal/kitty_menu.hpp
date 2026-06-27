@@ -54,17 +54,21 @@ inline KittyMenu* KittyMenu::GetParent() const			{ return parent; }
 
 // property value
 inline int KittyMenu::GetValue() const					{ return value; }
+inline void KittyMenu::SetValue(int val)				{ value = val; }
+
+// text label
 inline const string& KittyMenu::GetText() const			{ return text; }
+inline void KittyMenu::SetText(string_view str)			{ text = str; }
 
 // layout dimensions
 inline uint KittyMenu::GetWidth() const					{ return width; }
 inline uint KittyMenu::GetHeight() const				{ return height; }
 
 // visibility flags
-inline bool KittyMenu::IsVisible() const 				{ return !IsHidden(); }
-inline bool KittyMenu::IsHidden() const  				{ return HasFlags(MENU_HIDDEN, MENU_PARENT) || !gfx; }
-inline bool KittyMenu::IsExpanded() const				{ return HasFlags(MENU_PARENT | MENU_EXPANDED); }
-inline bool KittyMenu::IsChecked() const				{ return HasFlags(MENU_CHECKBOX) && (value > 0); }
+inline bool KittyMenu::Visible() const 					{ return !Hidden(); }
+inline bool KittyMenu::Hidden() const  					{ return HasFlags(MENU_HIDDEN, MENU_PARENT) || !gfx; }
+inline bool KittyMenu::Expanded() const					{ return HasFlags(MENU_PARENT | MENU_EXPANDED); }
+inline bool KittyMenu::Checked() const					{ return HasFlags(MENU_CHECKBOX) && (value > 0); }
 
 // add submenu items
 inline KittyMenu* KittyMenu::AddItem(KittyMenu* item) { 
@@ -93,13 +97,26 @@ inline uint KittyMenu::GetFlags(uint mods) const {
 		}
 	}
 
-	if( mods & MENU_PARENT && parent ) {
+	if( (mods & MENU_PARENT) && parent ) {
 		const uint x = parent->GetFlags(mods & ~MENU_CHILD);
 		if( mods & MENU_REQUIRED ) flags &= x;
 		else flags |= x;
 	}
 	
 	return flags;
+}
+
+// enable/disable flags
+inline void KittyMenu::SetFlags(uint x, uint mods) {
+	flags = x;
+
+	if( mods & MENU_CHILD ) {
+		for( auto item : items )
+			item->SetFlags(x, mods & ~MENU_PARENT);
+	}
+
+	if( (mods & MENU_PARENT) && parent )
+		parent->SetFlags(x, mods & ~MENU_CHILD);
 }
 
 // check inherited flag values
@@ -117,7 +134,7 @@ inline uint KittyMenu::levelIndent() const {
 inline bool KittyMenu::calcSize() {
 	width = 0; height = 0; 
 
-	if( IsExpanded() ) {
+	if( Expanded() ) {
 		for( auto item : items ) {
 			if( item->flags & MENU_HIDDEN ) continue;
 			if( !item->calcSize() ) continue;

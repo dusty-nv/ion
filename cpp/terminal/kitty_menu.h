@@ -45,6 +45,10 @@ public:
 	inline KittyMenu();
 	inline ~KittyMenu();
 
+	bool Display(int px, int py);
+	bool Event(const KittyEvent& event);
+	bool Hide();
+
 	inline KittyMenu* AddItem(KittyMenu* menu);
 	inline KittyMenu* GetItem(uint index) const;
 	inline KittyMenu* GetParent() const;
@@ -55,20 +59,20 @@ public:
 	inline uint GetItems() const;
 
 	inline int GetValue() const;
+	inline void SetValue(int value);
+
 	inline const string& GetText() const;
+	inline void SetText(string_view text);
 
 	inline uint GetFlags(uint mods=0) const;
+	inline void SetFlags(uint flags, uint mods=0);
 	inline bool HasFlags(uint flags, uint mods=0) const;
 	
-	inline bool IsVisible() const;
-	inline bool IsHidden() const;
-	inline bool IsChecked() const;
-	inline bool IsExpanded() const;
+	inline bool Hidden() const;
+	inline bool Visible() const;
+	inline bool Checked() const;
+	inline bool Expanded() const;
 
-	bool Event(const KittyEvent& event);
-	bool Display(int px, int py);
-	bool Hide();
-	
 private:
 	struct Graphics {
 		KittyImage* term;

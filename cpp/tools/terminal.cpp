@@ -38,9 +38,9 @@ void onEvent(const KittyEvent& event)
 
     if( menu->Event(event) )
         return;
-    else if( menu->IsVisible() )
+    else if( menu->Visible() )
         menu->Hide();
-    else if( event.type != KITTY_MOUSE_DOWN && event.button == 2 ) {
+    else if( event.type == KITTY_MOUSE_DOWN && event.button == 2 ) {
         if( !menu->Display(event.x, event.y) )
             LogWarning("Failed to display context menu");
     }
@@ -142,7 +142,7 @@ int main(int argc, char * argv[])
     // poll for events
     while(true)
     {
-        if( !animate->IsChecked() )
+        if( !animate->Checked() )
             goto poll_events;
 
         if( imgPlot ) 
