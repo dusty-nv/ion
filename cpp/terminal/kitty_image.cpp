@@ -63,7 +63,7 @@ static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
 // KittyImage
 //-----------------------------------------------------------------------------
 KittyImage::KittyImage() : data(NULL), work(NULL), id(0), flags(KITTY_HIDDEN),
-						   width(0), height(0), size(0), padding(0), 
+						   width(0), height(0), size(0), seq(0), padding(0), 
 						   reserved(0), x(-1), y(-1), zstream(NULL)  { }
 
 // destructor
@@ -179,8 +179,10 @@ bool KittyImage::Alloc(uint width, uint height, uint size, uint flags)
 	}
 
 	// assign unique ID
-	if( !id )
-		id = ++KITTY_IMAGE_ID_COUNT;
+	if( !id ) {
+		KITTY_IMAGE_ID_COUNT += 2;
+		id = KITTY_IMAGE_ID_COUNT;
+	}
 
 	this->size = size;
 	this->flags = flags | (this->flags & KITTY_HIDDEN);
@@ -283,7 +285,7 @@ bool KittyImage::Display(int cx, int cy, uint flags)
 	// move coordinates
 	char str[48];
 
-	const int len = snprintf(str, sizeof(str), "\x1B[%d;%dH\x1B_Ga=p,q=1,i=%u,p=%u;", y+1, x+1, id, id);
+	const int len = snprintf(str, sizeof(str), "\x1B[%d;%dH\x1B_Ga=p,q=1,i=%u,p=%u;", y+1, x+1, id+seq, id+seq);
 	const ssize_t res = write(STDOUT_FILENO, str, len);
 
 	if( res < 0 ) {
@@ -309,7 +311,7 @@ bool KittyImage::Hide()
 {
 	char str[32];
 	
-	const int len = snprintf(str, sizeof(str), "\x1B_Ga=d,d=I,i=%i\x1B\\", id);
+	const int len = snprintf(str, sizeof(str), "\x1B_Ga=d,d=I,i=%i\x1B\\", id+seq);
 	const ssize_t res = write(STDOUT_FILENO, str, len);
 
 	if( res < 0 ) {
@@ -382,7 +384,7 @@ bool KittyImage::Flush()
 		return false;
 	}
 
-	b64_size -= 1; // skip transmission of NULL terminator
+	b64_size -= 1;  // skip transmission of NULL terminator
 
 	/*const float img_size = kitty_stride(width, flags) * height;
 	LogVerbose("KittyImage - %ux%u=%0.0f  z=%u (%g%%)  b64=%u (%g%%)", 
@@ -398,11 +400,12 @@ bool KittyImage::Flush()
 	const char* cont = "\x1B\\\x1B_Gm=1;";
 	const char* last = "\x1B\\\x1B_Gm=0;";
 	const char* term = "\x1B\\";
+	const uint  nseq = (seq + 1) % 2;
 
-	char header[128];
+	char header[192];
 
 	snprintf(header, sizeof(header), "\x1B[%d;%dH\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%u,v=%u,S=%u,m=%u%s;",
-			 y+1, x+1, (flags & KITTY_PNG) ? 100 : kitty_channels(flags) * 8, id, id, 
+			 y+1, x+1, (flags & KITTY_PNG) ? 100 : kitty_channels(flags) * 8, id+nseq, id, 
 			 width, height, (padding > 0) ? kitty_size(width, height, flags) : size,
 			 b64_size > KITTY_CHUNK_SIZE ? 1 : 0, zstream ? ",o=z" : "");
 
@@ -444,6 +447,13 @@ bool KittyImage::Flush()
 		iov_bytes += chunk_size;
 	}
 
+	// double buffering (hide)
+	char hide[64];
+	snprintf(hide, sizeof(hide), "\x1B_Ga=d,d=I,i=%i\x1B\\", id+seq);
+	iov[iov_count].iov_base = hide;
+	iov[iov_count++].iov_len = strlen(hide);
+
+	// write buffers to stdout
 	const ssize_t iov_sent = writev(STDOUT_FILENO, iov, iov_count);
 
 	if( iov_sent < 0 ) {
@@ -456,6 +466,7 @@ bool KittyImage::Flush()
 	}
 
 	flags &= ~(KITTY_FLUSH | KITTY_HIDDEN);
+	seq = nseq;
 
 	return true;
 }

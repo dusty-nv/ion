@@ -75,6 +75,7 @@ public:
 	uint padding;
 	uint reserved;
 	uint flags;
+	uint seq;
 	uint id;
     int  x,y;
 
