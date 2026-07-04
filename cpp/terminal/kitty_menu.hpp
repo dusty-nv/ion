@@ -18,7 +18,7 @@ inline KittyMenu::KittyMenu(string_view text, KittyMenu* parent) : KittyMenu(tex
 
 inline KittyMenu::KittyMenu(string_view text, uint flags, KittyMenu* parent) :
 							parent(parent), text(text), value(-1), flags(flags),  
-							gfx(NULL), width(0), height(0), x(0), y(0) {
+							gfx(NULL), data(NULL), width(0), height(0), x(0), y(0) {
 	if( parent ) 
 		parent->AddItem(this);
 
@@ -29,7 +29,7 @@ inline KittyMenu::KittyMenu(string_view text, uint flags, KittyMenu* parent) :
 
 inline KittyMenu::KittyMenu(string_view text, int value, uint flags, KittyMenu* parent) :
 					parent(parent), text(text), value(value), flags(flags | MENU_VALUE), 
-					gfx(NULL), width(0), height(0), x(0), y(0) {
+					gfx(NULL), data(NULL), width(0), height(0), x(0), y(0) {
 	if( parent ) 
 		parent->AddItem(this);
 }
@@ -55,6 +55,10 @@ inline KittyMenu* KittyMenu::GetParent() const			{ return parent; }
 // property value
 inline int KittyMenu::GetValue() const					{ return value; }
 inline void KittyMenu::SetValue(int val)				{ value = val; }
+
+// data pointer
+inline void* KittyMenu::GetData() const					{ return data; }
+inline void KittyMenu::SetData(void* ptr)				{ data = ptr; }
 
 // text label
 inline const string& KittyMenu::GetText() const			{ return text; }

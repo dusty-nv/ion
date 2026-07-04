@@ -61,6 +61,9 @@ public:
 	inline int GetValue() const;
 	inline void SetValue(int value);
 
+	inline void* GetData() const;
+	inline void SetData(void* data);
+
 	inline const string& GetText() const;
 	inline void SetText(string_view text);
 
@@ -84,6 +87,7 @@ private:
 	KittyMenu* parent;
 	vector<KittyMenu*> items;
 	string text;
+	void* data;
 
 	uint flags;
 	uint width;
@@ -92,14 +96,14 @@ private:
 	int value;
 	int x, y;
 
-	static constexpr int padding = 10;
-
 	bool renderInit();
 	bool renderMenu(int px, int py);
 
 	inline bool calcSize();
 	inline uint levelIndent() const;
 	inline void setGraphics(Graphics* gfx);
+
+	static constexpr int padding = 10;	
 };
 
 } // namespace ion

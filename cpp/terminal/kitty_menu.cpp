@@ -109,7 +109,7 @@ bool KittyMenu::renderMenu(int px, int py)
 	if( px < 0 || py < 0 || px + width > gfx->image->width || py + height > gfx->image->height )
 		return false;
 
-	x = px; y = py;
+	x = px; y = py; 
 
 	if( text.length() > 0 ) 
 	{
