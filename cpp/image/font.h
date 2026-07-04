@@ -28,7 +28,8 @@ public:
     // load from TTF (size is height in pixels)
     static Font* Load(string_view path, float size);
     bool load(string_view path, float size);
-
+    inline bool loaded() const;
+    
     // overlay text
     inline int2 text(Image* image, int x, int y, uint8_t color, string_view str) const;
     inline int2 text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const;

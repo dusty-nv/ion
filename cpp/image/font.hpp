@@ -10,6 +10,11 @@
 namespace ion::image
 {
 
+// loaded check
+inline bool Font::loaded() const {
+    return atlas.width;
+}
+
 // char->glyph mapping
 inline int Font::glyph(char c) const {
     return ion::max(ion::min(uint8_t(c), LastGlyph), InitGlyph) - InitGlyph;
