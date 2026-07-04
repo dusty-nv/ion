@@ -29,6 +29,9 @@ constexpr double MS_TO_SEC = 0.001;             /** Multiplier for milliseconds 
 constexpr double NS_TO_MS = 0.000001;           /** Multiplier for nanoseconds to milliseconds (1e-6) */
 constexpr double NS_TO_US = 0.001;              /** Multiplier for nanoseconds to microseconds (1e-3) */
 
+constexpr uint64_t MS_TO_NS = 1000000ULL;       /** Multiplier for milliseconds to nanoseconds */
+constexpr uint64_t MS_TO_US = 1000ULL;          /** Multiplier for milliseconds to microseconds */
+
 constexpr const char* ISO8601  = "%Y-%m-%dT%H:%M:%SZ";    /** ISO8601 timestamp format */
 constexpr const char* YMD_HMS  = "%Y-%m-%d %H:%M:%S";     /** Default timestamp format */
 constexpr const char* YMD_HMMS = "%Y-%m-%d %H:%M:%S.%ms"; /** With subsecond-precision */
@@ -122,6 +125,24 @@ inline double time_elapsed( double start );
  * Calculate the elapsed time between now and the given time (in seconds)
  */
 inline uint64_t time_elapsed( uint64_t start );
+
+/**
+ * Format a text representation of the timestamp, converted to the local timezone by default.
+ * @note the format specifiers are those supported by `strftime()`
+ */
+inline void timefmt( char* str, uint len, const timespec& time, string_view format=YMD_HMS, bool localize=true);
+
+/**
+ * Format a text representation of the timestamp, converted to the local timezone by default.
+ * @note the format specifiers are those supported by `strftime()`
+ */
+inline void timefmt( char* str, uint len, double seconds, string_view format=YMD_HMS, bool localize=true);
+
+/**
+ * Format a text representation of the timestamp, converted to the local timezone by default.
+ * @note the format specifiers are those supported by `strftime()`
+ */
+inline void timefmt( char* str, uint len, uint64_t nanoseconds, string_view format=YMD_HMS, bool localize=true);
 
 /**
  * Format a text representation of the timestamp, converted to the local timezone by default.

@@ -65,20 +65,30 @@ inline timespec time_new( uint64_t nanoseconds )
 }
 
 // time_float
-inline float time_float( const timespec& time )                     
-{ 
+inline float time_float( const timespec& time ) { 
     return float(time.tv_sec) + time.tv_nsec * 0.000000001f; 
 }
 
 // time_double
-inline double time_double( const timespec& time )                   
-{ 
+inline double time_double( const timespec& time ) { 
     return double(time.tv_sec) + time.tv_nsec * NS_TO_SEC; 
 }
 
+// time_double
+inline void time_double( timespec& time, double seconds ) {
+    time.tv_sec = seconds;
+    time.tv_nsec = (seconds - time.tv_sec) * NS_PER_SEC;
+}
+
+// time_double
+inline timespec time_double( double seconds ) {
+    timespec t; 
+    time_double(t, seconds);
+    return t;
+}
+
 // time_int
-inline uint64_t time_int( const timespec& time )					
-{ 
+inline uint64_t time_int( const timespec& time ) { 
     return time.tv_sec * NS_PER_SEC + time.tv_nsec; 
 }
 
@@ -155,27 +165,43 @@ inline timespec time_delta( const timespec& start, const timespec& end )
 }
 
 // timefmt
-template<size_t MaxLength>
-inline string timefmt( const timespec& time, string_view format, bool localize )
+inline void timefmt( char* str, uint len, uint64_t nanoseconds, string_view format, bool localize ){
+    timefmt(str, len, time_new(nanoseconds), format, localize);
+}
+
+// timefmt
+inline void timefmt( char* str, uint len, double seconds, string_view format, bool localize ) {
+    timefmt(str, len, time_double(seconds), format, localize);
+}
+
+// timefmt
+inline void timefmt( char* str, uint len, const timespec& time, string_view format, bool localize )
 {
-    char str[MaxLength]; 
     struct tm timeinfo;
-    
+
     if( localize )
         localtime_r(&time.tv_sec, &timeinfo);
     else
         gmtime_r(&time.tv_sec, &timeinfo);
 
+    strftime(str, len, format.data(), &timeinfo);
+}
+
+// timefmt
+template<size_t MaxLength>
+inline string timefmt( const timespec& time, string_view format, bool localize )
+{
+    char str[MaxLength];
     const auto ms = format.find(".%ms");
 
     if( ms != format.npos ) {
         char subfmt[MaxLength];
         strcpy(subfmt, format.data()); 
         snprintf(subfmt + ms + 1, 4, "%.03i", (int)(time.tv_nsec / 1000000));
-        strftime(str, sizeof(str), subfmt, &timeinfo);
+        timefmt(str, sizeof(str), time, subfmt, localize);
     }
     else {
-        strftime(str, sizeof(str), format.data(), &timeinfo); 
+        timefmt(str, sizeof(str), time, format, localize);
     }
 
     return string(str);
