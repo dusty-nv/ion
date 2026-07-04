@@ -54,7 +54,7 @@ bool KittyMenu::Display(int px, int py)
 	if( !gfx->term->Map(gfx->image, KITTY_PNG) )
 		return false;
         
-    if( !gfx->term->Display(cell, KITTY_FLUSH) )
+    if( !gfx->term->Display(cell, KITTY_Z_ABOVE) )
 		return false;
 
 	x = pixel.x; y = pixel.y;

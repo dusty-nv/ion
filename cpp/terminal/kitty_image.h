@@ -30,9 +30,14 @@ enum KittyFlags
 	KITTY_HIDDEN = (1<<5),
 	KITTY_EXTERNAL = (1<<6),
 	
+	// Z-index ordering
+	KITTY_Z_ABOVE = (1<<7),
+	KITTY_Z_BELOW = (1<<8),
+	KITTY_Z_BOTTOM = (1<<9),
+	
 	// Compression Settings (zlib)
-	KITTY_COMPRESSION_FAST = (1<<7),
-	KITTY_COMPRESSION_BEST = (1<<8)
+	KITTY_COMPRESSION_FAST = (1<<10),
+	KITTY_COMPRESSION_BEST = (1<<11)
 };
 
 /**

@@ -29,6 +29,14 @@ static inline uint kitty_channels(uint flags)
 		return 0;
 } 
 
+// z-index depth ordering
+static inline const char* kitty_z_index(uint flags) {
+	if( flags & KITTY_Z_ABOVE ) return ",z=1";
+	else if( flags & KITTY_Z_BELOW ) return ",z=-1";
+	else if( flags & KITTY_Z_BOTTOM ) return ",z=0";
+	else return "";
+}
+
 // default stride (no padding)
 static inline uint kitty_stride(uint width, uint flags) {
 	return kitty_channels(flags) * width;
@@ -40,7 +48,7 @@ static inline uint kitty_size(uint width, uint height, uint flags) {
 } 
 
 // unpack ARGB->RGB24
-static void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
+static inline void kitty_unpack_rgb(uint32_t* src, uint8_t* dst, int width, int height)
 {
     for( int y=0; y < height; y++) 
 	{    
@@ -272,20 +280,18 @@ bool KittyImage::Load(string_view path, uint width, uint height, uint flags)
 }
 
 // Display
-bool KittyImage::Display(int cx, int cy, uint flags)
+bool KittyImage::Display(int cx, int cy, uint flags_)
 {
-	x = cx; y = cy;
+	x = cx; y = cy; flags |= flags_;
 
 	// upload if needed
-	flags |= this->flags;
-
 	if( flags & KITTY_FLUSH )
 		return Flush();
 
 	// move coordinates
 	char str[48];
 
-	const int len = snprintf(str, sizeof(str), "\x1B[%d;%dH\x1B_Ga=p,q=1,i=%u,p=%u;", y+1, x+1, id+seq, id+seq);
+	const int len = snprintf(str, sizeof(str), "\x1B[%d;%dH\x1B_Ga=p,q=1,i=%u,p=%u%s;", y+1, x+1, id+seq, id+seq, kitty_z_index(flags));
 	const ssize_t res = write(STDOUT_FILENO, str, len);
 
 	if( res < 0 ) {
@@ -404,10 +410,10 @@ bool KittyImage::Flush()
 
 	char header[192];
 
-	snprintf(header, sizeof(header), "\x1B[%d;%dH\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%u,v=%u,S=%u,m=%u%s;",
+	snprintf(header, sizeof(header), "\x1B[%d;%dH\x1B_Ga=T,q=1,f=%u,i=%u,p=%u,s=%u,v=%u,S=%u,m=%u%s%s;",
 			 y+1, x+1, (flags & KITTY_PNG) ? 100 : kitty_channels(flags) * 8, id+nseq, id, 
 			 width, height, (padding > 0) ? kitty_size(width, height, flags) : size,
-			 b64_size > KITTY_CHUNK_SIZE ? 1 : 0, zstream ? ",o=z" : "");
+			 b64_size > KITTY_CHUNK_SIZE ? 1 : 0, zstream ? ",o=z" : "", kitty_z_index(flags));
 
 	iovec iov[IOV_MAX];
 	uint iov_count = 0;
