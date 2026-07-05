@@ -60,7 +60,7 @@ inline timespec time_new( time_t seconds, long int nanoseconds )
 // time_new
 inline timespec time_new( uint64_t nanoseconds )					
 { 
-    const time_t sec = nanoseconds / NS_PER_SEC; 
+    const uint64_t sec = nanoseconds / NS_PER_SEC; 
     return time_new(sec, nanoseconds - sec * NS_PER_SEC); 
 }
 
@@ -98,7 +98,7 @@ inline uint64_t time_int_safe( const timespec& time )
     if( time.tv_sec < 0 ) 
         return 0;  // negative times <1970 not representable
 
-    if( time.tv_nsec < 0 || time.tv_nsec >= 1000000000L ) 
+    if( time.tv_nsec < 0 || time.tv_nsec >= NS_PER_SEC ) 
         return 0;
 
     // check overflow: tv_sec <= floor((UINT64_MAX - tv_nsec) / NS_PER_SEC)
@@ -245,8 +245,8 @@ inline void sleep( double time )                                { sleep(time_new
 
 // sleep_ms
 inline void sleep_ns( uint64_t nanoseconds )                    { sleep(time_new(nanoseconds)); }
-inline void sleep_us( uint64_t microseconds )                   { sleep_ns(microseconds * 1000); }
-inline void sleep_ms( uint64_t milliseconds )                   { sleep_ns(milliseconds * 1000000); }
+inline void sleep_us( uint64_t microseconds )                   { sleep_ns(microseconds * MS_TO_US); }
+inline void sleep_ms( uint64_t milliseconds )                   { sleep_ns(milliseconds * MS_TO_NS); }
 
 // apptime
 inline uint64_t apptime()                                       { return timestamp() - apptime_start(); }
