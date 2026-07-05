@@ -50,6 +50,9 @@ Font* Font::Load(string_view path, float size)
 // load
 bool Font::load(string_view path, float font_height)
 {
+	if( loaded() )
+		return true;
+	
     // verify that the font file exists and get its size
 	const size_t ttf_size = file_size(path);
 
