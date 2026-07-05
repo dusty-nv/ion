@@ -150,8 +150,8 @@ inline void Image::setPalette(uint8 index, uint8 r, uint8 g, uint8 b, uint8 a) {
 //-----------------------------------------------------------------------------
 // Area fill
 //-----------------------------------------------------------------------------
-inline void Image::fill(uint8 index) {
-    memset(data, index, size);
+inline void Image::fill(uint8 index, uint8 levels) {
+    memset(data, index + levels - 1, size);
 }
 
 // fill background (RGBA)
@@ -170,10 +170,12 @@ inline void Image::fill(uint8 r, uint8 g, uint8 b)
 }
 
 // fill area (palette)
-inline void Image::fill(int x1, int y1, int x2, int y2, uint8 index) 
+inline void Image::fill(int x1, int y1, int x2, int y2, uint8 index, uint8 levels) 
 {
     const int W = x2 - x1;
     const int D = (flags & IMAGE_UINT8) ? 1 : 2;
+
+    index += levels - 1;
 
     if( flags & IMAGE_UINT4 )
         index |= (uint8_t)(index << 4);

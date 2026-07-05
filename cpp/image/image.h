@@ -89,14 +89,14 @@ public:
     inline void setPalette(uint8 index, uint8 r, uint8 g, uint8 b, uint8 a);
 
     // fill background color
-    inline void fill(uint8 color_index);
     inline void fill(uint8 r, uint8 g, uint8 b);
     inline void fill(uint8 r, uint8 g, uint8 b, uint8 a);
+    inline void fill(uint8 color_index, uint8 levels=1);
 
     // fill area with color
-    inline void fill(int x1, int y1, int x2, int y2, uint8 color_index);
     inline void fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b);
     inline void fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b, uint8 a);
+    inline void fill(int x1, int y1, int x2, int y2, uint8 color_index, uint8 levels=1);
 
     // rect outline + fill
     inline void rect(int x1, int y1, int x2, int y2, 
