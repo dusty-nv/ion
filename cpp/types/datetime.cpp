@@ -176,7 +176,7 @@ bool time_parse(string_view str, timespec& ts_out)
     while( isspace((unsigned char)*p) ) 
         p++;
 
-    // 1) bare integer epoch seconds (with optional fractional)
+    // bare integer epoch seconds (with optional fractional)
     int all_digits = 1;
     const char* q = p;
 
@@ -188,8 +188,8 @@ bool time_parse(string_view str, timespec& ts_out)
         q++;
     }
 
+    // attempt parsing as seconds or seconds.fraction
     if( all_digits ) {
-        // attempt parsing as seconds or seconds.fraction
         char *endptr = NULL;
         errno = 0;
         double val = strtod(p, &endptr);
@@ -204,17 +204,14 @@ bool time_parse(string_view str, timespec& ts_out)
         }
     }
 
-    // Try ISO8601 custom parser
-    if( time_parse_iso8601(p, ts_out) )
-        return true;
-
-    // 3) Try strptime formats, interpret parsed tm as local time by default
+    // try strptime formats, interpret parsed tm as local time by default
     for( const char** fmt = time_formats; *fmt; fmt++ ) {
         struct tm tm = {0};
         char* res = strptime(p, *fmt, &tm);
 
         if( res ) {
             // Convert tm (local) to time_t
+            tm.tm_isdst = -1;
             time_t t = mktime(&tm);
 
             // if format didn't include year/month/day/time parts, strptime leaves fields 0
@@ -226,7 +223,11 @@ bool time_parse(string_view str, timespec& ts_out)
         }
     }
 
-    // 4) As a last attempt, try parsing RFC2822-ish with timezone parsing using sscanf
+    // try ISO8601 custom parser
+    if( time_parse_iso8601(p, ts_out) )
+        return true;
+
+    // as a last attempt, try parsing RFC2822-ish with timezone parsing using sscanf
     {
         char wkday[16], month_s[16], tzs[16];
         int day=0, year=0, hh=0, mm=0, ss=0;
