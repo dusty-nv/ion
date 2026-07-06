@@ -35,6 +35,16 @@ namespace ion
     using string_view = std::string_view;
 
     /**
+     * SAFE_RELEASE() macro that calls Release() on a pointer
+     * to decrease reference count and sets it to NULL.
+     */
+    #define SAFE_RELEASE(x) \
+        if( x != NULL ) {   \
+            x->Release();   \
+            x = NULL;       \
+        }
+
+    /**
      * SAFE_DELETE() macro that checks if a pointer exists
      * before deleting it, and then sets it to NULL.
      */
