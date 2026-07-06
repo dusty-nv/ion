@@ -40,7 +40,7 @@ inline KittyMenu::~KittyMenu()
 		SAFE_DELETE(item);
 
 	if( gfx && !parent ) {
-		SAFE_DELETE(gfx->font);
+		SAFE_RELEASE(gfx->font);
 		SAFE_DELETE(gfx->image);
 		SAFE_DELETE(gfx->term);
 		SAFE_DELETE(gfx);

@@ -71,7 +71,7 @@ bool KittyMenu::renderInit()
 		setGraphics(new Graphics());
 		gfx->image = new Image();
 		gfx->term = new KittyImage(); 
-		gfx->font = Font::Load("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 24);
+		gfx->font = Font::Load("DejaVuSansMono", 24);
 		if( !gfx->font ) return false;
 	}
 

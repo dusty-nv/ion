@@ -129,7 +129,7 @@ int main(int argc, char * argv[])
         if( !imgPlot )
             return 1;
 
-        font = Font::Load("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 40.0);
+        font = Font::Load("DejaVuSansMono", 40);
 
         if( !font )
             return 1;
@@ -171,9 +171,9 @@ int main(int argc, char * argv[])
             break;
     }
 
-    SAFE_DELETE(imgPlot);
-    SAFE_DELETE(font);
+    SAFE_DELETE(imgPlot);    
     SAFE_DELETE(menu);
+    SAFE_RELEASE(font);
 
     return 0;
 }
