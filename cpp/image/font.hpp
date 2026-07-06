@@ -10,6 +10,17 @@
 namespace ion::image
 {
 
+// release reference
+inline void Font::Release() {
+    if( --refCount <= 0 ) 
+        delete this;
+}
+
+// add reference
+inline void Font::AddReference() {
+    refCount++;
+}
+
 // loaded check
 inline bool Font::loaded() const {
     return atlas.width;

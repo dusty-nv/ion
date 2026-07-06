@@ -21,15 +21,19 @@ namespace ion::image
 class Font
 {
 public:
-    // default constructor / destructor
+    // constructor/destructor
     Font(); 
     ~Font();
 
+    // reference caching
+    inline void Release();
+    inline void AddReference();
+
     // load from TTF (size is height in pixels)
-    static Font* Load(string_view path, float size);
-    bool load(string_view path, float size);
+    static Font* Load(string_view name, float size);
+    bool load(string_view name, float size);
     inline bool loaded() const;
-    
+
     // overlay text
     inline int2 text(Image* image, int x, int y, uint8_t color, string_view str) const;
     inline int2 text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const;
@@ -52,7 +56,7 @@ private:
     static const uint InitGlyph = 32;
 	static const uint LastGlyph = 155;
 	static const uint NumGlyphs = LastGlyph - InitGlyph;
-    
+
     struct Glyph { 
         int w, h;
         int x, y;
@@ -63,11 +67,13 @@ private:
 
     Glyph glyphs[NumGlyphs];
     Image atlas;
+    string name;
 
     int ascent;
     int descent;
     int lineGap;
-
+    int refCount;
+    
     float scale;
     float size;
 };

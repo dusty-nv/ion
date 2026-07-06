@@ -14,8 +14,10 @@
 namespace ion::image
 {
 
+static vector<Font*> font_cache;
+
 // constructor
-Font::Font() : size(0), scale(0)
+Font::Font() : size(0), scale(0), refCount(1)
 {
 	ascent = 0;
 	descent = 0;
@@ -25,34 +27,81 @@ Font::Font() : size(0), scale(0)
 // destructor
 Font::~Font()
 {
+	const uint numFonts = font_cache.size();
 
+	for( uint n=0; n < numFonts; n++ ) {
+		if( font_cache[n] == this ) {
+			font_cache[n] = NULL;
+			break;
+		}
+	}
 }
 
-// load
-Font* Font::Load(string_view path, float size)
+// load (cached instance)
+Font* Font::Load(string_view name, float size)
 {
+	for( auto font : font_cache ) {
+		if( font->name == name && font->size == size ) {
+			font->AddReference();
+			return font;
+		}
+	}
+
     Font* font = new Font();
 
     if( !font )
         return NULL;
 
-    if( !font->load(path, size) )
+    if( !font->load(name, size) )
     {
         delete font;
         return NULL;
     }
 
+	font_cache.emplace_back(font);
     return font;
+}
+
+// lookup TTF path from typeface name
+static inline string find_font(string_view name) 
+{
+	if( file_exists(name) )
+		return string(name);
+
+	const char* ttf_root = "/usr/share/fonts/truetype";
+	vector<string> font_families;
+
+	if( !list_dir(ttf_root, font_families, FILE_DIR) ) {
+		LogError("Failed to find any font families under: %s", ttf_root);
+		return {};
+	}
+
+	char path[1024];
+
+	for( auto& family : font_families ) {
+		snprintf(path, sizeof(path), "%s%s.ttf", family.c_str(), name.data());
+		if( file_exists(path) )
+			return path;
+	}
+
+	LogError("Failed to find TTF font %s under: %s", name.data(), ttf_root);
+	return {};
 }
 
 #define return_error  free(ttf_buffer); return false
 
-// load
-bool Font::load(string_view path, float font_height)
+// load TTF font into existing reference
+bool Font::load(string_view name, float font_height)
 {
 	if( loaded() )
 		return true;
 	
+	// lookup path to TTF from name
+	const string path = find_font(name);
+
+	if( path.empty() )
+		return false;
+
     // verify that the font file exists and get its size
 	const size_t ttf_size = file_size(path);
 
@@ -150,6 +199,7 @@ bool Font::load(string_view path, float font_height)
 	LogVerbose("Loaded %u glyphs for font %s into %ux%u bitmap", NumGlyphs, basename(path).c_str(), atlas.width, atlas.height);
 
 	free(ttf_buffer);
+	this->name = name;
     return true;
 }
 
