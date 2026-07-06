@@ -165,6 +165,12 @@ bool makedirs(string_view path, uint32_t mode=0700, bool exist_ok=true);
 bool list_dir( string_view path, vector<string>& list, uint32_t mask=0 );
 
 /**
+ * Overload of list_dir() that returns vector of globbed paths as opposed to filling a
+ * pre-allocated vector by reference (see above for further documentation)
+ */
+inline vector<string> list_dir( string_view path, uint32_t mask=0 );
+
+/**
  * Return true if the path exists and is a directory.  If `links=false` then paths that are
  * symbolic links will be rejected (symbolic links that aren't broken are included by default)
  */
@@ -230,6 +236,11 @@ string file_remove_ext( string_view path );
 string file_change_ext( string_view path, string_view extension );
 
 ///@}
+
+// inline implementations
+inline vector<string> list_dir( string_view path, uint32_t mask ) { 
+	vector<string> ls; list_dir(path,ls,mask); return ls; 
+}
 
 } // namespace ion
 

@@ -366,11 +366,17 @@ bool list_dir( string_view path, vector<string>& output, uint32_t mask )
 	// populate the output vector, and filter by file type
 	for( size_t n=0; n < glob_list.gl_pathc; n++ )
 	{
+		const string_view str = glob_list.gl_pathv[n];
+
+		// filter references to self and parent dirs
+		if( str.ends_with("./") || str.ends_with("../") )
+			continue;
+
 		// if there's a type mask, check that it matches
-		if( mask != 0 && !file_type(glob_list.gl_pathv[n], mask) )
+		if( mask != 0 && !file_type(str, mask) )
 			continue; 
 
-		output.emplace_back(glob_list.gl_pathv[n]);
+		output.emplace_back(str);
 	}
 		
 	globfree(&glob_list);
