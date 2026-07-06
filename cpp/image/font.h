@@ -15,8 +15,12 @@ namespace ion::image
 /**
  * TTF font loader + text rendering
  *
- * @note System fonts are normally found under:
- *         /usr/share/fonts/truetype
+ * Fonts are looked up by typeface name or TTF path under:
+ *   /usr/share/fonts/truetype
+ *
+ * If the static Font::Load() function is used, it will cache references
+ * and return previously loaded instances of the same font name and size.
+ * In this case, use Release() / SAFE_RELEASE() instead of delete to free.
  */
 class Font
 {

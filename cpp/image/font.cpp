@@ -196,7 +196,7 @@ bool Font::load(string_view name, float font_height)
 				str[n], c, glyphs[c].x, glyphs[c].y, glyphs[c].w, glyphs[c].h,
 				glyphs[c].ox, glyphs[c].oy, glyphs[c].space);*/
 
-	LogVerbose("Loaded %u glyphs for font %s into %ux%u bitmap", NumGlyphs, basename(path).c_str(), atlas.width, atlas.height);
+	LogVerbose("Loaded %u glyphs for font %s into %ux%u bitmap (%0.0fpx)", NumGlyphs, basename(path).c_str(), atlas.width, atlas.height, size);
 
 	free(ttf_buffer);
 	this->name = name;
