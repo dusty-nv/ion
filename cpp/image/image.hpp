@@ -172,8 +172,16 @@ inline void Image::fill(uint8 r, uint8 g, uint8 b)
 // fill area (palette)
 inline void Image::fill(int x1, int y1, int x2, int y2, uint8 index, uint8 levels) 
 {
+    x1 = ion::min(ion::max(x1,0), width);
+    x2 = ion::min(ion::max(x2,0), width);
+    y1 = ion::min(ion::max(y1,0), height);
+    y2 = ion::min(ion::max(y2,0), height);
+
     const int W = x2 - x1;
     const int D = (flags & IMAGE_UINT8) ? 1 : 2;
+
+    if( W <= 0 )
+        return;
 
     index += levels - 1;
 
@@ -187,11 +195,19 @@ inline void Image::fill(int x1, int y1, int x2, int y2, uint8 index, uint8 level
 // fill area (RGB)
 inline void Image::fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b) 
 {
+    x1 = ion::min(ion::max(x1,0), width);
+    x2 = ion::min(ion::max(x2,0), width);
+    y1 = ion::min(ion::max(y1,0), height);
+    y2 = ion::min(ion::max(y2,0), height);
+
     const uint C = pack_rgb(r,g,b);
     const uint D = image_bit_depth(flags) / 8;
-    const uint W = x2 - x1;
-    const uint X = x1 * D;
-    const uint S = W * D;
+    const  int W = x2 - x1;
+    const  int X = x1 * D;
+    const  int S = W * D;
+
+    if( W <= 0 )
+        return;
 
     for( int y=y1; y < y2; y++ )
         memcpy(data + y * stride + X, &C, S);
@@ -200,10 +216,18 @@ inline void Image::fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 
 // fill area (RGBA)
 inline void Image::fill(int x1, int y1, int x2, int y2, uint8 r, uint8 g, uint8 b, uint8 a) 
 {
+    x1 = ion::min(ion::max(x1,0), width);
+    x2 = ion::min(ion::max(x2,0), width);
+    y1 = ion::min(ion::max(y1,0), height);
+    y2 = ion::min(ion::max(y2,0), height);
+
     const uint C = pack_rgba(r,g,b,a);
     const uint D = image_bit_depth(flags) / 8;
-    const uint W = x2 - x1;
-    const uint X = x1 * D;
+    const  int W = x2 - x1;
+    const  int X = x1 * D;
+
+    if( W <= 0 )
+        return;
 
     for( int y=y1; y < y2; y++ )
         std::fill_n((uint*)(data + y * stride + X), W, C);
@@ -217,6 +241,14 @@ inline void Image::rect(int x1, int y1, int x2, int y2, uint8 fill_color, uint8 
 {
     const bool outline = (line_levels > 0 && line_thickness > 0);
 
+    x1 = ion::min(ion::max(x1,0), width);
+    x2 = ion::min(ion::max(x2,0), width);
+    y1 = ion::min(ion::max(y1,0), height);
+    y2 = ion::min(ion::max(y2,0), height);
+
+    if( x2 - x1 <= 0 || y2 - y1 <= 0 )
+        return;
+    
     if( fill_levels > 0 ) {
         const float ht = outline ? line_thickness * 0.5f : 0;
         fill(x1 + ht, y1 + ht, x2 - ht, y2 - ht, fill_color + fill_levels - 1);
