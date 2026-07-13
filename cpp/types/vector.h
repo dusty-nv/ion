@@ -19,6 +19,11 @@ template<typename T> struct vec2
 
     inline vec2() : x(0), y(0)  {}
     inline vec2(const T& x, const T& y) : x(x), y(y) {}
+
+    inline bool operator!() { return x && y; }
+
+    template<typename T2>
+    inline operator vec2<T2>() const { return vec2<T2>(x,y); }
 };
 
 
@@ -31,6 +36,11 @@ template<typename T> struct vec3
 
     inline vec3() : x(0), y(0), z(0)  {}
     inline vec3(const T& x, const T& y, const T& z) : x(x), y(y), z(z) {}
+
+    inline bool operator!() { return x && y && z; }
+
+    template<typename T2>
+    inline operator vec3<T2>() const { return vec3<T2>(x,y,z); }
 };
 
 
@@ -43,6 +53,11 @@ template<typename T> struct vec4
 
     inline vec4() : x(0), y(0), z(0), w(0)  {}
     inline vec4(const T& x, const T& y, const T& z, const T& w) : x(x), y(y), z(z), w(w) {}
+
+    inline bool operator!() { return x && y && z && w; }
+
+    template<typename T2>
+    inline operator vec4<T2>() const { return vec4<T2>(x,y,z,w); }
 };
 
 
