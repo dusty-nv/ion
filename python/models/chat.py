@@ -1,3 +1,4 @@
+""" Wraps LLM chat.completion session & message history """
 import openai
 import pprint
 import copy
@@ -11,7 +12,7 @@ MessageType = str | dict | list[dict | str]
 
 class ChatModel:
     """
-    Configure LLM chat.completion session and message history
+    Configure LLM chat.completion session and model settings, tools, ect.
     """
     def __init__(self, name: str=None, base_url: str=None, api_key: str=None,
                  temperature: float=None, top_p: float=None,
@@ -93,8 +94,6 @@ class ChatModel:
         if store:
             reply = { k:v for k,v in dict(response.choices[0].message).items() if v is not None }
             self.messages = messages + [reply]
-            
-        #print(f"\nRESPONSE:\n\n{pprint.pformat(dict(response), indent=2, sort_dicts=False)}\n")
 
         return self.parse_response(response, response_type=response_type)
 
