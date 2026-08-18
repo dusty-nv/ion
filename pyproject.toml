@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ion"
-version = "0.0.1"
+version = "0.2"
 authors = [{name="none", email="none@none.com" }]
 description = "ion"
 readme = "README.md"
@@ -14,11 +14,23 @@ dependencies = [
   "python-dateutil",
   "pytimeparse",
   "termcolor",
+  "tabulate",
   "requests",
   "openai",
   "pillow",
   "tzlocal",
   "pytz",
+]
+
+[project.optional-dependencies]
+web = [
+  'jinja2',
+  'markdown',
+  'python-markdown-math',
+  'playwright',
+  'inotify_simple',
+  'fastapi[standard]',
+  'python-jose[cryptography]',
 ]
 
 [tool.setuptools.package-dir]
