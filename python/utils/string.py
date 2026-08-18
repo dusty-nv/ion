@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+""" String escape sanitization & parsing routines """
 
 class String:
     """
@@ -242,6 +243,23 @@ class String:
                     start = -1
                     
         return blocks
+
+    @staticmethod
+    def escape_path(path, basename=False, lower=False):
+        """
+        Remove whitespace, invalid symbols, and escape sequences from a path 
+        for sanitization.  It will be normalized and optionally reduced to
+        its basename (the last directory component or filename) and lowercased.
+        """
+        path = os.path.norm(path)
+        if basename: path = os.path.basename(path)
+        if lower: path = path.lower()
+
+        for c in path:
+            if not c.isalnum() and c not in [' ', '.', '-', '_']:
+                path = path.replace(c, '')
+
+        return path.replace(' ', '-')
 
 
 __all__ = ['String']

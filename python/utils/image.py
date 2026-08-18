@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Image I/O with essential transformations and base64 encoding."""
 import io
 import base64
 

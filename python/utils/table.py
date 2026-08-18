@@ -1,14 +1,16 @@
-
+""" Printing formatted tables from lists or dictionaries """
 import tabulate
-from jetson_utils import colorize
+import termcolor
 
+# tabulate global settings
 tabulate.PRESERVE_WHITESPACE = True
 
-def text_table( rows, header=None, footer=None, 
-                filter=(), color='green', 
-                min_widths=[], max_widths=[30,55], 
-                wrap_rows=None, merge_columns=False,
-                attrs=None, **kwargs ):
+
+def text_table(rows, header=None, footer=None, 
+               filter=(), color='green', 
+               min_widths=[], max_widths=[30,55], 
+               wrap_rows=None, merge_columns=False,
+               attrs=None, **kwargs):
     """
     Print a key-based table from a list[list] of rows/columns, or a 2-column dict 
     where the keys are column 1, and the values are column 2.  These can be wrapped
@@ -90,7 +92,7 @@ def text_table( rows, header=None, footer=None,
         return table
 
     return '\n'.join([
-        colorize(x, color, attrs=attrs)
+        termcolor.colored(x, color, attrs=attrs)
         for x in table.split('\n')
     ])
 

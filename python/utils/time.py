@@ -1,3 +1,4 @@
+""" Date/time conversions & formatting """
 import pytimeparse
 import dateutil
 import tzlocal
@@ -37,47 +38,6 @@ def timestamp() -> float:
     Return the current date/time in seconds (since 1970)
     """
     return dt.datetime.now(dt.timezone.utc).timestamp()
-
-def next_timestamp(time: str | dt.time, delta: str | float | dt.timedelta) -> float:
-    """
-    Alias for next_interval() but returning the timestamp.
-    """
-    return next_interval(time, delta).timestamp()
-
-def next_interval(time: str | dt.time, delta: str | float | dt.timedelta) -> dt.datetime:
-    """
-    Find the next date at the specified time occuring at some
-    future interval from now (e.g. 2 days from now at 1pm)
-    """
-    if isinstance(time, str):
-        time = parse_time(time)
-
-    if isinstance(delta, str):
-        delta = parse_timedelta(delta)
-    elif isinstance(delta, (float, int)):
-        delta = dt.timedelta(seconds=delta)
-
-    c = now()
-    n = with_time(c, time=time)
-
-    if c < n:
-        return n
-
-    return n + delta
-
-def with_time(date: dt.datetime, time: dt.time | str = None) -> dt.datetime:
-    """
-    Return the given date at the specified time, replacing the
-    time components from the original date with those provided.
-    """
-    if isinstance(time, str):
-        time = parse_time(time)
-
-    return dt.datetime(
-        year=date.year, month=date.month, day=date.day,
-        hour=time.hour, second=time.second, microsecond=time.microsecond,
-        tzinfo=time.tzinfo, fold=time.fold
-    )
 
 def localize(datetime: dt.datetime, tz: dt.timezone | str = None) -> dt.datetime:
     """
@@ -137,6 +97,47 @@ def format(obj: dt.datetime | dt.time | int, fmt: str = None, tz: dt.timezone | 
         return obj.strftime(fmt)
     else:
         raise ValueError(f"time.format() object must be datetime or time (was '{type(obj)}')")
+
+def next_timestamp(time: str | dt.time, delta: str | float | dt.timedelta) -> float:
+    """
+    Alias for next_interval() but returning the timestamp.
+    """
+    return next_interval(time, delta).timestamp()
+
+def next_interval(time: str | dt.time, delta: str | float | dt.timedelta) -> dt.datetime:
+    """
+    Find the next date at the specified time occuring at some
+    future interval from now (e.g. 2 days from now at 1pm)
+    """
+    if isinstance(time, str):
+        time = parse_time(time)
+
+    if isinstance(delta, str):
+        delta = parse_timedelta(delta)
+    elif isinstance(delta, (float, int)):
+        delta = dt.timedelta(seconds=delta)
+
+    c = now()
+    n = with_time(c, time=time)
+
+    if c < n:
+        return n
+
+    return n + delta
+
+def with_time(date: dt.datetime, time: dt.time | str = None) -> dt.datetime:
+    """
+    Return the given date at the specified time, replacing the
+    time components from the original date with those provided.
+    """
+    if isinstance(time, str):
+        time = parse_time(time)
+
+    return dt.datetime(
+        year=date.year, month=date.month, day=date.day,
+        hour=time.hour, second=time.second, microsecond=time.microsecond,
+        tzinfo=time.tzinfo, fold=time.fold
+    )
 
 def sleep(seconds: float):
     """

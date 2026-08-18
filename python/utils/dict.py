@@ -1,6 +1,8 @@
-import copy
+#!/usr/bin/env python3
+""" Attribute-based name dictionaries and various helper functions """
 import pprint
 
+from copy import deepcopy
 from .string import String
 
 
@@ -8,18 +10,19 @@ class NamedDict(dict):
     """
     A dict where keys are available as named attributes:
     
-      https://stackoverflow.com/a/14620633
+        https://stackoverflow.com/a/14620633
       
-    So you can do things like:
+    This enables element access patterns with dot notation,
+    while maintaining existing bracket-based indexing:
     
       x = NamedDict(a=1, b=2, c=3)
       x.d = x.c - x['b']
-      x['e'] = 'abc'
+      x.e = 'abc'
       
     This is using the __getattr__ / __setattr__ implementation
     because of memory leaks encountered without it:
     
-      https://bugs.python.org/issue1469629
+        https://bugs.python.org/issue1469629
     """
     def __init__(self, *args, **kwargs):
         dict.__init__(self, *args, **kwargs)
@@ -44,7 +47,7 @@ class NamedDict(dict):
 
     def __str__(self):
         try:
-            return pprint.pformat(self, indent=2)
+            return pprint.pformat(self, indent=2, sort_dicts=False)
         except Exception as error:
             return super().__str__()
         
@@ -166,4 +169,7 @@ def pformat(obj, indent=2, sort_dicts=False, **kwargs):
     return pprint.pformat(obj, indent=indent, sort_dicts=sort_dicts, **kwargs)
 
 
-__all__ = ['NamedDict', 'dict_merge', 'dict_filter', 'dict_remap', 'dict_substitution', 'pformat']
+__all__ = [
+    'dict_merge', 'dict_filter', 'dict_remap', 'dict_substitution', 
+    'deepcopy', 'pformat', 'NamedDict'
+]

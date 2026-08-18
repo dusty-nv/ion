@@ -1,3 +1,4 @@
+""" MIME content types for multimedia streaming """
 import os
 import base64
 import requests
