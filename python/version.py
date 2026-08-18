@@ -17,14 +17,14 @@ def get_package_version(name: str, default: str='0.0.0'):
     return version
 
 
-def get_package_dir(name: str):
+def get_package_dir(name: str, quiet=False):
     """ 
     Find the directory in which a package resides.
     """
     spec = importlib.util.find_spec(name)
 
     if spec is None or spec.origin is None:
-        warnings.warn(f"importlib could not find package info for '{name}'")
+        if not quiet: warnings.warn(f"importlib could not find package path for '{name}'")
         return None
 
     if spec.origin.endswith('.py'):
