@@ -14,7 +14,7 @@ from inotify_simple import INotify, flags as INotifyFlags
 from ion import logging, time, pformat, deepcopy, PACKAGE_NAME
 
 
-class SiteBundler:
+class SiteBuilder:
     """
     Bundles site contents for distribution by concatenating CSS and JS files 
     into the static serving directory, along with templated HTML with Jinja.  
@@ -281,7 +281,7 @@ class SiteBundler:
 
     @staticmethod
     def main(args):
-        bundler = SiteBundler()
+        bundler = SiteBuilder()
         bundler.watch()
 
 
