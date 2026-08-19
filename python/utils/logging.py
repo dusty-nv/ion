@@ -18,6 +18,7 @@ Example usage:
 import logging
 import sys
 
+from .string import String
 from termcolor import colored
 from jsonargparse import ArgumentParser
 
@@ -80,9 +81,11 @@ def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT,
     if kwargs.get('log_file', None):
         file = kwargs['log_file']
 
-    if kwargs.get('debug', None):
-        level = 'DEBUG'
-
+    for flag in {'debug', 'verbose'}:
+        if String.parse_bool(kwargs.get(flag, None)):
+            level = 'DEBUG'
+            break
+        
     # Convert level string to logging level
     if isinstance(level, str):
         level = level.upper()
@@ -143,18 +146,25 @@ def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT,
     return root_logger
 
 
-def arg_parser(parser=None, **kwargs):
+def arg_parser(parser=None, prefix=None, **kwargs):
     """
     Create an ArgumentParser with logging options, or add options to an existing parser.
+    The prefix of the logging parameter names can be changed (e.g. nested `log.`)
     """
     if parser is None:
         parser = ArgumentParser(title="Logging configuration", add_help=False, **kwargs)
 
+    if not prefix:
+        prefix = 'log_'
+        prever = ''
+    else:
+        prever = prefix
+
     group = parser.add_argument_group(title="Logging configuration")
 
-    group.add_argument('--verbose', '--debug', dest='debug', action='store_true', help="Set the logging level to DEBUG.")
-    group.add_argument('--log_level', type=str, choices=LOG_COLORS.keys(), default=LOG_LEVEL_DEFAULT, help="The logging level.")
-    group.add_argument('--log_file', type=str, default=LOG_FILE_DEFAULT, help="Optional path to a log file.")
+    group.add_argument(f"--{prever}verbose", f"--{prever}debug", action='store_true', help="Set the logging level to DEBUG.")
+    group.add_argument(f"--{prefix}level", type=str, choices=LOG_COLORS.keys(), default=LOG_LEVEL_DEFAULT, help="The logging level.")
+    group.add_argument(f"--{prefix}file", type=str, default=LOG_FILE_DEFAULT, help="Optional path to a log file.")
 
     return parser
 
