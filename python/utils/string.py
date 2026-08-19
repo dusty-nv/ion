@@ -70,7 +70,7 @@ class String:
                 parser_args = kwargs.copy()
                 parser_args.pop('default', None)
                 parser_args.pop('type', None)
-                return getattr(String, _type.__name__)(text, **parser_args)
+                return getattr(String, f"parse_{_type.__name__}")(text, **parser_args)
             except Exception as error:
                 last_error = error
 
@@ -80,7 +80,12 @@ class String:
             raise last_error
 
     @staticmethod
-    def int(text, *default, min=None, max=None, range=(), **kwargs):
+    def parse_int(text, *default, min=None, max=None, range=(), **kwargs):
+        """
+        Parse an int from text, either returning the default value
+        if an error occurs, or raising an exception if no default
+        was provided.  The value can optionally be limited to a range.
+        """
         for val in default:
             kwargs.setdefault('default', val)
 
@@ -101,6 +106,33 @@ class String:
             val = max
 
         return val
+
+    @staticmethod
+    def parse_bool(value, default=None, **kwargs):
+        """
+        Parse a true/false value from text (or any object)
+        Returns the default on errors (None unless specified)
+        """
+        if value is None:
+            return default
+
+        if isinstance(value, bool):
+            return value
+
+        if isinstance(value, int):
+            if value in (0, 1):
+                return bool(value)
+            else: 
+                return default
+
+        if isinstance(value, str):
+            v = value.strip().lower()
+            if v in {'1', 'true', 't', 'yes', 'y', 'on'}:
+                return True
+            if v in {'0', 'false', 'f', 'no', 'n', 'off'}:
+                return False
+
+        return default
 
     @staticmethod
     def format(text: str, length: int=None, pad: str=None, 
