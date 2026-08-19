@@ -1,6 +1,6 @@
 """ ion.web command-line entrypoint """
 from jsonargparse import ArgumentParser
-from ion import logging, pformat
+from ion import logging, pformat, VERSION
 from ion.web import SiteBuilder, Webserver
 
 
@@ -14,31 +14,22 @@ def main():
 
     These submodules can also be integrated directly into applications as needed.
     """   
-    parser = ArgumentParser(description="Web services & site builder")
-    subparsers = parser.add_subcommands(dest='cmd', required=True)
-    
-    subcommands = {
-        'builder': (SiteBuilder, "Bundle & deploy websites"),
-        'server': (Webserver, "Run uvicorn webserver")
-    }
+    parser = ArgumentParser(description="Deploy web services & site builder")
+    parser.add_argument('--config', action='config')
+    parser.add_class_arguments(SiteBuilder, 'build')
+    logging.arg_parser(parser, prefix='log.')
 
-    for subcommand, (subclass, help) in subcommands.items():
-        subparser = subclass.arg_parser()
-        logging.arg_parser(subparser)
-        subparsers.add_subcommand(subcommand, subparser, help=help)
-
-    args = parser.parse_args()
-    subargs = args.get(args.cmd)
+    cfg = parser.parse_args()
 
     log = logging.config(
-        **vars(subargs), name='ion.web', 
+        **vars(cfg.log), name='ion.web', 
         format='[{asctime}] {levelname}: {message}')
 
-    try:
-        subcommands[args.cmd][0].main(subargs)
-    except Exception as err:
-        log.error(err)
-        raise err
+    log.info(f"Gamma Ray Labs – Ion (version {VERSION})")
+    log.info(f"Site configuration: \n\n{pformat(cfg.as_dict())}\n")
+
+    builder = SiteBuilder(**vars(cfg.build))
+    #bundler.watch()
 
 
 if __name__ == "__main__":
