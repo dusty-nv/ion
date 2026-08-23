@@ -1,0 +1,18 @@
+{% extends "ion/base.html" %}
+
+{% block styles %}
+  <style>
+    {{ css_base }}
+  </style>
+  <style>
+    {{ css_target }}
+  </style>
+{% endblock %}
+
+{% block body %}
+  {#% include "partials/header.html" %#}
+  <main class="content">
+    {{ content | safe }}
+  </main>
+  {#% include "partials/footer.html" %#}
+{% endblock %}
