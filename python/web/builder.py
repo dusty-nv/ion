@@ -14,13 +14,13 @@ from jsonargparse import ArgumentParser
 from inotify_simple import INotify, flags as INotifyFlags
 from jinja2 import Environment, FileSystemLoader, DictLoader, select_autoescape
 
-from ion import (logging, pformat, deepcopy, to_list, NamedDict, 
-                 get_package_dir, PACKAGE_DIR, PACKAGE_NAME)
+from ion import (logging, pformat, deepcopy, time, to_list, NamedDict, 
+                 get_package_dir, PACKAGE_DIR, PACKAGE_NAME, VERSION)
 
 
 class SiteBuilder:
     """
-    Bundles site contents for distribution from directories of HTML, CSS, JS, ect.
+    Generates site contents for distribution from directories of HTML, CSS, JS, ect.
     Source files are located from the input paths, with Jinja templating applied to
     HTML, and CSS / JavaScript concatenated into bundles.  The builder also supports
     compiling Markdown text into HTML from .md files, as well as generating PDFs.
@@ -54,7 +54,7 @@ class SiteBuilder:
         
     def __init__(self, mode: Mode = Mode.on,
                  inputs: str | list[str | dict] = None, 
-                 outputs: str | list[str] = None, 
+                 outputs: str | list | dict = None, 
                  filters: str | list[str] = None,
                  workdir: str=None, context: dict=None):
         """
@@ -71,19 +71,18 @@ class SiteBuilder:
             filters: Source paths or filenames that are to be excluded from the build. 
             workdir: Working directory used to resolve relative paths. If omitted, the config
                      file location is used, otherwise from the current process directory.
-            context: Extra template variables passed to Jinja as additional build context.
+            context: Extra template variables forwarded to Jinja as available references.
         """
         self.mode = mode
         self.inputs = to_list(inputs)
         self.thread = None
         self.inotify = None
-        self.context = deepcopy(context) if context else {}
         self.workdir = workdir if workdir else os.getcwd()
+        self.context = self.default_context(context)
         self.outputs = self.unwrap(outputs)
         self.sources = self.gather(self.inputs, filters=filters)
         self.filters = self.exclusions(self.inputs, self.sources, filters)
 
-        # add 
         log.info(f"Site configuration & build resources:\n\n{str(self)}\n")
 
         if not self.inputs:
@@ -131,29 +130,17 @@ class SiteBuilder:
             if ext not in self.sources or not self.sources[ext]: 
                 continue
 
-            self.build_ext(
+            self.build_sources(
                 sources=self.sources[ext], 
                 outputs=self.outputs[ext],
-                filters=self.filters + [f'+*.{ext}'],
+                filters=self.filters + [f'=*.{ext}'],
                 **build_context
             )
 
-        '''
-        self.build_css(
-            inputs = self.glob(self.sources['css'], ext='.css'),
-            output = os.path.join(self.outputs['css'], f"{PACKAGE_NAME}.css")
-        )
-
-        self.build_js(
-            inputs = self.glob(self.sources['js'], ext='.js'), 
-            output = os.path.join(self.outputs['js'], f"{PACKAGE_NAME}.js")
-        )
-        '''
-
-    def build_ext(self, sources: dict={}, outputs: str=None, filters: list[str]=[], **kwargs):
+    def build_sources(self, sources: dict={}, outputs: str=None, filters: list[str]=[], **kwargs):
         """
         Apply jinja templates to build sources and generate outputs for distribution.
-        Any kwargs are forwarded as template parameters defined by the project config.
+        Any kwargs are forwarded to template parameters referenced by project configs. 
         """
         source_map = {}
 
@@ -168,7 +155,7 @@ class SiteBuilder:
         )
 
         templates = jenv.list_templates(
-            filter_func=lambda x: self.filter(x, to_list(filters) + ['+*.html'])
+            filter_func=lambda x: self.filter(x, to_list(filters))
         )
 
         if not templates:
@@ -185,78 +172,27 @@ class SiteBuilder:
 
         return templates
 
-    def build_css(self, inputs: list[str]=None, output: str=None):
+    def default_context(self, context={}):
         """
-        Concatenate all the CSS sources together into one output stylesheet.
-        Multiple CSS files from the same project are typically specified 
-        in a distinct sequence, as the ordering matters with CSS.
+        Add default arguments to the build context, such as the current date
+        and package versions, ect. (these are referenced by the ion templates)
         """
-        log.info(f"Bundling {len(inputs)} CSS files: {pformat(inputs)}")
+        context = deepcopy(context) if context else {}
+        now = time.now() #tz=time.local_tz())
 
-        txt = ''
+        context.setdefault('BUILD_DATE', time.format(now, '%m/%d/%Y'))
+        context.setdefault('BUILD_TIME', time.format(now, '%H:%M:%S'))
+        context.setdefault('BUILD_TIMESTAMP', time.format(now))
+        context.setdefault('ION_VERSION', VERSION)
 
-        for path in inputs:
-            with open(path, 'r') as f:
-                txt += f"/* {os.path.basename(path)} */\n\n{f.read()}\n\n"
-
-        os.makedirs(str(Path(output).parent), exist_ok=True)
-
-        with open(output, 'w') as f:
-            f.write(txt)
-
-        log.info(f"Bundled {len(txt)} bytes to:  {output}")
-        return txt
-        
-    def build_js(self, inputs: list[str]=None, output: str=None):
-        """
-        Merge together all the JavaScript files from the source inputs into the output.
-        This will remove relative import statements since the sources get flattened.
-        """
-        log.info(f"Bundling {len(inputs)} javascript files:\n\n{pformat(inputs)}\n")
-
-        txt = ''
-
-        for file in inputs:
-            with open(file, 'r') as f:
-                lines = f.readlines()
-
-            #txt += f"\n/* BEGIN: {file} */\n"
-            importing = False
-    
-            for x in lines:
-                if not x:
-                    continue
-
-                if x[0] == '#':
-                    txt += '/* ' + x + ' */'
-                elif x.startswith('import'):
-                    if ';' in x:
-                        txt += '/* ' + x + ' */'
-                    else:
-                        importing = True
-                        txt += '/* ' + x
-                elif importing and ';' in x:
-                    importing = False
-                    txt += x + ' */'
-                else:
-                    txt += x
-
-            #txt += f"\n/* END: {file} */\n"
-
-        os.makedirs(str(Path(output).parent), exist_ok=True)
-
-        with open(output, 'w') as f:
-            f.write(txt)
-
-        log.info(f"Bundled {len(txt)} bytes to:  {output}")
-        return txt
+        return context
 
     def exclusions(self, inputs=[], sources=[], blacklist=[]):
         """
         Determine what ancillary and intermediate build sources should be filtered
         from the final output, based on the input specifications and blacklist.
         """
-        exclude = to_list(blacklist, copy=True) + [f'{PACKAGE_NAME}/*']
+        exclude = to_list(blacklist, copy=True) + [f'-{PACKAGE_NAME}/*']
 
         # check if this resource resides under a specified input directory
         def is_input(resource, path):
@@ -285,9 +221,29 @@ class SiteBuilder:
         """
         Apply a set of filters to determine if a path or resource should be
         included or excluded in the build output – the list of filters can
-        match wildcards and be prefixed with + for inclusive conditions.
+        match wildcards and be prefixed with the logic gate symbols below
+        (e.g. +/-) to implement various inclusive or exclusive conditions.
         """
-        def eval_filter(path, filter):
+        gates = ('=', '!', '+', '-') # required, req. not, include, exclude
+
+        def filter_gate(filter):
+            for gate in gates:
+                if filter.startswith(gate): 
+                    return gate
+            return '-'
+
+        def filter_ops(filters):
+            ops = { gate : [] for gate in gates }
+
+            for filter in filters:
+                gate = filter_gate(filter)
+                if filter.startswith(gate): filter = filter[1:]
+                ops[gate].append(filter)
+
+            return ops
+
+        def match_filter(path, filter):
+            filter = filter.strip()
             if filter == path:
                 return True
             if filter.startswith('*') and path.endswith(filter[1:]):
@@ -296,22 +252,30 @@ class SiteBuilder:
                 return True
             return False
 
-        def eval_filters(path):
-            for filter in filters:
-                if filter.startswith('+'):
-                    invert = True 
-                    filter = filter[1:]
-                else:
-                    invert = False
-                matched = eval_filter(path, filter)
-                if invert and not matched:
-                    return False, filter
-                elif matched and not invert:
-                    return False, filter                   
-            return True, None
+        def eval_filters(path, filters):
+            gated_ops = filter_ops(filters)
 
-        include, filter = eval_filters(path)
-        if not include: log.debug(f"Excluding output:  {path}  \t[filter = {filter}]")
+            for gate, ops in gated_ops.items():
+                for op in ops:
+                    matched = match_filter(path, op)
+                    if gate == '^' and not matched:
+                        return False, gate, op
+                    if gate == '!' and matched:
+                        return False, gate, op
+                    if gate == '+' and matched:
+                        return True, gate, op
+                    if gate == '-' and matched:
+                        return False, gate, op
+
+            return True, None, None
+
+        include, gate, op = eval_filters(path, filters)
+
+        if not include: 
+            log.debug(f"Excluding output:  {path}  \t[filter {gate} {op}]")
+        elif op:        
+            log.debug(f"Including output:  {path}  \t[filter {gate} {op}]")
+
         return include
 
     def gather(self, paths, ext=EXTENSIONS, filters=[], builtins=True, **kwargs):
@@ -425,13 +389,33 @@ class SiteBuilder:
         organized by resource type with default specifications applied.
         """
         struct = NamedDict()
+        rooted = ['root', 'html', 'css', 'js']
+        nested = ['assets']
+
+        if isinstance(config, list):
+            if len(config) != 1:
+                raise ValueError(f"Use a dictionary instead of list for specifying build input/output specifications")
+            config = config[0]
 
         if isinstance(config, str):
-            for x in ['root', 'html', 'css', 'js']:
+            for x in rooted:
                 struct[x] = config
             
-            for y in ['assets']:
+            for y in nested:
                 struct[y] = os.path.join(config, y)
+
+        elif isinstance(config, dict):
+            struct.update(config)
+            root = struct.get('root', struct.get('html', None))
+
+            if not root:
+                raise ValueError(f"Missing root or html directory from output specification (keys: {list(struct.keys())})")
+
+            for x in rooted:
+                struct.setdefault(x, root)
+            
+            for y in nested:
+                struct.setdefault(y, os.path.join(root, y))
         else:
             raise TypeError(f"SiteBuilder expected input/output specifications of:  str or list[str]  (was {type(config)})")
 

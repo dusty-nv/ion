@@ -22,12 +22,11 @@ def main():
 
     cfg = parser.parse_args()
 
-    log = logging.config(
-        **vars(cfg.log), name='ion.web', 
-        format='[{asctime}] {levelname}: {message}')
-
     if not cfg.build.workdir and cfg.config:
-        cfg.build.workdir = str(Path(cfg.config).parent)
+        cfg.build.workdir = cfg.config[0].cwd
+
+    log = logging.config(**vars(cfg.log), name='ion.web', 
+            format='[{asctime}] {levelname}: {message}')
 
     log.info(f"Gamma Ray Labs – Ion (version {VERSION})")
     log.info(f"Launch parameters: \n\n{pformat(cfg.as_dict())}\n")
