@@ -1,4 +1,5 @@
 """ ion.web command-line entrypoint """
+from pathlib import Path
 from jsonargparse import ArgumentParser
 from ion import logging, pformat, VERSION
 from ion.web import SiteBuilder, Webserver
@@ -25,11 +26,16 @@ def main():
         **vars(cfg.log), name='ion.web', 
         format='[{asctime}] {levelname}: {message}')
 
-    log.info(f"Gamma Ray Labs – Ion (version {VERSION})")
-    log.info(f"Site configuration: \n\n{pformat(cfg.as_dict())}\n")
+    if not cfg.build.workdir and cfg.config:
+        cfg.build.workdir = str(Path(cfg.config).parent)
 
-    builder = SiteBuilder(**vars(cfg.build))
-    #bundler.watch()
+    log.info(f"Gamma Ray Labs – Ion (version {VERSION})")
+    log.info(f"Launch parameters: \n\n{pformat(cfg.as_dict())}\n")
+
+    if cfg.build.mode != SiteBuilder.OFF:
+        builder = SiteBuilder(**vars(cfg.build))
+        builder.build()
+        #bundler.watch()
 
 
 if __name__ == "__main__":
