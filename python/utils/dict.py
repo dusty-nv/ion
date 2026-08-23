@@ -2,6 +2,7 @@
 """ Attribute-based name dictionaries and various helper functions """
 import pprint
 
+from pathlib import Path
 from copy import deepcopy
 from .string import String
 
@@ -162,6 +163,30 @@ def dict_substitution(src, sub={}, recursive=True, reflexive=False, inplace=Fals
     return sub_recursive(src)
 
 
+def as_list(obj, *default):
+    """
+    Convert strings, tuples, ect to a list, or return the specified default if the input
+    object type is unrecognized. An exception is raised in that case if no default is given.
+    """
+    if obj is None: return []
+    if isinstance(obj, list): return obj
+    if isinstance(obj, (str, Path)): return [obj]
+    if isinstance(obj, tuple): 
+        if len(obj) == 1 and isinstance(obj[0], list): return obj[0]
+        else: return list(obj)
+    if len(default) != 0: return default[0]
+    raise TypeError(f"Could not convert type '{type(obj)}' to list, and no default was provided.")
+
+
+def to_list(obj, *default, copy=False):
+    """
+    Convert strings, tuples, ect to a list, or return the specified default if the input
+    object type is unrecognized. An exception is raised in that case if no default is given.
+    The difference between to_list() and as_list() is this version can return a deep copy.
+    """
+    return deepcopy(as_list(obj, *default)) if copy else as_list(obj, *default)
+
+
 def pformat(obj, indent=2, sort_dicts=False, **kwargs):
     """
     Pretty-print object formatting with preset default options.
@@ -169,7 +194,8 @@ def pformat(obj, indent=2, sort_dicts=False, **kwargs):
     return pprint.pformat(obj, indent=indent, sort_dicts=sort_dicts, **kwargs)
 
 
+
 __all__ = [
     'dict_merge', 'dict_filter', 'dict_remap', 'dict_substitution', 
-    'deepcopy', 'pformat', 'NamedDict'
+    'deepcopy', 'pformat', 'as_list', 'to_list', 'NamedDict'
 ]
