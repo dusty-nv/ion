@@ -1,0 +1,17 @@
+# python -m ion.web --build.inputs static/index.html --build.outputs dist --build.filters '+ion/ion.js'
+build:
+  mode: 'on'
+  inputs:
+  - static/index.html
+  outputs:
+  - dist/
+  filters:
+  - +ion/ion*
+  workdir: null
+  context:
+    SITE_TITLE: "Ion Site Generator Test"
+    SITE_DOMAIN: "test.gammaraylabs.org"
+log:
+  verbose: true
+  level: DEBUG
+  file: null

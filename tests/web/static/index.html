@@ -1,0 +1,15 @@
+{% extends "ion/web.html" %}
+
+{% block body %}
+
+  <main class="content">
+    {% include "nav.html" %}
+    
+    <h1>HELLO WORLD</h1>
+    <p>ABC 123</p>
+
+    {{ content | safe }}
+
+  </main>
+
+{% endblock %}
