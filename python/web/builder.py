@@ -9,13 +9,14 @@ import threading
 
 from enum import Enum
 from pathlib import Path
-from functools import lru_cache
+from fnmatch import fnmatch
+from ion.web import render_markdown
 from jsonargparse import ArgumentParser
 from inotify_simple import INotify, flags as INotifyFlags
 from jinja2 import Environment, FileSystemLoader, DictLoader, select_autoescape
 
-from ion import (logging, pformat, deepcopy, time, to_list, NamedDict, 
-                 get_package_dir, PACKAGE_DIR, PACKAGE_NAME, VERSION)
+from ion import (logging, pformat, deepcopy, time, to_list,  
+                 NamedDict, PACKAGE_DIR, PACKAGE_NAME, VERSION)
 
 
 class SiteBuilder:
@@ -54,7 +55,7 @@ class SiteBuilder:
         
     def __init__(self, mode: Mode = Mode.on,
                  inputs: str | list[str | dict] = None, 
-                 outputs: str | list | dict = None, 
+                 outputs: str | dict = None, 
                  filters: str | list[str] = None,
                  workdir: str=None, context: dict=None):
         """
@@ -122,55 +123,100 @@ class SiteBuilder:
             return
 
         build_context = self.context | kwargs
+        build_output = {}
 
-        for output in self.outputs.values():
-            os.makedirs(output, exist_ok=True)
+        #for output in self.outputs.values():
+        #    os.makedirs(output, exist_ok=True)
 
         for ext in self.EXTENSIONS:
             if ext not in self.sources or not self.sources[ext]: 
                 continue
 
-            self.build_sources(
+            outputs = self.build_sources(
                 sources=self.sources[ext], 
-                outputs=self.outputs[ext],
+                outputs=self.output_path(ext=ext),
                 filters=self.filters + [f'=*.{ext}'],
                 **build_context
             )
 
-    def build_sources(self, sources: dict={}, outputs: str=None, filters: list[str]=[], **kwargs):
+            build_output.update(outputs)
+
+            if ext != 'md':
+                continue
+
+            for resource, path in outputs.items():
+                log.debug(f"Rendering:  {resource}")
+                md = render_markdown(path)
+                #log.debug(f"Markdown:  {resource} 🡪 \n\n{pformat(md)}\n\n")
+
+                context = build_context | {
+                    'DOC_NAME': md.doc.name,
+                    'DOC_TITLE': md.doc.title,
+                    'BODY_HTML': md.body,
+                    'NAV_HTML': md.nav,
+                    'TOC_HTML': md.toc
+                }
+
+                templates = to_list(md.doc.meta.get('templates', 
+                    md.doc.meta.get('template', 'ion/web.html')))
+
+                for template in templates: 
+                    if template not in self.sources.html:
+                        raise ValueError(f"Template '{template}' for {resource} was not found in the site sources")
+
+                    output_path = self.output_path(resource=md.doc.name, ext='html')
+                    output_html = self.build_sources(
+                        sources=self.sources.html,
+                        outputs={template : output_path},
+                        filters=f"={template}",
+                        **context)
+
+                    for k,v in output_html.items():
+                        build_output[resource] = to_list(build_output[resource]) + [{k:v}]
+
+        log.info(f"Done building, generated {len(self.flatten(build_output))} files:\n\n{pformat(build_output)}\n")
+        return build_output
+
+    def build_sources(self, sources: dict={}, outputs: str|dict=None, filters: list[str]=[], **kwargs):
         """
         Apply jinja templates to build sources and generate outputs for distribution.
         Any kwargs are forwarded to template parameters referenced by project configs. 
+        Returns a mapping from the built sources to their final output destinations.
         """
         source_map = {}
+        output_map = {}
 
         for resource, path in sources.items():
             path = Path(path) #name = path.stem
             source_map[resource] = path.read_text(encoding='utf-8')
 
-        jenv = jinja2.Environment(
+        env = jinja2.Environment(
             loader = DictLoader(source_map),
             #loader=jinja2.FileSystemLoader(source),
             autoescape=jinja2.select_autoescape()
         )
 
-        templates = jenv.list_templates(
-            filter_func=lambda x: self.filter(x, to_list(filters))
-        )
+        templates = env.list_templates(filter_func=lambda x: self.filter(x, to_list(filters)))
 
         if not templates:
-            return []
+            return output_map
 
-        log.info(f"Building:  {pformat(templates)}")
+        if isinstance(outputs, str):
+            outputs = {'*' : outputs}
+        elif not isinstance(outputs, dict):
+            raise TypeError(f"Build output were expected to be str or dict (was {type(outputs)})")
 
+        log.info(f"Sources:  {pformat(templates)} 🡪  {pformat(outputs)}")
+        
         for template in templates:
-            path = os.path.join(outputs, template)
-            log.info(f"Building:  {template} 🡪  {path}")
-            html = jenv.get_template(template).render(**kwargs)
+            path = self.output_path(template, outputs=outputs)
+            log.info(f"Building: {template} 🡪  {path}")
+            text = env.get_template(template).render(**kwargs)
             os.makedirs(str(Path(path).parent), exist_ok=True)
-            with open(path, 'w') as f: f.write(html)
+            with open(path, 'w') as f: f.write(text)
+            output_map[template] = path
 
-        return templates
+        return output_map
 
     def default_context(self, context={}):
         """
@@ -258,7 +304,7 @@ class SiteBuilder:
             for gate, ops in gated_ops.items():
                 for op in ops:
                     matched = match_filter(path, op)
-                    if gate == '^' and not matched:
+                    if gate == '=' and not matched:
                         return False, gate, op
                     if gate == '!' and matched:
                         return False, gate, op
@@ -295,7 +341,7 @@ class SiteBuilder:
                     resources[PACKAGE_NAME] = subdir
 
             found = self.glob(paths, ext=ex, filters=filters, **resources)
- 
+
             for k,v in found.items():
                 sources.setdefault(k, {}).update(v)
 
@@ -345,52 +391,72 @@ class SiteBuilder:
                             output.setdefault('dir', {})[name] = str(match)
                         else:
                             output.setdefault(match.suffix[1:], {})[name] = str(match)
-            elif rpath.is_file(): #and path.suffix == ext:
+
+            elif rpath.is_file() and rpath.suffix[1:] in ext:
                 name = os.path.join(resource, path) if resource and resource != path else str(rpath.name)
                 output.setdefault(str(rpath.suffix[1:]), {})[name] = path
                 self.glob(rpath.parent, ext=ext, filters=filters, output=output)
 
         return output
 
-    def locate(self, subdirs, paths=['cwd', 'domain', PACKAGE_NAME]):
+    def output_path(self, resource: str=None, ext: str=None, outputs: dict=None):
         """
-        Search for a given subdirectory or file under common search paths, returning
-        the concatenated path if found. Substitution is applied to the search paths.
+        Construct the output path for a resource or the directory for an extension type.
         """
-        if not isinstance(subdirs, list):
-            subdirs = [subdirs]
+        if outputs is None:
+            outputs = self.outputs
 
-        def check_path(path, subdir):
-            path = os.path.join(path, subdir)
-            if os.path.exists(path): return path 
+        def match_output(name, outputs):
+            if name in outputs: return outputs[name]
+            for k,v in outputs.items():
+                if fnmatch(name, k): 
+                    return v
 
-        for subdir in subdirs:
-            for path in paths:
-                if path.lower() == 'cwd':
-                    path = os.getcwd()
-                elif path.lower() == 'domain':
-                    path = self.domain
+        if resource:
+            matched = match_output(resource, outputs)
+            if matched:
+                if Path(matched).suffix: return matched
+                return os.path.join(matched, resource)
+            if not ext: ext = str(Path(resource).suffix)
+            ext_dir = self.output_path(ext=ext)
+            return os.path.join(ext_dir, resource)
+        elif ext:
+            return self.outputs.get(ext, self.outputs.get(
+                    self.EXTENSIONS_MAP.get(ext, 'root')))
+        else:
+            raise ValueError(f"output_path() expects 'resource' or 'ext' to be specified")
 
-                if not os.path.isdir(path):
-                    pkg_dir = get_package_dir(path, quiet=True)
-                    if not pkg_dir: continue
-                    for pkg in [str(Path(pkg_dir).parent), pkg_dir]:
-                        found = check_path(pkg_dir, subdir)
-                        if found: return found
-                else:
-                    found = check_path(path, subdir)
-                    if found: return found   
-        
-        return None
+    def flatten(self, outputs: dict[str | list[str|dict]] = None):
+        """
+        Given a mapping from sources 🡪 outputs (like what the build() functions return),
+        return a flat list of just the output paths with the source information dropped.
+        """
+        paths = []
+
+        for x in outputs.values():
+            if isinstance(x, str):
+                paths.append(x)
+            elif isinstance(x, list):
+                for y in x:
+                    if isinstance(y, str):
+                        paths.append(y)
+                    elif isinstance(y, dict):
+                        paths.extend(y.values())
+                    else:
+                        raise ValueError(f"flatten() expects a list with str or dict entries at the lower dimension (was {type(y)})")
+            else:
+                raise ValueError(f"flatten() expects a dict with str or list entries at the top dimension (was {type(x)})")
+
+        return paths
 
     def unwrap(self, config):
         """
-        Combine multiple sets of input/output directories into dict[list] structure,
-        organized by resource type with default specifications applied.
+        Combine multiple sets of input/output directories into one merged dict[list] structure,
+        organized by resource type with default specifications & subdirectory mappings applied.
         """
         struct = NamedDict()
         rooted = ['root', 'html', 'css', 'js']
-        nested = ['assets']
+        nested = ['assets', 'content']
 
         if isinstance(config, list):
             if len(config) != 1:
@@ -477,4 +543,4 @@ class SiteBuilder:
         ))
 
 
-log = logging.getLogger('uvicorn.error')
+log = logging.getLogger('ion.web.builder')

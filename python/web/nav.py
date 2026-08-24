@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+import re
+
+from pathlib import Path
+from .url import slugify
+from ion import logging, NamedDict
+from html import escape as escape_html
+
+
+HEADING_RE = re.compile(r'<h([1-6])([^>]*)>(.*?)</h\1>', re.S)
+SKIP_BLOCK_RE = re.compile(r'(<(pre|code|script|style)\b.*?>.*?</\2>)', re.S | re.I)
+
+
+def extract_headings(tokens, headings: list[dict] = [], slugs: dict[str, int] = {}, index: int=0) -> dict:
+    """
+    Extract section headings from a parsed markdown-it token stream,
+    assign them unique IDs and insert them into the list of headings.
+    """
+    order = 0
+    
+    for i, tok in enumerate(tokens):
+        if tok.type != 'heading_open':
+            continue
+
+        if i + 1 < len(tokens) and tokens[i + 1].type == 'inline':
+            inline = tokens[i + 1]
+        else: # if not inline
+            continue 
+
+        title = inline.content.strip()
+        level = int(tok.tag[1])
+        slug = slugify(title, used=slugs)
+        anchor = file_anchor(index, slug)
+
+        tok.attrSet('id', anchor)
+
+        headings.append(NamedDict(level=level, title=title, slug=slug,
+                file_index=index, order=order, anchor=anchor))
+
+        order += 1
+
+    return headings
+
+def build_nav(headings: list[dict]) -> str:
+    if not headings:
+        return ""
+
+    out = ['<nav class="doc-nav">', '<div class="nav-title">Contents</div>']
+    prev_level = 0
+
+    for h in headings:
+        while prev_level > h.level:
+            out.append("</ul>")
+            prev_level -= 1
+        while prev_level < h.level:
+            out.append("<ul>")
+            prev_level += 1
+        out.append(
+            f'<li><a href="#{escape_html(h.anchor)}">{escape_html(h.title)}</a></li>'
+        )
+
+    while prev_level > 0:
+        out.append('</ul>')
+        prev_level -= 1
+
+    out.append('</nav>')
+    return '\n'.join(out)
+
+def build_toc(headings: list[dict]) -> str:
+    rows = ['<section class="toc-page">', '<h1>Contents</h1>', '<div class="toc-list">']
+    for h in headings:
+        indent = (h.level - 1) * 16
+        rows.append(
+            f'<div class="toc-item level-{h.level}" style="padding-left:{indent}px">'
+            f'<a href="#{escape_html(h.anchor)}">{escape_html(h.title)}</a>'
+            f'</div>'
+        )
+    rows.append("</div></section>")
+    return '\n'.join(rows)
+
+def wrap_sections(html: str) -> str:
+    out = []
+    pos = 0
+    stack = []
+
+    for skip in SKIP_BLOCK_RE.finditer(html):
+        chunk_start, chunk_end = skip.start(), skip.end()
+        chunk = html[pos:chunk_start]
+
+        out.append(wrap_heading_region(chunk, stack))
+
+        out.append(skip.group(1))
+        pos = chunk_end
+
+    out.append(wrap_heading_region(html[pos:], stack))
+
+    while stack:
+        out.append('</section>')
+        stack.pop()
+
+    return "".join(out)
+
+def wrap_heading_region(text: str, stack: list[int]) -> str:
+    out = []
+    pos = 0
+
+    for m in HEADING_RE.finditer(text):
+        level = int(m.group(1))
+
+        out.append(text[pos:m.start()])
+
+        while stack and stack[-1] >= level:
+            out.append('</section>')
+            stack.pop()
+
+        out.append(f'<section class="section level-{level}">')
+        out.append(m.group(0))
+        stack.append(level)
+
+        pos = m.end()
+
+    out.append(text[pos:])
+    return "".join(out)
+
+def fix_internal_heading_links(html: str, file_map: dict[str, str]) -> str:
+    def repl(m: re.Match) -> str:
+        href = m.group(1)
+        if href.startswith("#"):
+            return m.group(0)
+        if "#" in href:
+            path, frag = href.split("#", 1)
+            if path in file_map:
+                return f'href="#{file_map[path]}-{frag}"'
+        return m.group(0)
+
+    return re.sub(r'href="([^"]+)"', lambda m: repl(m), html)
+
+def file_anchor(file_index: int, slug: str) -> str:
+    return slug if not file_index else f"f{file_index}-{slug}"
+
+
+log = logging.getLogger('ion.web.markdown')
+
+__all__ = ['build_nav', 'build_toc', 'extract_headings', 'wrap_sections']

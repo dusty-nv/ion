@@ -26,7 +26,8 @@ def main():
         cfg.build.workdir = cfg.config[0].cwd
 
     log = logging.config(**vars(cfg.log), name='ion.web', 
-            format='[{asctime}] {levelname}: {message}')
+            format='[{asctime}] {levelname}: {message}',
+            datefmt='%H:%M:%S', ignore='markdown_it')
 
     log.info(f"Gamma Ray Labs – Ion (version {VERSION})")
     log.info(f"Launch parameters: \n\n{pformat(cfg.as_dict())}\n")
