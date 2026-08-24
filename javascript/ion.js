@@ -12,3 +12,5 @@
 {% include "ion/include.js" %}
 
 {% include "ion/fields.js" %}
+
+{% include "ion/collapse.js" %}

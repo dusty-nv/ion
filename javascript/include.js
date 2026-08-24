@@ -1,4 +1,3 @@
-
 /*
  * Add a script or stylesheet to the DOM, by default with global scope as last child of `<head>`.
  * This will create `<style>` and `<link>` objects from HTML, and accepts a variable number of
