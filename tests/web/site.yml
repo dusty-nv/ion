@@ -3,8 +3,8 @@ build:
   mode: 'on'
   inputs:
   - static/index.html
-  outputs:
-  - dist/
+  - content/examples.md
+  outputs: dist/
   filters:
   - +ion/ion*
   workdir: null
