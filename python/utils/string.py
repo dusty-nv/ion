@@ -154,7 +154,7 @@ class String:
             text = String.fit(text, length, pad)
 
         if html:
-            text = String.html(text, code=code)
+            text = String.escape_html(text, code=code)
         
         return text
 
@@ -211,7 +211,24 @@ class String:
         return text
 
     @staticmethod
-    def html(text, code=False):
+    def escape_path(path, basename=False, lower=False):
+        """
+        Remove whitespace, invalid symbols, and escape sequences from a path 
+        for sanitization.  It will be normalized and optionally reduced to
+        its basename (the last directory component or filename) and lowercased.
+        """
+        path = os.path.norm(path)
+        if basename: path = os.path.basename(path)
+        if lower: path = path.lower()
+
+        for c in path:
+            if not c.isalnum() and c not in [' ', '.', '-', '_']:
+                path = path.replace(c, '')
+
+        return path.replace(' ', '-')
+
+    @staticmethod
+    def escape_html(text, code=False):
         """
         Apply escape sequences for HTML and other replacements (like '\n' -> '<br/>')
         If ``code=True``, then blocks of code will be surrounded by <code> tags.
@@ -227,19 +244,19 @@ class String:
         text = text.replace("\\'", "\'")
         
         if code:
-            text = String.code(text)
+            text = String.code_tags(text)
             
         return text
 
     @staticmethod
-    def code(text, blocks=None, open_tag='<code>', close_tag='</code>'):
+    def code_tags(text, blocks=None, open_tag='<code>', close_tag='</code>'):
         """
         Add code tags to surround blocks of code (i.e. for HTML presentation)
         Returns the text, but with the desired tags added around the code blocks.
         This works for JSON-like code with nested curly and square brackets.
         """
         if blocks is None:
-            blocks = String.blocks(text)
+            blocks = String.code_blocks(text)
         
         if not blocks:
             return text
@@ -253,7 +270,7 @@ class String:
         return text 
 
     @staticmethod
-    def blocks(text):
+    def code_blocks(text):
         """
         Extract code blocks delimited by braces (square and curly, like JSON).
         Returns a list of (begin, end) tuples with the indices of the blocks.
@@ -275,23 +292,6 @@ class String:
                     start = -1
                     
         return blocks
-
-    @staticmethod
-    def escape_path(path, basename=False, lower=False):
-        """
-        Remove whitespace, invalid symbols, and escape sequences from a path 
-        for sanitization.  It will be normalized and optionally reduced to
-        its basename (the last directory component or filename) and lowercased.
-        """
-        path = os.path.norm(path)
-        if basename: path = os.path.basename(path)
-        if lower: path = path.lower()
-
-        for c in path:
-            if not c.isalnum() and c not in [' ', '.', '-', '_']:
-                path = path.replace(c, '')
-
-        return path.replace(' ', '-')
 
 
 __all__ = ['String']
