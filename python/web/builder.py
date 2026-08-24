@@ -5,6 +5,8 @@ and prepares contents for distribution with live refresh in the background.
 import os
 import shutil
 import jinja2
+import rjsmin
+import rcssmin
 import threading
 
 from enum import Enum
@@ -128,11 +130,13 @@ class SiteBuilder:
 
             build_outputs.update(outputs)
 
-            if ext != 'md':
-                continue
+            if ext == 'css' or ext == 'js':
+                for resource, path in outputs.items():
+                    self.minify(path, build_outputs, alias=resource)
 
-            for resource, path in outputs.items():
-                self.build_markdown(path, build_outputs, build_context, alias=resource)
+            if ext == 'md':
+                for resource, path in outputs.items():
+                    self.build_markdown(path, build_outputs, build_context, alias=resource)
 
         log.info(f"Done building, generated {len(self.flatten(build_outputs))} files:\n\n{pformat(build_outputs)}\n")
         return build_outputs
@@ -227,16 +231,17 @@ class SiteBuilder:
         context.setdefault('BUILD_DATE', time.format(now, '%m/%d/%Y'))
         context.setdefault('BUILD_TIME', time.format(now, '%H:%M:%S'))
         context.setdefault('BUILD_TIMESTAMP', time.format(now))
-        context.setdefault('ION_VERSION', VERSION)
         context.setdefault('SITE_TITLE', context.get('SITE_NAME', 'Gamma Ray Labs'))
         context.setdefault('COLOR_MODE', 'light')
-        context.setdefault('CSS_PATH', '/ion/ion.css')
+        context.setdefault('ION_VERSION', VERSION)
+        context.setdefault('ION_JS', '/ion/ion.js') # '/ion/ion.min.js'
+        context.setdefault('ION_CSS', '/ion/ion.css') # '/ion/ion.min.css'
         context.setdefault('HIGHLIGHT_CSS', highlight_css())
         context.setdefault('BOOTSTRAP_CSS', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css')
         context.setdefault('BOOTSTRAP_ICONS', 'https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.13.1/font/fonts/bootstrap-icons.woff2')
         context.setdefault('BOOTSTRAP_JS', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js')
         context.setdefault('MATHJAX_JS', 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js')
-
+        
         # Alt bootstrap CDN (latest icons 1.13.1)
         # https://icons.getbootstrap.com/assets/icons
         # https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/icons
@@ -457,6 +462,34 @@ class SiteBuilder:
                     self.EXTENSIONS_MAP.get(ext, 'root')))
         else:
             raise ValueError(f"output_path() expects 'resource' or 'ext' to be specified")
+
+    def minify(self, path: str=None, outputs: dict={}, **kwargs):
+        """
+        Compress a CSS or JS file with source minification, saving the compacted
+        version to the same path but with a '.min.css' or '.min.js' extension.
+        """
+        alias = kwargs.get('alias', path)
+        root, ext = os.path.splitext(path)
+
+        if root.endswith('.min'): 
+            return outputs
+
+        if ext == '.css': minifier = rcssmin.cssmin
+        elif ext == '.js': minifier = rjsmin.jsmin
+        else: raise ValueError(f"Only .css and .js files can be minified (was {ext})")
+
+        org_path = Path(path)
+        org_file = org_path.read_text(encoding="utf-8")
+        min_path = org_path.with_suffix(f'.min{ext}')
+        min_file = minifier(org_file)
+        min_size = len(min_file) / 1024
+        org_size = len(org_file) / 1024
+
+        min_path.write_text(min_file, encoding="utf-8")
+
+        log.info(f"Minified: {path} 🡪  {min_path} ({org_size:.1f}KB to {min_size:.1f}KB) [compression={(org_size-min_size)/org_size*100:.1f}%]")
+        outputs[alias] = to_list(outputs.get(alias, [])) + [{path:str(min_path)}]
+        return outputs
 
     def flatten(self, outputs: dict[str | list[str|dict]] = None):
         """

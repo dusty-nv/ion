@@ -32,7 +32,9 @@ web = [
   'markdown-it-py[linkify]',
   'mdit-py-plugins',
   'weasyprint',
-  'pygments'
+  'pygments',
+  'rcssmin',
+  'rjsmin'
 ]
 
 [tool.setuptools.package-dir]

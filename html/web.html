@@ -17,14 +17,14 @@
   </script>
   <script defer src="{{ MATHJAX_JS }}"></script>
   <script defer src="{{ BOOTSTRAP_JS }}"></script>
-  <script defer src="/ion/ion.js"></script>
+  <script defer src="{{ ION_JS }}"></script>
 
 {% block scripts %}{% endblock %}
 {% endblock %}
 
 {% block base_styles %}
   <link href="{{ BOOTSTRAP_CSS }}" rel="stylesheet">
-  <link href="{{ CSS_PATH }}" rel="stylesheet">
+  <link href="{{ ION_CSS }}" rel="stylesheet">
   <style>
     {{ EMBEDDED_CSS }}
   </style>
