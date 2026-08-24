@@ -18,6 +18,7 @@ Example usage:
 import logging
 import sys
 
+from .dict import to_list
 from .string import String
 from termcolor import colored
 from jsonargparse import ArgumentParser
@@ -46,7 +47,8 @@ LOG_COLOR_PREFIX = 'dark_grey'
 
 def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT, 
            format: str=LOG_FORMAT_DEFAULT, datefmt: str=LOG_DATEFMT_DEFAULT,
-           style: str=LOG_STYLE_DEFAULT, name: str=None, **kwargs):
+           style: str=LOG_STYLE_DEFAULT, name: str=None, 
+           ignore: list[str] = [], **kwargs):
     """
     Configure the logging system with output formatting options.
     
@@ -60,6 +62,7 @@ def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT,
         datefmt (str): The date format string for {asctime} components.
         style (str): The style of variable delimiter used in the format strings - one of '%', '{' or '$'
         name (str): The name of the logger to create (or by default returns the root logger)
+        ignore (list[str]): An optional list of logger names to not enable debug logging for.
 
     Returns:
         logging.Logger: The logger instance with the configuration applied, either the
@@ -126,6 +129,11 @@ def config(level: str=LOG_LEVEL_DEFAULT, file: str=LOG_FILE_DEFAULT,
     for name, logger in manager.loggerDict.items():
         if not isinstance(logger, logging.Logger):
             continue
+
+        if level == logging.DEBUG:
+            if any([name.startswith(x) for x in to_list(ignore)]):
+                logger.setLevel(logging.INFO)
+                continue
 
         logger.setLevel(level)
 
