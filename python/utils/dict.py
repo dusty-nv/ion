@@ -65,7 +65,7 @@ class NamedDict(dict):
         return self
 
 
-def dict_merge(src, dst, recursive=True, replace=True):
+def merge_dict(src, dst, recursive=True, replace=True):
     """
     Recursively merge the source dictionary into the destination.
     """
@@ -73,7 +73,7 @@ def dict_merge(src, dst, recursive=True, replace=True):
         if isinstance(value, dict):
             node = dst.setdefault(key, {})
             if recursive:
-                dict_merge(value, node)
+                merge_dict(value, node)
         else:
             if not replace or key not in dst:
                 dst[key] = copy.deepcopy(value)
@@ -81,13 +81,16 @@ def dict_merge(src, dst, recursive=True, replace=True):
     return dst
 
 
-def dict_filter(src, dst=None, include=[], exclude=[], inplace=False):
+def filter_dict(src, dst=None, include=[], exclude=[], inplace=False):
     """
     Remove keys from a dict by either a list of keys to keep or remove.
     """
+    include = to_list(include)
+    exclude = to_list(exclude)
+    
     if inplace:
         if dst:
-            raise ValueError(f"filter_keys() should only have one of 'inplace' or 'dst' set")
+            raise ValueError(f"filter_dict() should only have one of 'inplace' or 'dst' set")
         else:
             dst = src
     else:
@@ -96,7 +99,7 @@ def dict_filter(src, dst=None, include=[], exclude=[], inplace=False):
             
     if isinstance(src, list):
         for idx, obj in enumerate(src):
-            res = filter_keys(obj, include=include, exclude=exclude, inplace=inplace)
+            res = filter_dict(obj, include=include, exclude=exclude, inplace=inplace)
             if idx < len(dst):
                 dst[idx] = res
             else:
@@ -113,7 +116,7 @@ def dict_filter(src, dst=None, include=[], exclude=[], inplace=False):
     return dst
 
 
-def dict_remap(src, map={}, keep=False, inplace=False):
+def remap_dict(src, map={}, keep=False, inplace=False):
     """
     Remap keys from the `src` dict to new names from key/value pair mappings in `map`.
     If `keep=True`, then existing keys from `src` not subject to remapping will be kept.
@@ -196,6 +199,6 @@ def pformat(obj, indent=2, sort_dicts=False, **kwargs):
 
 
 __all__ = [
-    'dict_merge', 'dict_filter', 'dict_remap', 'dict_substitution', 
+    'merge_dict', 'filter_dict', 'remap_dict', 'dict_substitution', 
     'deepcopy', 'pformat', 'as_list', 'to_list', 'NamedDict'
 ]

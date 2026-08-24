@@ -3,7 +3,7 @@ import os
 import json
 import copy
 
-from .dict import dict_remap, dict_substitution
+from .dict import dict_substitution, remap_dict
 
 CONFIG_TYPES = (dict, list)
 CONFIG_EXTENSIONS = ('.json', '.yml', '.yaml')
@@ -51,7 +51,7 @@ def load_env(env: str | dict = None, map={}, defaults=True, inplace=False ):
         env.update(os.environ)
 
     if map:
-        dict_remap(env, map, inplace=True)
+        remap_dict(env, map, inplace=True)
 
     return env
 
