@@ -1,7 +1,16 @@
-@page {
-  margin: 1in;
-}
+@media print {
+  @page {
+    margin: 1in;
+  }
 
-.content {
-  line-height: 1.45;
+  body {
+    margin: 0;
+    font-family: {{ FONT_FAMILY | default("system-ui, sans-serif") }};
+    color: {{ TEXT_COLOR | default("#222") }};
+    background: {{ PAGE_BACKGROUND | default("#fff") }};
+  }
+
+  .content {
+    line-height: 1.45;
+  }
 }

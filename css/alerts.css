@@ -83,49 +83,6 @@
   color: #ffd2d6;
 }*/
 
-@media screen {
-  .markdown-alert-title::before {
-    content: "";
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    background-color: currentColor;
-    -webkit-mask: no-repeat center / contain;
-    mask: no-repeat center / contain;
-  }
-
-  .markdown-alert-title::before {
-    background-color: currentColor;
-    -webkit-mask-image: var(--icon-down-arrow);
-    mask-image: var(--icon-down-arrow);
-  }
-
-  .markdown-alert-tip .markdown-alert-title::before {
-    -webkit-mask-image: var(--tip-icon);
-    mask-image: var(--tip-icon);
-  }
-
-  .markdown-alert-note .markdown-alert-title::before {
-    -webkit-mask-image: var(--note-icon);
-    mask-image: var(--note-icon);
-  }
-
-  .markdown-alert-important .markdown-alert-title::before {
-    -webkit-mask-image: var(--important-icon);
-    mask-image: var(--important-icon);
-  }
-
-  .markdown-alert-warning .markdown-alert-title::before {
-    -webkit-mask-image: var(--warning-icon);
-    mask-image: var(--warning-icon);
-  }
-
-  .markdown-alert-caution .markdown-alert-title::before {
-    -webkit-mask-image: var(--caution-icon);
-    mask-image: var(--caution-icon);
-  }
-}
-
 @media print {
   .markdown-alert-title {
     gap: 0;
@@ -135,4 +92,24 @@
     content: none;
     display: none;
   }
+}
+
+@media screen {
+  .markdown-alert-title::before {
+    font-family: "bootstrap-icons";
+    content: var(--note-icon);
+    display: inline-block;
+    width: 1em;
+    text-align: center;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1;
+    speak: none;
+  }
+
+  .markdown-alert-tip .markdown-alert-title::before       { content: var(--tip-icon); }
+  .markdown-alert-note .markdown-alert-title::before      { content: var(--note-icon); }
+  .markdown-alert-important .markdown-alert-title::before { content: var(--important-icon); }
+  .markdown-alert-warning .markdown-alert-title::before   { content: var(--warning-icon); }
+  .markdown-alert-caution .markdown-alert-title::before   { content: var(--caution-icon); }
 }

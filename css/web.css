@@ -1,3 +1,10 @@
-.content {
-  line-height: 1.6;
+/* Web browser styles */
+@media screen {
+  /* Body content container */
+  .content {
+    max-width: {{ CONTENT_WIDTH | default("900px") }};
+    margin: 0 auto;
+    padding: 2rem;
+    line-height: 1.6;
+  }
 }

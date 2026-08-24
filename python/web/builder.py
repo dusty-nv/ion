@@ -229,9 +229,19 @@ class SiteBuilder:
         context.setdefault('BUILD_TIMESTAMP', time.format(now))
         context.setdefault('ION_VERSION', VERSION)
         context.setdefault('SITE_TITLE', context.get('SITE_NAME', 'Gamma Ray Labs'))
+        context.setdefault('COLOR_MODE', 'light')
         context.setdefault('CSS_PATH', '/ion/ion.css')
         context.setdefault('HIGHLIGHT_CSS', highlight_css())
-        
+        context.setdefault('BOOTSTRAP_CSS', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css')
+        context.setdefault('BOOTSTRAP_ICONS', 'https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.13.1/font/fonts/bootstrap-icons.woff2')
+        context.setdefault('BOOTSTRAP_JS', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js')
+        context.setdefault('MATHJAX_JS', 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js')
+
+        # Alt bootstrap CDN (latest icons 1.13.1)
+        # https://icons.getbootstrap.com/assets/icons
+        # https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/icons
+        # https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.13.1/icons
+
         return context
 
     def exclusions(self, inputs=[], sources=[], blacklist=[]):

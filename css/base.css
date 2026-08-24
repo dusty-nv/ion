@@ -1,14 +1,7 @@
-body {
-  margin: 0;
-  font-family: {{ font_family | default("system-ui, sans-serif") }};
-  color: {{ text_color | default("#222") }};
-  background: {{ page_bg | default("#fff") }};
-}
-
-.content {
-  max-width: {{ content_width | default("900px") }};
-  margin: 0 auto;
-  padding: 2rem;
+/* Image defaults */
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 /* Image alignment */

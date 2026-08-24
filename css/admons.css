@@ -25,17 +25,6 @@
   background: rgba(0, 0, 0, 0.03);
 }
 
-.admonition-title::before {
-  content: "";
-  display: inline-block;
-  width: 1em;
-  height: 1.1em;
-  flex: 0 0 1em;
-  background-color: currentColor;
-  -webkit-mask: no-repeat center / contain;
-  mask: no-repeat center / contain;
-}
-
 .admonition.note, .admonition.info {
   border-left-color: #3d70c6;
   color: #3d70c6;
@@ -56,33 +45,35 @@
   color: #7a1f28;
 }
 
+@media print {
+  .admonition-title {
+    gap: 0;
+  }
+
+  .admonition-title::before {
+    content: none;
+    display: none;
+  }
+}
 
 @media screen {
-
-  .admonition.note .admonition-title::before {
-    -webkit-mask-image: var(--note-icon);
-    mask-image: var(--note-icon);
+  .admonition-title::before {
+    font-family: "bootstrap-icons";
+    content: var(--note-icon);
+    display: inline-block;
+    width: 1em;
+    text-align: center;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1;
+    speak: none;
   }
 
-  .admonition.info .admonition-title::before {
-    -webkit-mask-image: var(--info-icon);
-    mask-image: var(--info-icon);
-  }
-
-  .admonition.quote .admonition-title::before {
-    -webkit-mask-image: var(--quote-icon);
-    mask-image: var(--quote-icon);
-  }
-
-  .admonition.warning .admonition-title::before {
-    -webkit-mask-image: var(--warning-icon);
-    mask-image: var(--warning-icon);
-  }
-
-  .admonition.caution .admonition-title::before {
-    -webkit-mask-image: var(--caution-icon);
-    mask-image: var(--caution-icon);
-  }
+  .admonition.info .admonition-title::before      { content: var(--info-icon); }
+  .admonition.note .admonition-title::before      { content: var(--note-icon); }
+  .admonition.quote .admonition-title::before     { content: var(--quote-icon); }
+  .admonition.warning .admonition-title::before   { content: var(--warning-icon); }
+  .admonition.caution .admonition-title::before   { content: var(--caution-icon); }
 
   /* collapsible state */
   .admonition.is-collapsible .admonition-title {
@@ -99,30 +90,27 @@
   }
 
   .admonition.is-collapsible .admonition-title::after {
+    font-family: "bootstrap-icons";
     content: "";
     margin-left: auto;
     opacity: 0.7;
     display: inline-block;
     width: 1em;
     height: 1em;
-    background-color: currentColor;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
-    -webkit-mask-size: contain;
-    mask-size: contain;
+    text-align: center;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1;
+    speak: none;
   }
 
   .admonition.is-collapsible .admonition-title::after,
   .admonition.is-collapsible.collapsible-closed .admonition-title::after {
-    -webkit-mask-image: var(--icon-chevron-right);
-    mask-image: var(--icon-chevron-right);
+    content: var(--icon-chevron-right);
   }
 
   .admonition.is-collapsible.collapsible-open .admonition-title::after {
-    -webkit-mask-image: var(--icon-chevron-down);
-    mask-image: var(--icon-chevron-down);
+    content: var(--icon-chevron-down);
   }
 
   .admonition.is-collapsible.collapsible-closed > :not(.admonition-title) {

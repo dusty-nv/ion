@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <title>{{ DOC_TITLE | default('SITE_TITLE') }}</title>
-  {% block head %}{% endblock %}
-  {% block scripts %}{% endblock %}
-  {% block styles %}{% endblock %}
+  {% block base_head %}{% endblock %}
+  {% block base_scripts %}{% endblock %}
+  {% block base_styles %}{% endblock %}
 </head>
-<body>
-  {% block body %}{% endblock %}
+<body data-bs-theme="{{ COLOR_MODE | default('light') }}">
+  {% block base_body %}{% endblock %}
 </body>
 </html>

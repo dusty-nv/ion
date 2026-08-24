@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block styles %}
+{% block base_styles %}
   <style>
     {{ css_base }}
   </style>
@@ -9,7 +9,7 @@
   </style>
 {% endblock %}
 
-{% block body %}
+{% block base_body %}
   <main class="content">
     {{ content | safe }}
   </main>
