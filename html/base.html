@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>{{ title }}</title>
+  <title>{{ DOC_TITLE | default('SITE_TITLE') }}</title>
+  {% block head %}{% endblock %}
+  {% block scripts %}{% endblock %}
   {% block styles %}{% endblock %}
 </head>
 <body>
