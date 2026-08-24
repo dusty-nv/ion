@@ -1,0 +1,138 @@
+/*************************************************************************
+ * ALERTS - https://github.com/antfu/markdown-it-github-alerts
+ ************************************************************************/
+ .markdown-alert {
+  margin: 1rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid #d0d7de;
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: #f6f8fa;
+}
+
+.markdown-alert p {
+  margin: 0.35rem 0 0;
+}
+
+.markdown-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem 0;
+  font-weight: 700;
+}
+
+.markdown-alert-tip {
+  background: #eefaf1;
+  border-color: #2da44e;
+  color: #1f4d2f;
+}
+
+.markdown-alert-note {
+  background: #eef5ff;
+  border-color: #4c9aff;
+  color: #1f3b66;
+}
+
+.markdown-alert-important {
+  background: #f4efff;
+  border-color: #8250df;
+  color: #3e2b6f;
+}
+
+.markdown-alert-warning {
+  background: #fff8e6;
+  border-color: #d29922;
+  color: #6b4e00;
+}
+
+.markdown-alert-caution {
+  background: #fff0f0;
+  border-color: #d1242f;
+  color: #7a1f28;
+}
+
+.dark .markdown-alert-tip { color: #7ddc9a; }
+.dark .markdown-alert-note { color: #9ec5fe; }
+.dark .markdown-alert-important { color: #c8a8ff; }
+.dark .markdown-alert-warning { color: #ffd479; }
+.dark .markdown-alert-caution { color: #ff9aa8; }
+
+/*.dark .markdown-alert-tip {
+  background: #102b1a;
+  color: #d5f5de;
+}
+
+.dark .markdown-alert-note {
+  background: #10233d;
+  color: #d7e6ff;
+}
+
+.dark .markdown-alert-important {
+  background: #23163d;
+  color: #e5d9ff;
+}
+
+.dark .markdown-alert-warning {
+  background: #3a2c10;
+  color: #ffe7b3;
+}
+
+.dark .markdown-alert-caution {
+  background: #3a1518;
+  color: #ffd2d6;
+}*/
+
+@media screen {
+  .markdown-alert-title::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    background-color: currentColor;
+    -webkit-mask: no-repeat center / contain;
+    mask: no-repeat center / contain;
+  }
+
+  .markdown-alert-title::before {
+    background-color: currentColor;
+    -webkit-mask-image: var(--icon-down-arrow);
+    mask-image: var(--icon-down-arrow);
+  }
+
+  .markdown-alert-tip .markdown-alert-title::before {
+    -webkit-mask-image: var(--tip-icon);
+    mask-image: var(--tip-icon);
+  }
+
+  .markdown-alert-note .markdown-alert-title::before {
+    -webkit-mask-image: var(--note-icon);
+    mask-image: var(--note-icon);
+  }
+
+  .markdown-alert-important .markdown-alert-title::before {
+    -webkit-mask-image: var(--important-icon);
+    mask-image: var(--important-icon);
+  }
+
+  .markdown-alert-warning .markdown-alert-title::before {
+    -webkit-mask-image: var(--warning-icon);
+    mask-image: var(--warning-icon);
+  }
+
+  .markdown-alert-caution .markdown-alert-title::before {
+    -webkit-mask-image: var(--caution-icon);
+    mask-image: var(--caution-icon);
+  }
+}
+
+@media print {
+  .markdown-alert-title {
+    gap: 0;
+  }
+
+  .markdown-alert-title::before {
+    content: none;
+    display: none;
+  }
+}

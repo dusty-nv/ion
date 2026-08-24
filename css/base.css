@@ -10,3 +10,14 @@ body {
   margin: 0 auto;
   padding: 2rem;
 }
+
+/* Image alignment */
+img.float-right {
+  float: right;
+  margin-left: 15px;
+}
+
+/* Break any text wrapped around images from flowing past headings */
+h1, h2, h3, h4, h5, h6 {
+  clear: both;
+}

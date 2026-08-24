@@ -1,0 +1,23 @@
+/*************************************************************************
+ * ICONS - https://icons.getbootstrap.com
+ ************************************************************************/
+:root {
+  --tip-icon: url("/assets/icons/feather.svg");
+  --info-icon: url("/assets/icons/info-circle.svg");
+  --note-icon: url("/assets/icons/info-circle.svg");
+  --quote-icon: url("/assets/icons/chat-left-text-fill.svg");
+
+  --warning-icon: url("/assets/icons/exclamation-triangle-fill.svg");
+  --caution-icon: url("/assets/icons/exclamation-circle-fill.svg");
+  --important-icon: url("/assets/icons/chat-left-text-fill.svg");
+  
+  --icon-up-arrow: url("/assets/icons/arrow-up-circle.svg");
+  --icon-down-arrow: url("/assets/icons/arrow-down-circle.svg");
+  --icon-left-arrow: url("/assets/icons/arrow-left-circle.svg");
+  --icon-right-arrow: url("/assets/icons/arrow-right-circle.svg");
+
+  --icon-chevron-up: url("/assets/icons/chevron-up.svg");
+  --icon-chevron-down: url("/assets/icons/chevron-down.svg");
+  --icon-chevron-left: url("/assets/icons/chevron-left.svg");
+  --icon-chevron-right: url("/assets/icons/chevron-right.svg");
+}

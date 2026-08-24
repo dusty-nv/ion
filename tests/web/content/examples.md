@@ -12,7 +12,7 @@ The build pipeline uses [`markdown-it-py`](https://markdown-it-py.readthedocs.io
 > [!NOTE]
 > This section testing math rendering with `MathJAX` for web browsers, or `matplotlib` SVG generation for PDFs.
 
-### Inline Expressions
+#### Inline Expressions
 
 inline:   $\pi$ abcdef $h$ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla $h$ et euismod nulla. Curabitur feugiat,
 
@@ -20,13 +20,17 @@ This is an $\mathbf{x}\mapsto \mathbf{x}'=\frac{r_0^2}{\|\mathbf{x}\|^2}\mathbf{
 
 This is an $\Theta = \theta,\quad \Phi = \phi$ equation.
 
-### Left Display Block
+#### Left Display Blocks
+
+$
+e^{i\pi} + 1 = 0
+$
 
 $
 \Theta = \theta,\quad \Phi = \phi
 $
 
-### Center Display Blocks
+#### Center Display Blocks
 
 $$
 \Theta = \theta,\quad \Phi = \phi
@@ -62,19 +66,28 @@ Figures with captions are supported from Markdown via the image's alt text, alon
 
 `![Figure 1 – see the [docs](https://example.com) for details.](assets/test.jpg "Mouseover Title Text"){width="100%"}`
 
-### Fixed Width (400px)
-
-![Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla et euismod
-nulla. Curabitur feugiat, tortor non consequat finibus, justo purus auctor
-massa, nec semper lorem quam in massa.](assets/test.jpg "Small Image"){width=400px}
-
-`![Lorem ipsum dolor sit amet...](assets/test.jpg "Small Image"){width=400px}`
-
 ### 75% Width
 
 ![](assets/test.jpg){width="75%"}
 
 `![](assets/test.jpg){width="75%"}`
+
+### Fixed Width (400px)
+
+![Figure 2 – Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla et euismod
+nulla. Curabitur feugiat, tortor non consequat finibus, justo purus auctor
+massa, nec semper lorem quam in massa.](assets/test.jpg){width=400px}
+
+`![Figure 2 – Lorem ipsum dolor sit amet...](assets/test.jpg){width=400px}`
+
+### Align Right
+
+![](assets/test.jpg){.float-right width="40%"}
+
+This image is right-aligned to text. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla et euismod nulla. Curabitur feugiat, tortor non consequat finibus, justo purus auctor
+massa, nec semper lorem quam in massa.
+
+`![](assets/test.jpg){.float-right width="40%"}`
 
 # Containers
 
@@ -96,18 +109,21 @@ massa, nec semper lorem quam in massa.*
 * https://squidfunk.github.io/mkdocs-material/reference/admonitions/#collapsible-blocks
 * https://github.com/commenthol/markdown-it-admon
 
-!!! warning
-    *here be dragons*
-
 !!! info Informational Message
     Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla et euismod
     nulla. Curabitur feugiat, tortor non consequat finibus, justo purus auctor
     massa, nec semper lorem quam in massa.
 
-!!! quote Quote from "Source XYZ"
+!!! quote Quote from XYZ
     Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla et euismod
     nulla. Curabitur feugiat, tortor non consequat finibus, justo purus auctor
     massa, nec semper lorem quam in massa.
+
+!!! warning
+    *Here be dragons* 🦕
+
+!!! caution
+    Please mind the particle accelerator while in operation.
 
 ### Collapsible
 
