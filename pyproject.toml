@@ -31,7 +31,6 @@ web = [
   'python-jose[cryptography]',
   'markdown-it-py[linkify]',
   'mdit-py-plugins',
-  'beautifulsoup4',
   'weasyprint',
 ]
 
