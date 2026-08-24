@@ -2,6 +2,8 @@
 
 This document tests various aspects of Markdown to HTML conversion, and PDF generation.  The build pipeline uses [`markdown-it-py`](https://markdown-it-py.readthedocs.io) with [`mdit-py-plugins`](https://mdit-py-plugins.readthedocs.io), and there are some additional extensions enabled versus [GitHub Flavored Markdown](https://github.github.com/gfm/) (GFM).
 
+* Rendered on: `{{ BUILD_DATE }}`
+
 ## Math Test
 
 > [!NOTE]
