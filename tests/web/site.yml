@@ -4,6 +4,7 @@ build:
   inputs:
   - static/index.html
   - content/examples.md
+  - assets/
   outputs: dist/
   filters:
   - +ion/ion*

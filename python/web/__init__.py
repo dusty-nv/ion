@@ -1,5 +1,5 @@
 from .url import *
-from .markdown import render_markdown
+from .markdown import *
 from .builder import SiteBuilder
 from . import auth
 

@@ -3,19 +3,19 @@ Site builder that applies HTML Jinja templates, bundles CSS and Javascript,
 and prepares contents for distribution with live refresh in the background.
 """ 
 import os
-import json
+import shutil
 import jinja2
 import threading
 
 from enum import Enum
 from pathlib import Path
 from fnmatch import fnmatch
-from ion.web import render_markdown
 from jsonargparse import ArgumentParser
 from inotify_simple import INotify, flags as INotifyFlags
 from jinja2 import Environment, FileSystemLoader, DictLoader, select_autoescape
+from ion.web import render_markdown, highlight_css
 
-from ion import (logging, pformat, deepcopy, time, to_list,  
+from ion import (logging, pformat, deepcopy, time, to_list, filter_dict,
                  NamedDict, PACKAGE_DIR, PACKAGE_NAME, VERSION)
 
 
@@ -95,22 +95,6 @@ class SiteBuilder:
         if not self.sources:
             log.warning(f"Site builder — no sources found")
 
-        '''
-        self.sources = self.wrap(sources, {
-            'html': self.search('html'),
-            'css': self.search('html/css'),
-            'js': self.search('javascript'),
-        } if search else {})
-
-        self.outputs = deepcopy(outputs)
-        output = self.outputs.get('html', self.search(['static', 'dist']))
-        if not output: output = os.path.join(os.getcwd(), 'static')
-        self.outputs.setdefault('html', output)
-
-        for ext in ['css', 'js']:
-            self.outputs.setdefault(ext, os.path.join(output, ext))
-        '''
-
     def build(self, **kwargs):
         """
         Run the build process on the source files and generate the outputs.
@@ -123,10 +107,13 @@ class SiteBuilder:
             return
 
         build_context = self.context | kwargs
-        build_output = {}
+        build_outputs = {}
 
-        #for output in self.outputs.values():
-        #    os.makedirs(output, exist_ok=True)
+        for source_dir, output_dir in self.sources.get('dir', {}).items():
+            output_dir = self.output_path(output_dir)
+            log.info(f"Copying {source_dir} 🡪  {output_dir}")
+            shutil.copytree(source_dir, output_dir, dirs_exist_ok=True)
+            build_outputs[source_dir] = output_dir
 
         for ext in self.EXTENSIONS:
             if ext not in self.sources or not self.sources[ext]: 
@@ -139,43 +126,16 @@ class SiteBuilder:
                 **build_context
             )
 
-            build_output.update(outputs)
+            build_outputs.update(outputs)
 
             if ext != 'md':
                 continue
 
             for resource, path in outputs.items():
-                log.debug(f"Rendering:  {resource}")
-                md = render_markdown(path)
-                #log.debug(f"Markdown:  {resource} 🡪 \n\n{pformat(md)}\n\n")
+                self.build_markdown(path, build_outputs, build_context, alias=resource)
 
-                context = build_context | {
-                    'DOC_NAME': md.doc.name,
-                    'DOC_TITLE': md.doc.title,
-                    'BODY_HTML': md.body,
-                    'NAV_HTML': md.nav,
-                    'TOC_HTML': md.toc
-                }
-
-                templates = to_list(md.doc.meta.get('templates', 
-                    md.doc.meta.get('template', 'ion/web.html')))
-
-                for template in templates: 
-                    if template not in self.sources.html:
-                        raise ValueError(f"Template '{template}' for {resource} was not found in the site sources")
-
-                    output_path = self.output_path(resource=md.doc.name, ext='html')
-                    output_html = self.build_sources(
-                        sources=self.sources.html,
-                        outputs={template : output_path},
-                        filters=f"={template}",
-                        **context)
-
-                    for k,v in output_html.items():
-                        build_output[resource] = to_list(build_output[resource]) + [{k:v}]
-
-        log.info(f"Done building, generated {len(self.flatten(build_output))} files:\n\n{pformat(build_output)}\n")
-        return build_output
+        log.info(f"Done building, generated {len(self.flatten(build_outputs))} files:\n\n{pformat(build_outputs)}\n")
+        return build_outputs
 
     def build_sources(self, sources: dict={}, outputs: str|dict=None, filters: list[str]=[], **kwargs):
         """
@@ -218,6 +178,44 @@ class SiteBuilder:
 
         return output_map
 
+    def build_markdown(self, source: str=None, outputs: dict={}, context: dict={}, **kwargs):
+        """
+        Render a markdown file to HTML and apply templating to the output, with added
+        context pulled from markdown and forwarded to jinja variables in the templates.
+        Returns a map of the outputs that were generated (or inserts them as existing)
+        """
+        alias = kwargs.get('alias', source)
+        log.debug(f"Rendering:  {alias}")
+        md = render_markdown(source)
+
+        context = context | {
+            'DOC_NAME': md.doc.name,
+            'DOC_TITLE': md.doc.title,
+            'BODY_CONTENT': md.body,
+            'EMBEDDED_CSS': md.css,
+            'NAV_HTML': md.nav,
+            'TOC_HTML': md.toc,
+        }
+
+        templates = to_list(md.doc.meta.get('templates', 
+            md.doc.meta.get('template', 'ion/web.html')))
+
+        for template in templates: 
+            if template not in self.sources.html:
+                raise ValueError(f"Template '{template}' for {alias} was not found in the site sources")
+
+            output_path = self.output_path(md.doc.name, ext='html') + '.html'
+            output_html = self.build_sources(
+                sources=self.sources.html,
+                outputs={template : output_path},
+                filters=f"={template}",
+                **context)
+
+            for k,v in output_html.items():
+                outputs[alias] = to_list(outputs.get(alias, [])) + [{k:v}]
+
+        return outputs
+
     def default_context(self, context={}):
         """
         Add default arguments to the build context, such as the current date
@@ -230,7 +228,10 @@ class SiteBuilder:
         context.setdefault('BUILD_TIME', time.format(now, '%H:%M:%S'))
         context.setdefault('BUILD_TIMESTAMP', time.format(now))
         context.setdefault('ION_VERSION', VERSION)
-
+        context.setdefault('SITE_TITLE', context.get('SITE_NAME', 'Gamma Ray Labs'))
+        context.setdefault('CSS_PATH', '/ion/ion.css')
+        context.setdefault('HIGHLIGHT_CSS', highlight_css())
+        
         return context
 
     def exclusions(self, inputs=[], sources=[], blacklist=[]):
@@ -243,11 +244,12 @@ class SiteBuilder:
         # check if this resource resides under a specified input directory
         def is_input(resource, path):
             for input in inputs:
-                if os.path.isdir(input) and os.path.commonpath([input, path]) == input:
-                    return True
-
-                if not os.path.isfile(input): 
-                    continue
+                if os.path.isdir(input):
+                    #os.path.commonpath([input, path]) == input:
+                    if Path(input) in Path(path).parents:
+                        return True
+                    else:
+                        continue
 
                 if path.endswith(input) or input.endswith(path):
                     return True
@@ -338,7 +340,7 @@ class SiteBuilder:
             if builtins:
                 subdir = os.path.join(pkg_dir, self.EXTENSIONS_MAP.get(ex,ex))
                 if os.path.isdir(subdir): 
-                    resources[PACKAGE_NAME] = subdir
+                    resources[PACKAGE_NAME] = os.path.join(subdir, '*')
 
             found = self.glob(paths, ext=ex, filters=filters, **resources)
 
@@ -372,36 +374,54 @@ class SiteBuilder:
             else:
                 raise TypeError(f"SiteBuilder unrecognized input type {type(entry)} – {entry}")
 
+            # check if the path contains wildcards or not, as it modifies
+            # the search behavior from exact match to globbing or copying
             path = str(path)
+
+            if path.endswith('*'):
+                wildcard = True
+                path = path[:-1]
+            else:
+                wildcard = False
+
             rpath = Path(path)
 
+            # scan subdirectories with a wildcard (e.g. `html/*`) for files
+            # other directories get copied into the output tree (e.g. `assets/`)
             if rpath.is_dir():
-                for ex in ext:
-                    ex = ex if ex.startswith('.') else f'.{ex}'
-                    ex = ex if ex.startswith('*') else f'*{ex}'
+                if wildcard:
+                    for ex in ext:
+                        ex = ex if ex.startswith('.') else f'.{ex}'
+                        ex = ex if ex.startswith('*') else f'*{ex}'
 
-                    matches = rpath.rglob(ex)
-  
-                    for match in matches:
-                        if match.name in filters: #match.parent != path:
-                            log.debug(f"Excluding source from build: {match}")
-                            continue
-                        name = os.path.join(resource, match.name) if resource else match.name # f'{resource}::{match.name}'
-                        if match.is_dir(): # TODO asset dir specification
-                            output.setdefault('dir', {})[name] = str(match)
-                        else:
-                            output.setdefault(match.suffix[1:], {})[name] = str(match)
+                        matches = rpath.rglob(ex)
+    
+                        for match in matches:
+                            if match.name in filters: #match.parent != path:
+                                log.debug(f"Excluding source from build: {match}")
+                                continue
+                            if resource:
+                                name = os.path.join(resource, match.name) 
+                            else:
+                                name = match.name # f'{resource}::{match.name}'
+                            if match.is_file():
+                                output.setdefault(match.suffix[1:], {})[name] = str(match)
+                else:
+                    output.setdefault('dir', {})[path] = path # asset subdirs 
 
+            # for files that are specified, check the directory they reside in 
+            # for other resources that may be referenced in template variables
             elif rpath.is_file() and rpath.suffix[1:] in ext:
                 name = os.path.join(resource, path) if resource and resource != path else str(rpath.name)
                 output.setdefault(str(rpath.suffix[1:]), {})[name] = path
-                self.glob(rpath.parent, ext=ext, filters=filters, output=output)
+                self.glob(rpath.parent / '*', ext=ext, filters=filters, output=output)
 
         return output
 
-    def output_path(self, resource: str=None, ext: str=None, outputs: dict=None):
+    def output_path(self, path: str=None, ext: str=None, outputs: dict=None):
         """
-        Construct the output path for a resource or the directory for an extension type.
+        Construct the output path for a resource or the directory for an extension type,
+        by either placing it based on file extension, or if it matches a specified output.
         """
         if outputs is None:
             outputs = self.outputs
@@ -412,14 +432,16 @@ class SiteBuilder:
                 if fnmatch(name, k): 
                     return v
 
-        if resource:
-            matched = match_output(resource, outputs)
+        if path:
+            if os.path.isdir(path):
+                return os.path.join(self.outputs.root, path)
+            matched = match_output(path, outputs)
             if matched:
                 if Path(matched).suffix: return matched
-                return os.path.join(matched, resource)
-            if not ext: ext = str(Path(resource).suffix)
+                return os.path.join(matched, path)
+            if not ext: ext = str(Path(path).suffix)
             ext_dir = self.output_path(ext=ext)
-            return os.path.join(ext_dir, resource)
+            return os.path.join(ext_dir, path)
         elif ext:
             return self.outputs.get(ext, self.outputs.get(
                     self.EXTENSIONS_MAP.get(ext, 'root')))
@@ -537,8 +559,8 @@ class SiteBuilder:
         Generate string representation of builder configuration state.
         """
         return pformat(dict(mode=self.mode, 
-            inputs=self.inputs, outputs=self.outputs, 
-            workdir=self.workdir, context=self.context,  
+            inputs=self.inputs, outputs=self.outputs, workdir=self.workdir, 
+            context=filter_dict(self.context, exclude='HIGHLIGHT_CSS'),  
             filters=self.filters, sources=self.sources
         ))
 

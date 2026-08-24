@@ -1,8 +1,10 @@
 /*************************************************************************
- * GAMMA RAY LABS – Ion (version {{ ION_VERSION }})
+ * GAMMA RAY LABS - Ion (version {{ ION_VERSION }})
  * Build date:  {{ BUILD_TIMESTAMP }}
  ************************************************************************/
 
 {% include "ion/base.css" %}
 
 {% include "ion/web.css" %}
+
+{{ HIGHLIGHT_CSS }}

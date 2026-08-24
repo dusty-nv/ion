@@ -1,8 +1,11 @@
 # Markdown Conversion
 
-This document tests various aspects of Markdown to HTML conversion, and PDF generation.  The build pipeline uses [`markdown-it-py`](https://markdown-it-py.readthedocs.io) with [`mdit-py-plugins`](https://mdit-py-plugins.readthedocs.io), and there are some additional extensions enabled versus [GitHub Flavored Markdown](https://github.github.com/gfm/) (GFM).
+This document tests various aspects of Markdown to HTML conversion, and PDF generation.  
 
-* Rendered on: `{{ BUILD_DATE }}`
+* Build date: `{{ BUILD_DATE }}`
+* Build version: `ion {{ ION_VERSION }}` 
+
+The build pipeline uses [`markdown-it-py`](https://markdown-it-py.readthedocs.io) with [`mdit-py-plugins`](https://mdit-py-plugins.readthedocs.io), and there are some additional extensions enabled versus [GitHub Flavored Markdown](https://github.github.com/gfm/) (GFM).
 
 ## Math Test
 
@@ -55,17 +58,23 @@ $$
 
 Figures with captions are supported from Markdown via the image's alt text, along with specifying [attributes](https://mdit-py-plugins.readthedocs.io/en/latest/#attributes) like width/height dimensions (or other inline element properties)
 
-![Figure 1 – see the [docs](https://example.com) for details](assets/test.jpg "Mouseover Title Text")
+![Figure 1 – see the [docs](https://example.com) for details.](assets/test.jpg "Mouseover Title Text"){width="100%"}
 
-### Small (200px)
+`![Figure 1 – see the [docs](https://example.com) for details.](assets/test.jpg "Mouseover Title Text"){width="100%"}`
+
+### Fixed Width (400px)
 
 ![Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla et euismod
 nulla. Curabitur feugiat, tortor non consequat finibus, justo purus auctor
-massa, nec semper lorem quam in massa.](assets/test.jpg "Small Image"){width=200px}
+massa, nec semper lorem quam in massa.](assets/test.jpg "Small Image"){width=400px}
 
-### 25% Width
+`![Lorem ipsum dolor sit amet...](assets/test.jpg "Small Image"){width=400px}`
 
-![](assets/test.jpg){width="25%"}
+### 75% Width
+
+![](assets/test.jpg){width="75%"}
+
+`![](assets/test.jpg){width="75%"}`
 
 # Containers
 
@@ -156,13 +165,11 @@ This is the end of the section demonstrating footnotes.
 
 Place superscripted text within caret ^ characters. You must escape any spaces in the superscripted text. Note that you cannot use newline or tab characters, and that nested markup is not supported.
 
+Here is the 1^st^ example of using superscripts:  e^x+2^  
 `Here is the 1^st^ example of using superscripts:  e^x+2^`
 
-Here is the 1^st^ example of using superscripts:  e^x+2^
-
+This superscript^text\ has\ spaces^ followed by normal text.  
 `This superscript^text\ has\ spaces^ followed by normal text.`
-
-This superscript^text\ has\ spaces^ followed by normal text.
 
 ## Subscripts
 
@@ -194,3 +201,53 @@ The `smartquotes` and `replacements` components are intended to improve typograp
 - --- → &mdash
 
 The typography extensions are enabled by default when rendering Markdown.
+
+# Code Blocks
+
+```cpp
+
+/**
+ * TTF font loader + text rendering with palletized rasterization.
+ */
+class Font
+{
+public:
+    // constructor/destructor
+    Font(); 
+    ~Font();
+
+    // reference caching
+    inline void Release();
+    inline void AddReference();
+
+    // load from TTF (size is height in pixels)
+    static Font* Load(string_view name, float size);
+    bool load(string_view name, float size);
+    inline bool loaded() const;
+
+    // overlay text
+    inline int2 text(Image* image, int x, int y, uint8_t color, string_view str) const;
+    inline int2 text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view str) const;
+    kwargs int2 text(Image* image, int x, int y, uint8_t color, string_view fmt, Args&&... args) const;
+    kwargs int2 text(Image* image, int x, int y, uint8_t color, uint8_t levels, string_view fmt, Args&&... args) const;
+    
+    // glyph offsets
+    inline int glyph(char c) const;
+    inline int offset(char c) const;
+
+    // text dimensions
+    inline int width(string_view str) const;
+    inline int height(string_view str) const;
+
+    inline int2 extents(string_view str) const;
+    inline int4 extents(string_view str, int x, int y) const;
+};
+```
+
+## Inline Code
+
+Lorem ipsum dolor sit amet, `consectetur adipiscing elit`. Nulla et euismod nulla. [`Curabitur feugiat`](https://wikipedia.com), tortor non consequat finibus, `justo purus auctor massa`, nec semper lorem quam in massa.
+
+## Line Wrapping
+
+`Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla et euismod nulla. Curabitur feugiat, tortor non consequat finibus, justo purus auctor massa, nec semper lorem quam in massa.`

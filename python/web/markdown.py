@@ -20,6 +20,10 @@ from mdit_py_plugins.front_matter import front_matter_plugin
 from mdit_py_plugins.superscript import superscript_plugin
 from mdit_py_plugins.subscript import sub_plugin
 
+from pygments import highlight
+from pygments.lexers import get_lexer_by_name, TextLexer
+from pygments.formatters import HtmlFormatter
+
 from .matplot import render_math_svg
 from .figures import config_markdown_figures, copy_image_assets
 from .nav import build_nav, build_toc, extract_headings, wrap_sections
@@ -33,7 +37,8 @@ def config_markdown() -> MarkdownIt:
     including mdit_py_plugins, custom figures, and navigation.
     """
     md = MarkdownIt('commonmark', {
-        'html': True, 'linkify': True, 'typographer': True, 'alerts': True
+        'html': True, 'linkify': True, 'alerts': True,
+        'typographer': True, 'highlight': code_highlighter
     })
 
     md.enable(['table', 'linkify', 'replacements', 'smartquotes'])
@@ -55,7 +60,47 @@ def config_markdown() -> MarkdownIt:
     md.use(attrs_plugin)
 
     # custom renderer overrides last
-    return config_markdown_figures(md)
+    config_markdown_figures(md)
+
+    # dump config for sanity
+    log.debug(f"markdown-it configuration:\n\n{pformat(dump_markdown_config(md))}\n")
+    return md
+
+
+def dump_markdown_config(md):
+    config = {
+        'extensions': {
+            'core': [r for r in md.core.ruler.get_active_rules()],
+            'block': [r for r in md.block.ruler.get_active_rules()],
+            'inline': [r for r in md.inline.ruler.get_active_rules()],
+            'inline2': [r for r in md.inline.ruler2.get_active_rules()],
+        },
+        'rules': md.get_all_rules(),
+        'plugins': [],
+    }
+
+    # Best-effort plugin names from registered ruler/render rule callables.
+    seen = set()
+    for ruler in (md.core.ruler, md.block.ruler, md.inline.ruler, md.inline.ruler2):
+        for rule in getattr(ruler, '__rules__', []):
+            fn = getattr(rule, 'fn', None)
+            if callable(fn):
+                mod = getattr(fn, '__module__', None)
+                name = getattr(fn, '__name__', None)
+                if mod and mod not in seen:
+                    seen.add(mod)
+                    config['plugins'].append(mod) #{'module': mod, 'name': name})
+
+    # render rules may also come from plugins
+    for name, fn in getattr(md.renderer, 'rules', {}).items():
+        if callable(fn):
+            mod = getattr(fn, '__module__', None)
+            if mod and mod not in seen:
+                seen.add(mod)
+                config['plugins'].append(f'{mod}.{getattr(fn, '__name__', '')}()') 
+                #({'module': mod, 'name': getattr(fn, '__name__', None)})
+
+    return config
 
 
 def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = {}, 
@@ -69,6 +114,9 @@ def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = {},
     tokens = md.parse(doc.body, env)
     headings = extract_headings(tokens, headings, slugs, index)
 
+    if headings and not doc.title:
+        doc.title = headings[0].title
+
     html = md.renderer.render(tokens, md.options, env)
     html = external_link_targets(html)
     html = copy_image_assets(html, doc.path, Path('dist') / 'assets')
@@ -78,41 +126,16 @@ def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = {},
 
     nav = build_nav(headings)
     toc = build_toc(headings)
+    css = '' #highlight_css()
 
-    return NamedDict(doc=doc, headings=headings, body=html, nav=nav, toc=toc)
-
-    '''
-    web_html = build_web_page(args.title, nav_html, toc_html + body_html)
-    min_html = build_web_html_min(args.title, nav_html, body_html)
-    pdf_html = build_pdf_html(args.title, nav_html, body_html, styles=build_pdf_styles())
-
-    def write_text(text, filename):
-        path = out_dir / filename
-        path.write_text(text, encoding="utf-8")
-        print(f"Wrote: {path}")
-        return path
-
-    outputs = [
-        write_text(web_html, args.html_name),
-        write_text(min_html, f'min_{args.html_name}'),
-        write_text(pdf_html, f'{args.pdf_name}.html'),
-        out_dir / args.pdf_name
-    ]
-
-    HTML(string=pdf_html, base_url=str(out_dir.resolve())).write_pdf(
-        str(outputs[-1]),
-        #stylesheets=[build_pdf_styles()],
-    )
-
-    print(f"Wrote: {pformat(outputs)}")
-    '''
+    return NamedDict(doc=doc, headings=headings, body=html, nav=nav, toc=toc, css=css)
 
 def load_markdown(path: str | Path):
     rpath = Path(path).resolve()
     raw = rpath.read_text(encoding='utf-8')
     meta, body = parse_front_matter(raw)
     name = meta.get('name', rpath.stem)
-    title = meta.get('title', name)
+    title = meta.get('title', None)
     doc = NamedDict(path=str(path), name=name, title=title, body=body, meta=meta)
 
     log.info(f"Loaded markdown:  {path}\n\n{pformat(filter_dict(doc, exclude='body'))}\n")
@@ -126,7 +149,17 @@ def parse_front_matter(text: str) -> tuple[dict, str]:
             return meta, m.group(2)
     return {}, text
 
+def code_highlighter(code, lang, attrs):
+    try:
+        lexer = get_lexer_by_name(lang, stripall=True)
+    except Exception as error:
+        log.warning(f"Error retrieving lexer to highlight {lang} code:  {error}")
+        lexer = TextLexer(stripall=True)
+    return highlight(code, lexer, HtmlFormatter())
+
+def highlight_css(container='.highlight', nowrap=False, **kwargs):
+    return HtmlFormatter(nowrap=nowrap, **kwargs).get_style_defs(container)
 
 log = logging.getLogger(__name__)
 
-__all__ = ['config_markdown', 'load_markdown', 'render_markdown']
+__all__ = ['config_markdown', 'load_markdown', 'render_markdown', 'highlight_css']
