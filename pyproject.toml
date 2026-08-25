@@ -32,6 +32,7 @@ web = [
   'markdown-it-py[linkify]',
   'mdit-py-plugins',
   'weasyprint',
+  'fonttools',
   'pygments',
   'rcssmin',
   'rjsmin'
