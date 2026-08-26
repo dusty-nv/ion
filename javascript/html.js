@@ -72,7 +72,24 @@ function htmlToNodes(html, parent=null)
 }
 
 
-/*
+/**
+ * Generate a human-readable descriptor string of a node, gathered from 
+ * various element attributes such as its tag, classes, ID, ect.
+ */
+function nodeToText(node) 
+{
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) 
+      return String(node);
+
+    const tag = node.tagName.toLowerCase();
+    const id = node.id ? `#${node.id}` : '';
+    const classes = node.classList.length ? `.${[...node.classList].join('.')}` : '';
+
+    return `${tag}${id}${classes}`;
+}
+
+
+/**
  * Remove an element from DOM (https://stackoverflow.com/a/50475223)
  * Enables this usage: `document.getElementsByID('my_div').remove();`
  */
@@ -81,7 +98,7 @@ Element.prototype.remove = function() {
 }
 
 
-/*
+/**
  * Remove children from DOM (see above)
  */
 NodeList.prototype.remove = HTMLCollection.prototype.remove = function() {

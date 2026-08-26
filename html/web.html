@@ -32,11 +32,26 @@
 {% endblock %}
 
 {% block base_body %}
+  <!-- Alert toast that shows warnings & pop-up notifications -->
+  <div id="pageToast" class="toast text-bg-warning position-fixed bottom-0 end-0 m-3" role="alert">
+    <div class="d-flex">
+      <div class="toast-body">Placeholder</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+
+  {# Project-defined page header #}
   {% block header %}{% endblock %}
+
+  {# Navigation bar or TOC tree #}
   {% block nav %}{% endblock %}
-  <main class="content">
+
+  {# Main body content container #}
+  <main class="container content">
     {{ BODY_CONTENT | safe }}
     {% block body %}{% endblock %}
   </main>
+
+  {# Project-defined page footer #}
   {% block footer %}{% endblock %}
 {% endblock %}

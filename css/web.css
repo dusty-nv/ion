@@ -1,10 +1,15 @@
 /* Web browser styles */
 @media screen {
-  /* Body content container */
+  /* Body content */
+  .content {
+    line-height: 1.6;
+  }
+
+  /* Disabled this for consistency with Bootstrap's responsive
+   * container class & breakpoints (with extra CSS in .content)
   .content {
     max-width: {{ CONTENT_WIDTH | default("900px") }};
     margin: 0 auto;
     padding: 2rem;
-    line-height: 1.6;
-  }
+  }*/
 }

@@ -13,4 +13,8 @@
 
 {% include "ion/fields.js" %}
 
+{% include "ion/alerts.js" %}
+
+{% include "ion/search.js" %}
+
 {% include "ion/collapse.js" %}
