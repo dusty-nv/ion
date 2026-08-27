@@ -26,7 +26,7 @@
   <link href="{{ BOOTSTRAP_CSS }}" rel="stylesheet">
   <link href="{{ ION_CSS }}" rel="stylesheet">
   <style>
-    {{ EMBEDDED_CSS }}
+    {{ PAGE_CSS | safe }}
   </style>
   {% block styles %}{% endblock %}
 {% endblock %}
@@ -40,18 +40,64 @@
     </div>
   </div>
 
-  {# Project-defined page header #}
+  {# Project page header #}
   {% block header %}{% endblock %}
 
-  {# Navigation bar or TOC tree #}
+  {# Site navigation bar #}
   {% block nav %}{% endblock %}
 
-  {# Main body content container #}
-  <main class="container content">
-    {{ BODY_CONTENT | safe }}
-    {% block body %}{% endblock %}
-  </main>
+  <div class="page-shell panels-fixed panels-collapse">
+    <button class="mobile-panel-toggle mobile-panel-toggle-left mobile-panel-toggle-top" type="button"
+            data-bs-toggle="offcanvas" data-bs-target="#mobileToc" aria-controls="mobileToc">
+      Contents
+    </button>
 
-  {# Project-defined page footer #}
+    <button class="mobile-panel-toggle mobile-panel-toggle-right mobile-panel-toggle-top" type="button"
+            data-bs-toggle="offcanvas" data-bs-target="#mobileTools" aria-controls="mobileTools">
+      Tools
+    </button>
+
+    <aside class="page-side-panel page-side-panel-left">
+      {{ PAGE_NAV | safe }}
+      {% block left_panel %}{% endblock %}
+    </aside>
+
+    <main class="page-main-wrap">
+      <div class="page-content">
+        {{ PAGE_CONTENT | safe }}
+        {% block body %}{% endblock %}
+      </div>
+    </main>
+
+    <aside class="page-side-panel page-side-panel-right">
+      <div class="side-tools">
+        Right-side test element
+      </div>
+    </aside>
+
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileToc" aria-labelledby="mobileTocLabel">
+      <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="mobileTocLabel">Contents</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+      </div>
+      <div class="offcanvas-body">
+        {{ PAGE_NAV | safe }}
+      </div>
+    </div>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="mobileTools" aria-labelledby="mobileToolsLabel">
+      <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="mobileToolsLabel">Tools</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+      </div>
+      <div class="offcanvas-body">
+        <div class="side-tools">
+          <p>MOBILE TOOLS</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Project page footer #}
   {% block footer %}{% endblock %}
 {% endblock %}

@@ -5,7 +5,9 @@
 
 {% include "ion/base.css" %}
 
-{% include "ion/web.css" %}
+@media screen {
+  {% include "ion/web.css" %}
+}
 
 {% include "ion/icons.css" %}
 

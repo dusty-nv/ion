@@ -1,15 +1,188 @@
-/* Web browser styles */
-@media screen {
-  /* Body content */
-  .content {
-    line-height: 1.6;
+/*
+  Page layout architecture
+
+  This layout uses a full-width 3-column shell:
+    [ left rail ] [ centered main content ] [ right rail ]
+
+  The center column is constrained to Bootstrap-like container widths,
+  while the left and right rails are utility panels for navtree, tools, ect.
+
+  Desktop behavior:
+    - .page-shell defines the 3-column structure
+    - .page-main-wrap stays centered and width-limited
+    - .page-side-panel-left and .page-side-panel-right flank the content
+    - side panels may scroll independently or remain sticky, depending on mode
+
+  Mobile behavior:
+    - side panels can be hidden completely
+    - or collapsed into floating toggle pills
+    - or opened as offcanvas drawers
+
+  Toggleable layout classes:
+    .panels-fixed    -> side panels behave as normal fixed-width scrolling columns.
+    .panels-sticky   -> side panel contents use sticky positioning within the viewport.
+    .panels-collapse -> side panels are hidden on smaller screens and replaced by
+                        floating toggle controls / offcanvas drawers.
+
+  Floating controls:
+    .mobile-panel-toggle-top    -> positions the top toggle pill below the top edge / header.
+    .mobile-panel-toggle-bottom -> positions the bottom toggle pill near the lower edge.
+
+  Notes:
+    - main column should stay centered and match Bootstrap container widths
+    - side panels may extend vertically beyond the centered content
+    - only the main column (and/or panels) should scroll, depending on mode
+*/
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+.page-shell {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 1320px) minmax(220px, 1fr);
+  align-items: start;
+  overflow: hidden;
+}
+
+/* center column */
+.page-main-wrap {
+  min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
+  justify-self: center;
+  width: 100%;
+  max-width: 1320px;
+}
+
+.page-content {
+  width: 100%;
+  min-width: 0;
+  padding: 1.5rem 0.75rem;
+}
+
+/* side panels */
+.page-side-panel {
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.5rem 1rem;
+  min-width: 0;
+}
+
+.page-side-panel-left {
+  justify-self: end;
+}
+
+.page-side-panel-right {
+  justify-self: start;
+}
+
+/* sticky mode: contents inside panel stay pinned */
+.panels-sticky .page-side-panel > * {
+  position: sticky;
+  top: 1.5rem;
+}
+
+/* fixed mode: panels themselves are just scrollable columns */
+.panels-fixed .page-side-panel {
+  position: static;
+}
+
+/* mobile toggles */
+.mobile-panel-toggle {
+  display: none;
+  position: fixed;
+  z-index: 1080;
+  padding: 0.6rem 0.9rem;
+  border-radius: 999px;
+  border: 0;
+  background: #0d6efd;
+  color: #fff;
+  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.2);
+}
+
+.mobile-panel-toggle-left {
+  left: 1rem;
+}
+
+.mobile-panel-toggle-right {
+  right: 1rem;
+}
+
+.mobile-panel-toggle-top {
+  /*top: calc(var(--navbar-height) + 0.75rem);*/
+  top: 1rem;
+  bottom: auto;
+}
+
+.mobile-panel-toggle-bottom {
+  bottom: 1rem;
+  top: auto;
+}
+
+/* bootstrap-like responsive center widths */
+@media (max-width: 1399.98px) {
+  .page-main-wrap { max-width: 1140px; }
+}
+@media (max-width: 1199.98px) {
+  .page-main-wrap { max-width: 960px; }
+}
+@media (max-width: 991.98px) {
+  .page-main-wrap { max-width: 720px; }
+}
+@media (max-width: 767.98px) {
+  .page-main-wrap { max-width: 540px; }
+}
+
+/* collapse side panels on mobile */
+@media (max-width: 991.98px) {
+  .page-shell {
+    grid-template-columns: 1fr;
   }
 
-  /* Disabled this for consistency with Bootstrap's responsive
-   * container class & breakpoints (with extra CSS in .content)
-  .content {
-    max-width: {{ CONTENT_WIDTH | default("900px") }};
-    margin: 0 auto;
-    padding: 2rem;
-  }*/
+  .page-side-panel {
+    display: none;
+  }
+
+  .page-main-wrap {
+    max-width: none;
+    height: 100vh;
+  }
+
+  .mobile-panel-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
 }
+
+/* hidden side panels on mobile */
+/*@media (max-width: 991.98px) {
+  .page-side-panel {
+    display: none;
+  }
+
+  .mobile-panel-toggle {
+    display: none !important;
+  }
+}*/
+}
+
+
+/* Body content */
+.page-content {
+  line-height: 1.6;
+}
+
+/* Disabled this for consistency with Bootstrap's responsive
+  * container class & breakpoints (with extra CSS in .content)
+.page-content {
+  max-width: {{ CONTENT_WIDTH | default("900px") }};
+  margin: 0 auto;
+  padding: 2rem;
+}*/

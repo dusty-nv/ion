@@ -195,10 +195,10 @@ class SiteBuilder:
         context = context | {
             'DOC_NAME': md.doc.name,
             'DOC_TITLE': md.doc.title,
-            'BODY_CONTENT': md.body,
-            'EMBEDDED_CSS': md.css,
-            'NAV_HTML': md.nav,
-            'TOC_HTML': md.toc,
+            'PAGE_CONTENT': md.body,
+            'PAGE_NAV': md.nav,
+            'PAGE_TOC': md.toc,
+            'PAGE_CSS': md.css,
         }
 
         templates = to_list(md.doc.meta.get('templates', 
