@@ -2,15 +2,13 @@
 
 {% block base_styles %}
   <style>
-    {{ css_base }}
-  </style>
-  <style>
-    {{ css_target }}
+    {{ PAGE_CSS | safe }}
   </style>
 {% endblock %}
 
 {% block base_body %}
-  <main class="content">
-    {{ content | safe }}
+  <main class="page-content">
+    {{ PAGE_CONTENT | safe }}
+    {% block body %}{% endblock %}
   </main>
 {% endblock %}
