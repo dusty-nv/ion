@@ -7,6 +7,7 @@ from pathlib import Path
 from weasyprint import HTML, CSS
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
+from markdown_it.rules_core import StateCore
 
 from mdit_py_plugins.attrs import attrs_plugin
 from mdit_py_plugins.admon import admon_plugin
@@ -58,6 +59,7 @@ def config_markdown() -> MarkdownIt:
 
     # plugins that reshape inline elements
     md.use(attrs_plugin)
+    md.use(heading_postfix_meta_plugin)
 
     # custom renderer overrides last
     config_markdown_figures(md)
@@ -65,43 +67,6 @@ def config_markdown() -> MarkdownIt:
     # dump config for sanity
     log.debug(f"markdown-it configuration:\n\n{pformat(dump_markdown_config(md))}\n")
     return md
-
-
-def dump_markdown_config(md):
-    config = {
-        'extensions': {
-            'core': [r for r in md.core.ruler.get_active_rules()],
-            'block': [r for r in md.block.ruler.get_active_rules()],
-            'inline': [r for r in md.inline.ruler.get_active_rules()],
-            'inline2': [r for r in md.inline.ruler2.get_active_rules()],
-        },
-        'rules': md.get_all_rules(),
-        'plugins': [],
-    }
-
-    # Best-effort plugin names from registered ruler/render rule callables.
-    seen = set()
-    for ruler in (md.core.ruler, md.block.ruler, md.inline.ruler, md.inline.ruler2):
-        for rule in getattr(ruler, '__rules__', []):
-            fn = getattr(rule, 'fn', None)
-            if callable(fn):
-                mod = getattr(fn, '__module__', None)
-                name = getattr(fn, '__name__', None)
-                if mod and mod not in seen:
-                    seen.add(mod)
-                    config['plugins'].append(mod) #{'module': mod, 'name': name})
-
-    # render rules may also come from plugins
-    for name, fn in getattr(md.renderer, 'rules', {}).items():
-        if callable(fn):
-            mod = getattr(fn, '__module__', None)
-            if mod and mod not in seen:
-                seen.add(mod)
-                config['plugins'].append(f'{mod}.{getattr(fn, '__name__', '')}()') 
-                #({'module': mod, 'name': getattr(fn, '__name__', None)})
-
-    return config
-
 
 def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = {}, 
                     index: int=0, slugs: dict[str, int] = {}, headings: list[dict] = []):
@@ -141,6 +106,85 @@ def load_markdown(path: str | Path):
     log.info(f"Loaded markdown:  {path}\n\n{pformat(filter_dict(doc, exclude='body'))}\n")
     return doc
 
+def dump_markdown_config(md):
+    config = {
+        'extensions': {
+            'core': [r for r in md.core.ruler.get_active_rules()],
+            'block': [r for r in md.block.ruler.get_active_rules()],
+            'inline': [r for r in md.inline.ruler.get_active_rules()],
+            'inline2': [r for r in md.inline.ruler2.get_active_rules()],
+        },
+        'rules': md.get_all_rules(),
+        'plugins': [],
+    }
+
+    # Best-effort plugin names from registered ruler/render rule callables.
+    seen = set()
+    for ruler in (md.core.ruler, md.block.ruler, md.inline.ruler, md.inline.ruler2):
+        for rule in getattr(ruler, '__rules__', []):
+            fn = getattr(rule, 'fn', None)
+            if callable(fn):
+                mod = getattr(fn, '__module__', None)
+                name = getattr(fn, '__name__', None)
+                if mod and mod not in seen:
+                    seen.add(mod)
+                    config['plugins'].append(mod) #{'module': mod, 'name': name})
+
+    # render rules may also come from plugins
+    for name, fn in getattr(md.renderer, 'rules', {}).items():
+        if callable(fn):
+            mod = getattr(fn, '__module__', None)
+            if mod and mod not in seen:
+                seen.add(mod)
+                config['plugins'].append(f'{mod}.{getattr(fn, '__name__', '')}()') 
+                #({'module': mod, 'name': getattr(fn, '__name__', None)})
+
+    return config
+
+def heading_postfix_meta_plugin(md: MarkdownIt):
+    SHORT_ATTR_RE = re.compile(r"\{([^}]*)\}\s*$")
+    PAIR_RE = re.compile(r'([A-Za-z_][\w-]*)\s*=\s*"([^"]*)"|([A-Za-z_][\w-]*)\s*=\s*\'([^\']*)\'|([A-Za-z_][\w-]*)\s*=\s*([^\s"\'=]+)')
+
+    def core_rule(state):
+        tokens = state.tokens
+        for i, tok in enumerate(tokens):
+            if tok.type != "inline" or not tok.children:
+                continue
+
+            # Find the heading_open before this inline token
+            if i == 0 or tokens[i - 1].type != "heading_open":
+                continue
+
+            heading_open = tokens[i - 1]
+            text = tok.content
+
+            m = SHORT_ATTR_RE.search(text)
+            if not m:
+                continue
+
+            raw_attrs = m.group(1)
+            meta = heading_open.meta or {}
+            heading_open.meta = meta
+
+            for pm in PAIR_RE.finditer(raw_attrs):
+                key = pm.group(1) or pm.group(3) or pm.group(5)
+                val = pm.group(2) or pm.group(4) or pm.group(6)
+                if key:
+                    meta[key] = val
+                    log.debug(f"Extracted meta-attribute {{{key}={val}}} from:  <{heading_open.tag}>{tok.content}</{heading_open.tag}>")
+
+            # remove postfix from visible heading text
+            tok.content = text[:m.start()].rstrip()
+
+            # also update any text child token content if present
+            for child in tok.children:
+                if child.type == "text":
+                    child.content = tok.content
+                    break
+
+    md.core.ruler.after("inline", "heading_postfix_meta", core_rule)
+    return md
+
 def parse_front_matter(text: str) -> tuple[dict, str]:
     if text.startswith('---\n'):
         m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, flags=re.S)
@@ -159,6 +203,7 @@ def code_highlighter(code, lang, attrs):
 
 def highlight_css(container='.highlight', nowrap=False, **kwargs):
     return HtmlFormatter(nowrap=nowrap, **kwargs).get_style_defs(container)
+
 
 log = logging.getLogger(__name__)
 

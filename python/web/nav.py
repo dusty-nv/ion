@@ -28,13 +28,15 @@ def extract_headings(tokens, headings: list[dict] = [], slugs: dict[str, int] = 
             continue 
 
         title = inline.content.strip()
+        short = tok.meta.get('short_title', None)
         level = int(tok.tag[1])
-        slug = slugify(title, used=slugs)
+        slug = slugify(short or title, used=slugs)
         anchor = file_anchor(index, slug)
 
         tok.attrSet('id', anchor)
 
-        headings.append(NamedDict(level=level, title=title, slug=slug,
+        headings.append(NamedDict(level=level,   
+                title=title, short_title=short, slug=slug,
                 file_index=index, order=order, anchor=anchor))
 
         order += 1
@@ -56,7 +58,7 @@ def build_nav(headings: list[dict]) -> str:
             out.append("<ul>")
             prev_level += 1
         out.append(
-            f'<li><a href="#{escape_html(h.anchor)}">{escape_html(h.title)}</a></li>'
+            f'<li><a href="#{escape_html(h.anchor)}">{escape_html(h.short_title or h.title)}</a></li>'
         )
 
     while prev_level > 0:
@@ -72,7 +74,7 @@ def build_toc(headings: list[dict]) -> str:
         indent = (h.level - 1) * 16
         rows.append(
             f'<div class="toc-item level-{h.level}" style="padding-left:{indent}px">'
-            f'<a href="#{escape_html(h.anchor)}">{escape_html(h.title)}</a>'
+            f'<a href="#{escape_html(h.anchor)}">{escape_html(h.short_title or h.title)}</a>'
             f'</div>'
         )
     rows.append("</div></section>")
