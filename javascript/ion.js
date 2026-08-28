@@ -17,4 +17,4 @@
 
 {% include "ion/search.js" %}
 
-{% include "ion/collapse.js" %}
+{% include "ion/load.js" %}
