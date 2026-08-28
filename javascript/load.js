@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () =>
     // install event handlers
     setupAdmonitions();
     setupScrollspy();
+    setupGallery();
 
     // log browser resolution for CSS debugging
     const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
@@ -31,6 +32,53 @@ function setupAdmonitions()
       title.parentElement.classList.toggle("collapsible-closed");
     });
 }
+
+
+/*
+ * Expanded image gallery modal dialog
+ */
+function setupGallery()
+{
+    const modalEl = document.getElementById('imgModal');
+    const modalImg = document.getElementById('imgModalSrc');
+
+    document.addEventListener('click', (e) => {
+      const img = e.target.closest('img.zoomable');
+      if (!img) return;
+
+      modalImg.src = img.src;
+      bootstrap.Modal.getOrCreateInstance(modalEl, {
+        backdrop: true,
+        keyboard: true
+      }).show();
+    });
+
+    modalEl.addEventListener('click', (e) => {
+      if (e.target !== modalImg) {
+        bootstrap.Modal.getInstance(modalEl)?.hide();
+      }
+    });
+
+    modalImg.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', () => {
+      modalImg.src = '';
+    });
+
+    /* add image grid cropping/clipping containers */
+    document.querySelectorAll('.image-grid img').forEach((img) => {
+    if (img.parentElement?.classList.contains('zoom-crop')) return;
+
+    const wrap = document.createElement('span');
+    wrap.className = 'zoom-crop';
+
+    img.parentNode.insertBefore(wrap, img);
+    wrap.appendChild(img);
+  });
+}
+
 
 /* 
  * Auto-expand/collapse navtree toc on scroll

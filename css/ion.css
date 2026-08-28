@@ -3,7 +3,9 @@
  * Build date:  {{ BUILD_TIMESTAMP }}
  ************************************************************************/
 
-{% include "ion/base.css" %}
+{% include "ion/text.css" %}
+
+{% include "ion/images.css" %}
 
 {% include "ion/icons.css" %}
 

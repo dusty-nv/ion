@@ -1,0 +1,99 @@
+/*************************************************************************
+ * Image figures & grid / gallery view
+ ************************************************************************/
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* floating alignment */
+img.float-right {
+  float: right;
+  margin-left: 15px;
+}
+
+/* image grid layout */
+.image-grid p {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 16px;
+  margin: 24px 0 24px 0;
+}
+
+/* gallery expanded modal */
+#imgModal .modal-dialog {
+  max-width: 95vw;
+}
+
+#imgModal .modal-content {
+  background: transparent;
+  border: 0;
+}
+
+#imgModal .modal-body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+#imgModalSrc {
+  max-width: 95vw;
+  max-height: 90vh;
+  margin: 1rem;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: saturate(1.2);
+  box-shadow: 6px 6px 18px rgba(0,0,0,0.5);
+}
+
+/* clip magnification */
+img.zoomable, .zoom-crop {
+  cursor: zoom-in;
+  transition: transform 0.4s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+img.zoomable:hover, .zoom-crop:hover {
+  box-shadow: 0 8px 12px rgba(0,0,0,0.5);
+}
+
+img.zoomable:hover {
+  transform: scale(1.025);  /* translateY(-2px) */
+  filter: saturate(1.25);
+}
+
+/* gallery view thumbnail image zoom */
+.zoom-crop {
+  display: block;
+  overflow: hidden;
+}
+
+.zoom-crop img.zoomed {
+  width: 100%;
+  height: auto;
+  display: block;
+  transform: scale(1.25);
+  transform-origin: center center;
+}
+
+.zoom-crop img.zoom5   { transform: scale(1.05); }
+.zoom-crop img.zoom10  { transform: scale(1.10); }
+.zoom-crop img.zoom15  { transform: scale(1.15); }
+.zoom-crop img.zoom20  { transform: scale(1.20); }
+.zoom-crop img.zoom25  { transform: scale(1.25); }
+.zoom-crop img.zoom30  { transform: scale(1.30); }
+.zoom-crop img.zoom35  { transform: scale(1.35); }
+.zoom-crop img.zoom40  { transform: scale(1.40); }
+.zoom-crop img.zoom45  { transform: scale(1.45); }
+.zoom-crop img.zoom50  { transform: scale(1.50); }
+.zoom-crop img.zoom55  { transform: scale(1.55); }
+.zoom-crop img.zoom60  { transform: scale(1.60); }
+.zoom-crop img.zoom65  { transform: scale(1.65); }
+.zoom-crop img.zoom70  { transform: scale(1.70); }
+.zoom-crop img.zoom75  { transform: scale(1.75); }
+.zoom-crop img.zoom80  { transform: scale(1.80); }
+.zoom-crop img.zoom85  { transform: scale(1.85); }
+.zoom-crop img.zoom90  { transform: scale(1.90); }
+.zoom-crop img.zoom95  { transform: scale(1.95); }
+.zoom-crop img.zoom100 { transform: scale(2.00); }

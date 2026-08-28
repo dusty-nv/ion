@@ -55,7 +55,7 @@ def config_markdown() -> MarkdownIt:
     md.use(superscript_plugin)
     md.use(sub_plugin)
     md.use(admon_plugin)
-    md.use(container_plugin, name='container')
+    md.use(container_plugin, name='image-grid')
 
     # plugins that reshape inline elements
     md.use(attrs_plugin)
