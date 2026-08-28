@@ -21,8 +21,6 @@
   Toggleable layout classes:
     .panels-fixed    -> side panels behave as normal fixed-width scrolling columns.
     .panels-sticky   -> side panel contents use sticky positioning within the viewport.
-    .panels-collapse -> side panels are hidden on smaller screens and replaced by
-                        floating toggle controls / offcanvas drawers.
 
   Floating controls:
     .mobile-panel-toggle-top    -> positions the top toggle pill below the top edge / header.
@@ -34,27 +32,26 @@
     - only the main column (and/or panels) should scroll, depending on mode
 */
 html, body {
-  height: 100%;
+  height: auto;
   margin: 0;
 }
 
 body {
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .page-shell {
-  height: 100vh;
+  min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(0, 1320px) minmax(220px, 1fr);
   align-items: start;
-  overflow: hidden;
+  overflow: visible;
 }
 
-/* center column */
 .page-main-wrap {
   min-width: 0;
-  height: 100vh;
-  overflow-y: auto;
+  height: auto;
+  overflow: visible;
   justify-self: center;
   width: 100%;
   max-width: 1320px;
@@ -64,32 +61,42 @@ body {
   width: 100%;
   min-width: 0;
   padding: 1.5rem 0.75rem;
+  line-height: 1.6;
 }
 
-/* side panels */
 .page-side-panel {
-  height: 100vh;
-  overflow-y: auto;
-  padding: 1.5rem 1rem;
+  align-self: start;
   min-width: 0;
+  height: auto;
+  overflow: visible;
 }
 
-.page-side-panel-left {
-  justify-self: end;
+.page-side-panel-inner {
+  width: min(18rem, 100%);
 }
 
-.page-side-panel-right {
-  justify-self: start;
-}
-
-/* sticky mode: contents inside panel stay pinned */
-.panels-sticky .page-side-panel > * {
+.panel-sticky {
   position: sticky;
   top: 1.5rem;
 }
 
-/* fixed mode: panels themselves are just scrollable columns */
-.panels-fixed .page-side-panel {
+.page-side-panel-left {
+  display: flex;
+  justify-content: center;
+}
+
+.page-side-panel-left > * {
+  width: min(18rem, 100%);
+}
+
+.page-side-panel-right {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* optional if you keep the wrapper */
+.page-side-panel-inner {
+  width: min(18rem, 100%);
   position: static;
 }
 
@@ -115,7 +122,6 @@ body {
 }
 
 .mobile-panel-toggle-top {
-  /*top: calc(var(--navbar-height) + 0.75rem);*/
   top: 1rem;
   bottom: auto;
 }
@@ -151,7 +157,7 @@ body {
 
   .page-main-wrap {
     max-width: none;
-    height: 100vh;
+    height: auto;
   }
 
   .mobile-panel-toggle {
@@ -160,29 +166,3 @@ body {
     gap: 0.35rem;
   }
 }
-
-/* hidden side panels on mobile */
-/*@media (max-width: 991.98px) {
-  .page-side-panel {
-    display: none;
-  }
-
-  .mobile-panel-toggle {
-    display: none !important;
-  }
-}*/
-}
-
-
-/* Body content */
-.page-content {
-  line-height: 1.6;
-}
-
-/* Disabled this for consistency with Bootstrap's responsive
-  * container class & breakpoints (with extra CSS in .content)
-.page-content {
-  max-width: {{ CONTENT_WIDTH | default("900px") }};
-  margin: 0 auto;
-  padding: 2rem;
-}*/

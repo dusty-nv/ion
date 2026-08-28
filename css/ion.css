@@ -5,10 +5,6 @@
 
 {% include "ion/base.css" %}
 
-@media screen {
-  {% include "ion/web.css" %}
-}
-
 {% include "ion/icons.css" %}
 
 {% include "ion/alerts.css" %}
@@ -16,3 +12,8 @@
 {% include "ion/admons.css" %}
 
 {{ HIGHLIGHT_CSS }}
+
+@media screen {
+  {% include "ion/web.css" %}
+  {% include "ion/navtree.css" %}
+}

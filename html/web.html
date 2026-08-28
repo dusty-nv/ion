@@ -46,7 +46,7 @@
   {# Site navigation bar #}
   {% block nav %}{% endblock %}
 
-  <div class="page-shell panels-fixed panels-collapse">
+  <div class="page-shell">
     <button class="mobile-panel-toggle mobile-panel-toggle-left mobile-panel-toggle-top" type="button"
             data-bs-toggle="offcanvas" data-bs-target="#mobileToc" aria-controls="mobileToc">
       Contents
@@ -57,21 +57,23 @@
       Tools
     </button>
 
-    <aside class="page-side-panel page-side-panel-left">
-      {{ PAGE_NAV | safe }}
-      {% block left_panel %}{% endblock %}
+    <aside class="page-side-panel page-side-panel-left panel-sticky">
+      <div class="page-side-panel-inner">
+        {{ PAGE_NAV | safe }}
+        {% block left_panel %}{% endblock %}
+      </div>
     </aside>
 
     <main class="page-main-wrap">
-      <div class="page-content">
+      <div class="page-content" data-bs-spy="scroll" data-bs-target=".doc-nav" data-bs-offset="96" tabindex="0">
         {{ PAGE_CONTENT | safe }}
         {% block body %}{% endblock %}
       </div>
     </main>
 
-    <aside class="page-side-panel page-side-panel-right">
-      <div class="side-tools">
-        Right-side test element
+    <aside class="page-side-panel page-side-panel-right panel-fixed">
+      <div class="page-side-panel-inner">
+        <p>Right-side test element</p>
       </div>
     </aside>
 

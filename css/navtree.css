@@ -1,0 +1,110 @@
+/*************************************************************************
+ * NAVTREE - page headings TOC (with scrollspy auto-expansion/collapse)
+ ************************************************************************/
+.doc-nav {
+  width: min(18rem, 100%);
+  display: block;
+  box-sizing: border-box;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.9rem;
+  overflow: hidden;
+}
+
+.doc-nav-title {
+  padding: 0.65rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.doc-nav-list,
+.doc-nav-children {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  list-style: none;
+}
+
+.doc-nav-list {
+  padding: 0.25rem;
+}
+
+.doc-nav-item {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.doc-nav-toggle,
+.doc-nav-link {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.6rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  border: 0;
+  background: transparent;
+  border-radius: 0.55rem;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+.doc-nav-toggle:hover,
+.doc-nav-link:hover {
+  background: rgba(var(--bs-primary-rgb), 0.12);
+  color: var(--bs-body-color);
+}
+
+.doc-nav-link.active {
+  background: rgba(var(--bs-primary-rgb), 0.18);
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+}
+
+.doc-nav-children {
+  margin-left: 0.6rem;
+  padding-left: 0.5rem;
+}
+
+.doc-nav-chevron,
+.doc-nav-bullet {
+  flex: 0 0 auto;
+  width: 1em;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.doc-nav-chevron::before,
+.doc-nav-bullet::before {
+  font-family: "bootstrap-icons";
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+  speak: none;
+}
+
+.doc-nav-chevron::before {
+  content: var(--icon-chevron-right);
+  transition: transform 0.15s ease;
+}
+
+.doc-nav-bullet::before {
+  content: var(--icon-dot);
+}
+
+.doc-nav-toggle[aria-expanded="true"] .doc-nav-chevron::before {
+  transform: rotate(90deg);
+}

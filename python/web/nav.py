@@ -43,6 +43,90 @@ def extract_headings(tokens, headings: list[dict] = [], slugs: dict[str, int] = 
 
     return headings
 
+def build_nav(headings: list[NamedDict]) -> str:
+    if not headings:
+        return ""
+
+    # Expect each heading dict to have:
+    #   level: int
+    #   anchor: str
+    #   title: str
+    #   short_title: optional str
+    #
+    # This version assumes levels are real heading levels (h2/h3/etc).
+    # It normalizes them so the first heading becomes level 1.
+
+    min_level = min(h["level"] for h in headings)
+    norm = []
+    for h in headings:
+        norm.append({
+            **h,
+            "level": h["level"] - min_level + 1,
+        })
+
+    def render(items, start_index=0):
+        out = ['<ul class="doc-nav-list">']
+        i = start_index
+
+        while i < len(items):
+            h = items[i]
+            level = h["level"]
+            title = escape_html(h.get("short_title") or h["title"])
+            anchor = escape_html(h["anchor"])
+
+            # Find children: all immediately following headings with greater level
+            children = []
+            j = i + 1
+            while j < len(items) and items[j]["level"] > level:
+                children.append(items[j])
+                j += 1
+
+            out.append('<li class="doc-nav-item">')
+
+            if children:
+                collapse_id = f"toc-{anchor}"
+                out.append(
+                    f'''
+<button
+  class="doc-nav-toggle"
+  type="button"
+  data-bs-toggle="collapse"
+  data-bs-target="#{collapse_id}"
+  aria-expanded="false"
+  aria-controls="{collapse_id}"
+>
+  <span class="doc-nav-chevron" aria-hidden="true"></span>
+  <span class="doc-nav-text">{title}</span>
+</button>
+<div class="collapse doc-nav-children" id="{collapse_id}">
+  {render(children, 0)}
+</div>
+'''
+                )
+            else:
+                out.append(
+                    f'''
+<a class="doc-nav-link" href="#{anchor}">
+  <span class="doc-nav-bullet" aria-hidden="true"></span>
+  <span class="doc-nav-text">{title}</span>
+</a>
+'''
+                )
+
+            out.append("</li>")
+            i = j if children else i + 1
+
+        out.append("</ul>")
+        return "\n".join(out)
+
+    return (
+        '<nav class="doc-nav" aria-label="Table of contents">\n'
+        '  <div class="doc-nav-title">Contents</div>\n'
+        f'  {render(norm)}\n'
+        '</nav>'
+    )
+
+"""
 def build_nav(headings: list[dict]) -> str:
     if not headings:
         return ""
@@ -67,6 +151,7 @@ def build_nav(headings: list[dict]) -> str:
 
     out.append('</nav>')
     return '\n'.join(out)
+"""
 
 def build_toc(headings: list[dict]) -> str:
     rows = ['<section class="toc-page">', '<h1>Contents</h1>', '<div class="toc-list">']
