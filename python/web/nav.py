@@ -3,7 +3,7 @@ import re
 
 from pathlib import Path
 from .url import slugify
-from ion import logging, NamedDict
+from ion import logging, NamedDict, String
 from html import escape as escape_html
 
 
@@ -27,15 +27,21 @@ def extract_headings(tokens, headings: list[dict] = [], slugs: dict[str, int] = 
         else: # if not inline
             continue 
 
+        id = tok.meta.get('id', None)
+        short = tok.meta.get('short_title', tok.meta.get('short-title', None))
         title = inline.content.strip()
-        short = tok.meta.get('short_title', None)
         level = int(tok.tag[1])
-        slug = slugify(short or title, used=slugs)
-        anchor = file_anchor(index, slug)
+        slug = id or slugify(short or title, used=slugs)
+        anchor = id or file_anchor(index, slug)
+        classes = tok.meta.get('class', tok.meta.get('classes', None))
+        #toc = tok.meta.get('toc', 'on')
+
+        if classes: tok.attrSet('class', classes)
+        #if not String.parse_bool(toc, True): continue
 
         tok.attrSet('id', anchor)
-
-        headings.append(NamedDict(level=level,   
+        
+        headings.append(NamedDict(level=level, classes=classes,  
                 title=title, short_title=short, slug=slug,
                 file_index=index, order=order, anchor=anchor))
 
