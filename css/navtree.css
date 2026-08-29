@@ -5,18 +5,22 @@
   width: min(18rem, 100%);
   display: block;
   box-sizing: border-box;
-  background: var(--bs-body-bg);
+  background: var(--panel-bg); /*var(--bs-body-bg);*/
+  box-shadow: var(--panel-shadow);
   border: 1px solid var(--bs-border-color);
   border-radius: 0.9rem;
   overflow: hidden;
 }
 
 .doc-nav-title {
-  padding: 0.65rem 0.8rem;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  padding-left: 0.8rem;
+  padding-right: 0.8rem;
+  padding-bottom: 0.65rem;
+  padding-top: 0.65rem;
   color: var(--bs-secondary-color);
   border-bottom: 1px solid var(--bs-border-color);
 }
