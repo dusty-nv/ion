@@ -87,7 +87,8 @@ def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = {},
     html = external_link_targets(html)
     html = copy_image_assets(html, doc.path, Path('dist') / 'assets')
     html = wrap_sections(html)
-    html = html.replace('<table>', '<table class="table table-sm table-bordered">')
+    html = html.replace('<table>', '<div class="table-responsive"><table class="table table-sm table-bordered">')
+    html = html.replace('</table>', '</table></div>')
     html = f'<article class="doc-file" data-source="{escape_url(Path(doc.path).name)}">{html}</article>'
 
     nav = build_nav(headings)
@@ -175,12 +176,11 @@ def heading_postfix_meta_plugin(md: MarkdownIt):
                     log.debug(f"Extracted meta-attribute {{{key}={val}}} from:  <{heading_open.tag}>{tok.content}</{heading_open.tag}>")
 
             # remove postfix from visible heading text
-            tok.content = text[:m.start()].rstrip()
+            tok.content = SHORT_ATTR_RE.sub("", tok.content).rstrip()
 
-            # also update any text child token content if present
-            for child in tok.children:
+            for child in reversed(tok.children):
                 if child.type == "text":
-                    child.content = tok.content
+                    child.content = SHORT_ATTR_RE.sub("", child.content).rstrip()
                     break
 
     md.core.ruler.after("inline", "heading_postfix_meta", core_rule)
