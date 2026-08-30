@@ -12,6 +12,52 @@ img.float-right {
   margin-left: 15px;
 }
 
+/* figures */
+figure {
+  max-width: 75%;
+  height: auto;
+  display: block;
+  margin: 1rem auto;
+}
+
+figure.figure-sm { max-width: 60%; }
+figure.figure-md { max-width: 75%; }
+figure.figure-lg { max-width: 85%; }
+figure.figure-xl { max-width: 95%; }
+
+@media (max-width: 991.98px) {
+  figure.figure-md, figure.figure-lg, figure.figure-xl { 
+    max-width: 95%; 
+  }
+
+  figure.figure-sm { 
+    max-width: 75%; 
+  }
+}
+
+/*figure img, figure video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}*/
+
+figure img, figure video {
+  display: block;
+  max-height: 90vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+
+
+figure figcaption {
+  font-size: 0.9rem;
+  text-align: center;
+  margin-top: 0.5rem;
+}
+
+
 /* image grid layout */
 .image-grid p {
   display: grid;
