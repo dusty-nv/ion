@@ -27,6 +27,12 @@ def config_markdown_figures(md): # MarkdownIt
 def figure_caption_plugin(md): 
     default_image = md.renderer.rules['image']
 
+    def figure_size(tokens, default='md'):
+        for tok in tokens:
+            if tok.tag == 'img':
+                return tok.attrs.get('fig_size', tok.attrs.get('fig-size', default))
+        return default
+
     def image_renderer(tokens, idx, options, env):
         token = tokens[idx]
 
@@ -35,13 +41,14 @@ def figure_caption_plugin(md):
             return default_image(tokens, idx, options, env)
 
         # Render the normal <img ...> with attrs preserved
+        fig_size = figure_size(tokens)
         img_html = default_image(tokens, idx, options, env)
 
         # Render caption from inline markdown inside the alt text
         caption_html = md.renderer.renderInline(token.children, options, env)
 
         return (
-            f'<figure class="md-figure">'
+            f'<figure class="figure-{fig_size}">'
             f"{img_html}"
             f"<figcaption>{caption_html}</figcaption>"
             f"</figure>"
