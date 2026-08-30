@@ -102,7 +102,7 @@ def build_nav(headings: list[NamedDict]) -> str:
   aria-controls="{collapse_id}"
 >
   <span class="doc-nav-chevron" aria-hidden="true"></span>
-  <span class="doc-nav-text">{title}</span>
+  <a class="doc-nav-parent-link" href="#{anchor}"><span class="doc-nav-text">{title}</span></a>
 </button>
 <div class="collapse doc-nav-children" id="{collapse_id}">
   {render(children, 0)}
