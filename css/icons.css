@@ -3,8 +3,20 @@
  ************************************************************************/
 @font-face {
   font-family: "bootstrap-icons";
-  src: url({{ BOOTSTRAP_ICONS }}) format("woff2");
+  src: url({{ BOOTSTRAP_ICONS_FONT }}) format("woff2");
   font-display: block;
+}
+
+.icon::after {
+  font-family: "bootstrap-icons";
+  content: "\f431";
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+  speak: none;
 }
 
 :root {
