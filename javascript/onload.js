@@ -39,44 +39,50 @@ function setupAdmonitions()
  */
 function setupGallery()
 {
-    const modalEl = document.getElementById('imgModal');
-    const modalImg = document.getElementById('imgModalSrc');
+    const galleryEl = document.getElementById('imgGalleryModal');
+    const galleryImg = document.getElementById('imgGallerySrc');
 
     document.addEventListener('click', (e) => {
-      const img = e.target.closest('img.zoomable');
-      if (!img) return;
+      const img = e.target.closest('img.zoomable, img.gallery');
+      
+      if( !img ) 
+          return;
 
-      modalImg.src = img.src;
-      bootstrap.Modal.getOrCreateInstance(modalEl, {
+      galleryImg.src = img.src;
+      galleryImg.title = img.title;
+      
+      bootstrap.Modal.getOrCreateInstance(galleryEl, {
         backdrop: true,
         keyboard: true
       }).show();
     });
 
-    modalEl.addEventListener('click', (e) => {
-      if (e.target !== modalImg) {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
+    galleryEl.addEventListener('click', (e) => {
+      if (e.target !== galleryImg) {
+        bootstrap.Modal.getInstance(galleryEl)?.hide();
       }
     });
 
-    modalImg.addEventListener('click', (e) => {
+    galleryImg.addEventListener('click', (e) => {
       e.stopPropagation();
     });
 
-    modalEl.addEventListener('hidden.bs.modal', () => {
-      modalImg.src = '';
+    galleryEl.addEventListener('hidden.bs.modal', () => {
+      galleryImg.src = '';
+      galleryImg.title = '';
     });
 
     /* add image grid cropping/clipping containers */
     document.querySelectorAll('.image-grid img').forEach((img) => {
-    if (img.parentElement?.classList.contains('zoom-crop')) return;
+      if( img.parentElement?.classList.contains('zoom-crop') ) 
+          return;
 
-    const wrap = document.createElement('span');
-    wrap.className = 'zoom-crop';
+      const wrap = document.createElement('span');
+      wrap.className = 'zoom-crop';
 
-    img.parentNode.insertBefore(wrap, img);
-    wrap.appendChild(img);
-  });
+      img.parentNode.insertBefore(wrap, img);
+      wrap.appendChild(img);
+    });
 }
 
 
