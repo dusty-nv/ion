@@ -24,6 +24,7 @@
 
 {% block base_styles %}
   <link href="{{ BOOTSTRAP_CSS }}" rel="stylesheet">
+  <link href="{{ BOOTSTRAP_ICONS_CSS }}" rel="stylesheet">
   <link href="{{ ION_CSS }}" rel="stylesheet">
   <style>
     {{ PAGE_CSS | safe }}
@@ -41,11 +42,11 @@
   </div>
 
   <!-- Image gallery modal expanded image zoom on focus -->
-  <div class="modal fade" id="imgModal" tabindex="-1" aria-hidden="true">
+  <div class="modal fade" id="imgGalleryModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-body p-0">
-          <img id="imgModalSrc" alt="">
+          <img id="imgGallerySrc" alt="">
         </div>
       </div>
     </div>
