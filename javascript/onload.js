@@ -1,13 +1,23 @@
-/////////////////////////////////////////////////////////////////////
-// Page onload() that runs once DOM content populated
-/////////////////////////////////////////////////////////////////////
-
-document.addEventListener("DOMContentLoaded", () => 
+/**
+ * Default page onload() event handler that automatically runs once
+ * site HTML is parsed and DOM structure is populated by the browser.  
+ * 
+ * If code that runs here references external stylesheets, scripts, 
+ * images, or other content that needs loaded, this event listener 
+ * subscription should be changed from "DOMContentLoaded" to "load". 
+ * 
+ * @note Add any additional functions that should run upon page load  
+ *       underneath the others here ⤵
+ */
+document.addEventListener("DOMContentLoaded", () =>  /* load */
 {
     // install event handlers
     setupAdmonitions();
     setupScrollspy();
     setupGallery();
+
+    // custom callbacks
+    /* setupCustomPage(); */
 
     // log browser resolution for CSS debugging
     const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
@@ -16,9 +26,9 @@ document.addEventListener("DOMContentLoaded", () =>
     console.debug(`Client viewport:  ${vw}x${vh}px (dpr=${window.devicePixelRatio})`);
 });
 
-
-/*
- * Admonition expansion/collapse trigger
+/**
+ * Admonition expansion/collapse event handler for admonitions
+ * with the .is-collapsible class applied (@see ion/admons.css)
  */
 function setupAdmonitions() 
 {
@@ -33,61 +43,9 @@ function setupAdmonitions()
     });
 }
 
-
-/*
- * Expanded image gallery modal dialog
- */
-function setupGallery()
-{
-    const galleryEl = document.getElementById('imgGalleryModal');
-    const galleryImg = document.getElementById('imgGallerySrc');
-
-    document.addEventListener('click', (e) => {
-      const img = e.target.closest('img.zoomable, img.gallery');
-      
-      if( !img ) 
-          return;
-
-      galleryImg.src = img.src;
-      galleryImg.title = img.title;
-      
-      bootstrap.Modal.getOrCreateInstance(galleryEl, {
-        backdrop: true,
-        keyboard: true
-      }).show();
-    });
-
-    galleryEl.addEventListener('click', (e) => {
-      if (e.target !== galleryImg) {
-        bootstrap.Modal.getInstance(galleryEl)?.hide();
-      }
-    });
-
-    galleryImg.addEventListener('click', (e) => {
-      e.stopPropagation();
-    });
-
-    galleryEl.addEventListener('hidden.bs.modal', () => {
-      galleryImg.src = '';
-      galleryImg.title = '';
-    });
-
-    /* add image grid cropping/clipping containers */
-    document.querySelectorAll('.image-grid img').forEach((img) => {
-      if( img.parentElement?.classList.contains('zoom-crop') ) 
-          return;
-
-      const wrap = document.createElement('span');
-      wrap.className = 'zoom-crop';
-
-      img.parentNode.insertBefore(wrap, img);
-      wrap.appendChild(img);
-    });
-}
-
-
-/* 
- * Auto-expand/collapse navtree toc on scroll
+/**
+ * Auto-expand/collapse the navtree TOC on user scrolling.
+ * @note this requires Bootstrap for Scrollspy support.
  */
 function setupScrollspy() 
 {

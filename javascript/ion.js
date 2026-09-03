@@ -7,6 +7,8 @@
 
 {% include "ion/string.js" %}
 
+{% include "ion/styles.js" %}
+
 {% include "ion/html.js" %}
 
 {% include "ion/include.js" %}
@@ -16,5 +18,7 @@
 {% include "ion/alerts.js" %}
 
 {% include "ion/search.js" %}
+
+{% include "ion/gallery.js" %}
 
 {% include "ion/onload.js" %}
