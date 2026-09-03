@@ -1,0 +1,60 @@
+/************************************************************************
+ * Multimedia figure & caption layouts
+ ************************************************************************/
+figure.figure-sm, figure.figure-md, figure.figure-lg, figure.figure-xl {
+  max-width: 75%;
+  height: auto;
+  display: block;
+  margin: 1rem auto;
+}
+
+figure.figure-sm { max-width: 60%; }
+figure.figure-md { max-width: 75%; }
+figure.figure-lg { max-width: 85%; }
+figure.figure-xl { max-width: 95%; }
+
+@media (max-width: 991.98px) {
+  figure.figure-md, figure.figure-lg, figure.figure-xl { 
+    max-width: 95%; 
+  }
+
+  figure.figure-sm { 
+    max-width: 75%; 
+  }
+}
+
+/* screen height limits */
+figure img, figure video {
+  display: block;
+  max-height: 90vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* center captions */
+figure figcaption {
+  font-size: 0.9rem;
+  text-align: center;
+  margin-top: 0.5rem;
+  opacity: 90%;
+}
+
+/* content-fit figures */
+figure.figure-fit {
+  width: fit-content;
+  margin: 1rem auto;
+}
+
+figure.figure-fit img,
+figure.figure-fit video {
+  display: block;
+  max-height: 90vh;
+  max-width: 100%;
+  height: auto;
+}
+
+figure.figure-fit figcaption {
+  width: 100%;
+}

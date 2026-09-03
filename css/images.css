@@ -1,78 +1,51 @@
-/*************************************************************************
- * Image figures & grid / gallery view
+/************************************************************************
+ * Image layouts (floating, grid, zoomed, ect)
  ************************************************************************/
+:root {
+  --float-pad: 15px;
+}
+
+/* 
+ * By default, images are limited to the viewport width or 
+ *image width (whichever is smaller) to prevent overflow.
+ */
 img {
   max-width: 100%;
   height: auto;
 }
 
-/* floating alignment */
-img.float-right {
+/* 
+ * Floating Alignments - note that by default, all headings
+ * have "clear: both" applied in text.css, so images won't
+ * wrap past headings unless manually overridden
+ */
+img.float-right, video.float-right, .zoom-crop.float-right {
   float: right;
-  margin-left: 15px;
+  margin-left: var(--float-pad);
 }
 
-/* figure layouts */
-figure.figure-sm, figure.figure-md,
-figure.figure-lg, figure.figure-xl {
-  max-width: 75%;
-  height: auto;
-  display: block;
-  margin: 1rem auto;
+img.float-left, video.float-left, .zoom-crop.float-left {
+  float: left;
+  margin-right: var(--float-pad);
 }
 
-figure.figure-sm { max-width: 60%; }
-figure.figure-md { max-width: 75%; }
-figure.figure-lg { max-width: 85%; }
-figure.figure-xl { max-width: 95%; }
-
-@media (max-width: 991.98px) {
-  figure.figure-md, figure.figure-lg, figure.figure-xl { 
-    max-width: 95%; 
-  }
-
-  figure.figure-sm { 
-    max-width: 75%; 
-  }
-}
-
-/* screen height limits */
-figure img, figure video {
-  display: block;
-  max-height: 90vh;
+/* inline zoom magnification with clipping/cropping wrapper */
+.zoom-crop {
+  display: inline-block;
+  overflow: hidden;
   max-width: 100%;
-  width: auto;
-  height: auto;
-  margin: 0 auto;
+  vertical-align: top;
 }
 
-/* center captions */
-figure figcaption {
-  font-size: 0.9rem;
-  text-align: center;
-  margin-top: 0.5rem;
-  opacity: 90%;
-}
-
-/* content-fit figures */
-figure.figure-fit {
-  width: fit-content;
-  margin: 1rem auto;
-}
-
-figure.figure-fit img,
-figure.figure-fit video {
+.zoom-crop .zoomed {
   display: block;
-  max-height: 90vh;
-  max-width: 100%;
   height: auto;
+  max-width: 100%;
+  transform-origin: center center;
+  transform: scale(var(--zoom, 1));
 }
 
-figure.figure-fit figcaption {
-  width: 100%;
-}
-
-/* image grid layout */
+/* columnar image grid */
 .image-grid p {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
@@ -80,92 +53,9 @@ figure.figure-fit figcaption {
   margin: 24px 0 24px 0;
 }
 
-/* image gallery expanded view */
-#imgGalleryModal .modal-dialog {
-  max-width: 95vw;
-}
-
-#imgGalleryModal .modal-content {
-  background: transparent;
-  border: 0;
-}
-
-#imgGalleryModal .modal-body {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 1rem;
-}
-
-#imgGallerySrc {
-  max-width: 95vw;
-  max-height: 90vh;
-  margin: 1rem;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  filter: saturate(1.1);
-  box-shadow: 6px 6px 18px rgba(0,0,0,0.5);
-}
-
-/* gallery-enabled thumbnail effects */
-img.gallery, img.zoomable, .zoom-crop {
-  cursor: zoom-in;
-  transition: transform 0.4s ease, box-shadow 0.15s ease, filter 0.15s ease;
-}
-
-img.gallery:hover, img.zoomable:hover, .zoom-crop:hover {
-  box-shadow: 4px 8px 12px rgba(0,0,0,0.4);
-}
-
-.image-grid :is(img.gallery, img.zoomable, .zoom-crop):hover {
-  box-shadow: 0px 8px 12px rgba(0,0,0,0.5);
-}
-
-img.gallery:hover, img.zoomable:hover { 
-  filter: saturate(1.35); 
-}
-
-img.unfiltered:hover { filter: none; }
-img.saturated:hover  { filter: saturate(1.1); }
-img.desaturate:hover { filter: saturate(1.0); }
-img.desaturate       { filter: saturate(0.8); }
-
-/* clipped magnification */
-img.zoomable:hover { 
-  transform: scale(1.025);  /* translateY(-2px) */
-}
-
-.zoom-crop {
+.image-grid .zoom-crop {
   display: block;
   overflow: hidden;
-}
-
-.zoom-crop img.zoomed {
+  max-width: 100%;
   width: 100%;
-  height: auto;
-  display: block;
-  transform: scale(1.25);
-  transform-origin: center center;
 }
-
-.zoom-crop img.zoom5   { transform: scale(1.05); }
-.zoom-crop img.zoom10  { transform: scale(1.10); }
-.zoom-crop img.zoom15  { transform: scale(1.15); }
-.zoom-crop img.zoom20  { transform: scale(1.20); }
-.zoom-crop img.zoom25  { transform: scale(1.25); }
-.zoom-crop img.zoom30  { transform: scale(1.30); }
-.zoom-crop img.zoom35  { transform: scale(1.35); }
-.zoom-crop img.zoom40  { transform: scale(1.40); }
-.zoom-crop img.zoom45  { transform: scale(1.45); }
-.zoom-crop img.zoom50  { transform: scale(1.50); }
-.zoom-crop img.zoom55  { transform: scale(1.55); }
-.zoom-crop img.zoom60  { transform: scale(1.60); }
-.zoom-crop img.zoom65  { transform: scale(1.65); }
-.zoom-crop img.zoom70  { transform: scale(1.70); }
-.zoom-crop img.zoom75  { transform: scale(1.75); }
-.zoom-crop img.zoom80  { transform: scale(1.80); }
-.zoom-crop img.zoom85  { transform: scale(1.85); }
-.zoom-crop img.zoom90  { transform: scale(1.90); }
-.zoom-crop img.zoom95  { transform: scale(1.95); }
-.zoom-crop img.zoom100 { transform: scale(2.00); }

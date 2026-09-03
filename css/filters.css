@@ -1,0 +1,58 @@
+/************************************************************************
+ * Miscellaneous visual filters, effects, and transforms
+ ************************************************************************/
+:root {
+  --shadow-lg: 5px 5px 20px 0px rgba(0, 0, 0, 0.65);
+  --shadow-md: 5px 5px 15px 0px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 5px 5px 10px 0px rgba(0, 0, 0, 0.25);
+  --shadow-xs: 5px 5px 5px 0px rgba(0, 0, 0, 0.15);
+}
+
+/* drop shadows in various sizes */
+.shadow-lg { box-shadow: var(--shadow-lg); }
+.shadow-md { box-shadow: var(--shadow-md); }
+.shadow-sm { box-shadow: var(--shadow-sm); }
+.shadow-xs { box-shadow: var(--shadow-xs); }
+.no-shadow { box-shadow: none !important; }
+
+/* color enhancement filters */
+.unfiltered { filter: none !important; }
+.desaturate { filter: saturate(0.8); }
+.saturate   { filter: saturate(1.2); }
+
+/* zoom levels from 5-100% magnification */
+.zoom5   { --zoom: 1.05; }
+.zoom10  { --zoom: 1.10; }
+.zoom15  { --zoom: 1.15; }
+.zoom20  { --zoom: 1.20; }
+.zoom25  { --zoom: 1.25; }
+.zoom30  { --zoom: 1.30; }
+.zoom35  { --zoom: 1.35; }
+.zoom40  { --zoom: 1.40; }
+.zoom45  { --zoom: 1.45; }
+.zoom50  { --zoom: 1.50; }
+.zoom55  { --zoom: 1.55; }
+.zoom60  { --zoom: 1.60; }
+.zoom65  { --zoom: 1.65; }
+.zoom70  { --zoom: 1.70; }
+.zoom75  { --zoom: 1.75; }
+.zoom80  { --zoom: 1.80; }
+.zoom85  { --zoom: 1.85; }
+.zoom90  { --zoom: 1.90; }
+.zoom95  { --zoom: 1.95; }
+.zoom100 { --zoom: 2.00; }
+
+/* magnification with clipping/cropping */
+/*.zoom-crop {
+  display: block;
+  overflow: hidden;
+}
+
+.zoom-crop .zoomed {
+  width: 100%;
+  height: auto;
+  display: block;
+  transform: scale(var(--zoom, 1));
+  transform-origin: center center;
+}*/
+

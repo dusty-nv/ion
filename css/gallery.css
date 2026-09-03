@@ -1,0 +1,55 @@
+/************************************************************************
+ * Image gallery pop-up dialog with expanded /  view
+ ************************************************************************/
+#imgGalleryModal .modal-dialog {
+  max-width: 95vw;
+}
+
+#imgGalleryModal .modal-content {
+  background: transparent;
+  border: 0;
+}
+
+#imgGalleryModal .modal-body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+#imgGallerySrc {
+  max-width: 95vw;
+  max-height: 90vh;
+  margin: 1rem;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: saturate(1.1);
+  box-shadow: 6px 6px 18px rgba(0,0,0,0.5);
+}
+
+/* gallery-enabled thumbnail effects */
+img.gallery, img.zoomable, .zoom-crop {
+  cursor: zoom-in;
+  transition: transform 0.4s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+img.gallery:hover, img.zoomable:hover, .zoom-crop:hover {
+  box-shadow: 4px 8px 12px rgba(0,0,0,0.4);
+}
+
+.image-grid :is(img.gallery, img.zoomable, .zoom-crop):hover {
+  box-shadow: 0px 8px 12px rgba(0,0,0,0.5);
+}
+
+/* thumbnail magnification + saturation */
+img.gallery:hover, img.zoomable:hover { 
+  filter: saturate(1.35); 
+}
+
+img.unfiltered:hover { filter: none; }
+img.saturated:hover  { filter: saturate(1.1); }
+img.desaturate:hover { filter: saturate(1.0); }
+
+img.zoomable         { transform: scale(var(--zoom, 1)); }
+img.zoomable:hover   { transform: scale(calc(var(--zoom, 1) * 1.025)); }

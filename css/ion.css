@@ -1,11 +1,17 @@
-/*************************************************************************
+/************************************************************************
  * GAMMA RAY LABS - Ion (version {{ ION_VERSION }})
  * Build date:  {{ BUILD_TIMESTAMP }}
  ************************************************************************/
+ 
+{% include "ion/filters.css" %}
 
 {% include "ion/text.css" %}
 
 {% include "ion/images.css" %}
+
+{% include "ion/figures.css" %}
+
+{% include "ion/gallery.css" %}
 
 {% include "ion/icons.css" %}
 
@@ -16,6 +22,6 @@
 {{ HIGHLIGHT_CSS }}
 
 @media screen {
-  {% include "ion/layout.css" %}
+  {% include "ion/panels.css" %}
   {% include "ion/navtree.css" %}
 }
