@@ -2,9 +2,7 @@
 // String manipulation functions
 /////////////////////////////////////////////////////////////////////
 
-/*
- * Capitalize the first character of string
- */
+/* Capitalize the first character of string */
 function capitalize(str) {
     if( len(str) <= 2 )
       return str.toUpperCase();
@@ -12,18 +10,14 @@ function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1)
 }
 
-/*
- * Capitalize the first letter of each word in a string
- */
+/* Capitalize the first letter of each word in a string */
 function toTitleCase(str) {
     return str.replace(/\w\S*/g, function(txt){
         return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
     });
 };
 
-/*
- * Perform substitutions on unsafe characters
- */
+/* Replace HTML escape sequences with safe alt codes */
 function escapeHTML(unsafe) {
     return unsafe
         .replaceAll('&', '&amp;')

@@ -78,7 +78,7 @@ function htmlToNodes(html, parent=null)
  */
 function nodeToText(node) 
 {
-    if (!node || node.nodeType !== Node.ELEMENT_NODE) 
+    if( !node || node.nodeType !== Node.ELEMENT_NODE ) 
       return String(node);
 
     const tag = node.tagName.toLowerCase();
@@ -102,8 +102,8 @@ Element.prototype.remove = function() {
  * Remove children from DOM (see above)
  */
 NodeList.prototype.remove = HTMLCollection.prototype.remove = function() {
-    for(var i = this.length - 1; i >= 0; i--) {
-        if(this[i] && this[i].parentElement) {
+    for( var i = this.length - 1; i >= 0; i-- ) {
+        if( this[i] && this[i].parentElement ) {
             this[i].parentElement.removeChild(this[i]);
         }
     }

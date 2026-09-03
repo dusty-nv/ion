@@ -1,4 +1,6 @@
-// Type checking and casting functions
+/////////////////////////////////////////////////////////////////////
+// Type checking & casting functions
+/////////////////////////////////////////////////////////////////////
 function exists(x) {
   return (x !== null && x !== undefined);
 }
@@ -125,7 +127,6 @@ function includes_any(x, y) {
 function dict_keys(x) {
   return is_dict(x) ? Object.keys(x) : [];
 }
-
 
 /*
  * Recursively deep clone an object (sharing unserializable objects like functions) 
