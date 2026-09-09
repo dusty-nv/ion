@@ -1,0 +1,205 @@
+"""SVG rendering + manipulation routines."""
+import math
+
+from xml.etree import ElementTree as ET
+from ion import unpack_padding, logging 
+
+SVG = "http://www.w3.org/2000/svg"
+log = logging.getLogger(__name__)
+
+__all__ = ['svg_tag', 'svg_viewbox', 'svg_pad_canvas', 
+           'svg_add_layers', 'svg_interpolate_curve']
+
+
+def svg_tag(name: str) -> str:
+    """Construct XML tag in SVG namespace."""
+    return f'{{{SVG}}}{name}'
+
+
+def svg_viewbox(root: str | ET.Element) -> tuple[float, float, float, float]:
+    """Extract SVG viewbox dimensions from XML."""
+    if isinstance(root, str): 
+        root = ET.fromstring(root)
+
+    vb = root.get("viewBox")
+    
+    if vb is None: 
+        raise ValueError("SVG root has no viewBox")
+
+    return map(float, vb.split()) # (x, y, w, h)
+
+
+def svg_pad_canvas(root: ET.Element, *padding) -> None:
+    """Expand SVG canvas by `pad` on all sides, in SVG user units."""
+    padding = unpack_padding(*padding)
+    if all(not x for x in padding): return
+    left, top, right, bottom = padding
+    min_x, min_y, width, height = svg_viewbox(root)
+
+    min_x -= left
+    min_y -= top
+    width += left + right
+    height += top + bottom
+
+    root.set("viewBox", f"{min_x:g} {min_y:g} {width:g} {height:g}")
+    root.set("width", f"{width:g}")
+    root.set("height", f"{height:g}")
+
+    log.info(f"Padding SVG canvas by {padding} -> [{min_x}, {min_y}, {width}, {height}]")
+
+
+def svg_add_layers(svg: str, layers, *, insert: str=None,
+                    rect_style: dict=None, text_style: dict=None,
+                    text_padding: float=12.0, font_size: float=12.0,
+                    canvas_padding: float|tuple=None) -> str:
+    """Add overlays/underlayments into a SVG tree."""
+    ET.register_namespace('', SVG)
+    root = ET.fromstring(svg)
+    vx, vy, vw, vh = svg_viewbox(root)
+    svg_pad_canvas(root, canvas_padding)
+
+    # set default styles
+    if rect_style is None:
+        rect_style = {
+            'stroke': 'none', #'#d1d5db',
+            'stroke-width': '1.5',
+            'fill-opacity': '1.0', #'0.12',
+        }
+
+    if text_style is None:
+        text_style = {
+            'font-family': 'Helvetica, sans-serif',
+            'font-size': f'{font_size}px',
+            'font-weight': '600',
+            'fill': '#374151',
+            'pointer-events': 'none',
+        }
+
+    def css_styles(style): 
+        return '; '.join(f'{k}: {v}' for k, v in style.items())
+
+    # find top-level graph
+    insert_at = 0
+    insert_el = None
+
+    if insert:
+        for elem in root.iter():
+            if elem.get('id') == insert:  #elem.tag == _svg_tag('g')
+                insert_el = elem
+                break
+        if insert_el is None:
+            raise RuntimeError(f"Couldn't find element {insert} in SVG")
+
+        # insert after title/polygon if present
+        #for i, child in enumerate(list(graph0)):
+        #    if child.tag.endswith('title') or child.tag.endswith('polygon'):
+        #        insert_at = i + 1
+    else:
+        insert_el = root
+
+    # prevent gaps in curved line segments
+    line_style = ET.Element(f"{{{SVG}}}style")
+
+    line_style.text = """
+        g.edge path,
+        g.edge polyline,
+        g.edge line {
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        """
+        
+    insert_el.insert(0, line_style)
+
+    # render all layers
+    for layer in layers:
+        bbox = layer.global_bbox.flip(y=True).scale(72).translate(y=-vh)
+        log.debug(f"Transform bbox '{layer.name}'  {layer.global_bbox} -> {bbox}")
+
+        rect_attrs = {
+            'x': f'{bbox.x1:.2f}',
+            'y': f'{bbox.y1:.2f}',
+            'width': f'{bbox.width:.2f}',
+            'height': f'{bbox.height:.2f}',
+        }
+
+        # collate styles
+        style = dict(rect_style)
+
+        for key in ['fill', 'stroke', 'stroke_width']:
+            value = getattr(layer, key, None)
+            if value is not None:
+                style[key.replace('_','-')] = value
+
+        if layer.rounded:
+            style['rx'] = style['ry'] = '10'
+
+        # add bounding shape
+        rect = ET.Element(svg_tag('rect'), rect_attrs)
+        rect.set('style', css_styles(style))
+        insert_el.insert(insert_at, rect)
+        insert_at += 1
+
+        # add title label
+        label = getattr(layer, 'label', '')
+        fsize = getattr(layer, 'font_size', font_size)
+        style = text_style | {'font-size': f'{fsize}px'}
+
+        if not label: 
+            continue
+
+        cx = (bbox.x1 + bbox.x2) / 2.0
+        cy = bbox.y1 + text_padding + fsize * 0.8
+
+        text = ET.Element(svg_tag('text'), {
+            'x': f'{cx:.2f}',
+            'y': f'{cy:.2f}',
+            'text-anchor': 'middle',
+            'dominant-baseline': 'hanging',
+            'class': 'cluster-label',
+        })
+
+        text.set('style', css_styles(style))
+        text.text = label
+        insert_el.insert(insert_at, text)
+        insert_at += 1
+
+    ET.indent(root, '  ')
+    return ET.tostring(root, encoding='unicode')
+
+
+def svg_interpolate_curve(x1: float, y1: float, x2: float, y2: float, 
+                          t: float, radius: float|tuple) -> tuple[float,float]:
+    """
+    Interpolate from a->b at t in [0,1], with a bulge that peaks at the midpoint.
+    The radius (optionally x/y) controls the curvature amount in screen-space.
+    """
+    # Limit interp factor
+    t = max(0.0, min(1.0, t))
+
+    dx = x2 - x1
+    dy = y2 - y1
+
+    # Linear interpolation
+    x = x1 + dx * t
+    y = y1 + dy * t
+
+    # Perpendicular unit normal
+    length = math.hypot(dx, dy)
+    if length == 0:
+        return (x, y)
+
+    nx = -dy / length
+    ny =  dx / length
+
+    # Bulge peaks at t=0.5 and vanishes at endpoints
+    bulge = math.sin(math.pi * t)
+
+    # Duplicate radius components for singular case
+    if not isinstance(radius, (tuple,list,set)):
+        radius = (radius, radius)
+        
+    # Project radius components onto the normal
+    offset = bulge * (radius[0] * nx + radius[1] * ny)
+    return (x + nx * offset, y + ny * offset)
+
