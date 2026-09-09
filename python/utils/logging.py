@@ -28,7 +28,7 @@ from jsonargparse import ArgumentParser
 LOG_LEVEL_DEFAULT = 'INFO'
 LOG_FILE_DEFAULT = None
 LOG_STYLE_DEFAULT = '{'
-LOG_FORMAT_DEFAULT = '[{asctime}][{process}] {name} {levelname}: {message}'
+LOG_FORMAT_DEFAULT = '[{asctime}] {name} {levelname}: {message}'
 LOG_DATEFMT_DEFAULT = '%y-%m-%d %H:%M:%S'
 
 
