@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-""" Attribute-based name dictionaries and various helper functions """
+"""Attribute-based name dictionaries and various helper functions."""
 import pprint
 
 from pathlib import Path
@@ -35,7 +35,10 @@ class NamedDict(dict):
     def __getattr__(self, key):
         if key and key.startswith('__'):
             return super().__getattr__(key)
-        return self[key]
+        try:
+            return self[key]
+        except KeyError:
+            raise AttributeError(f"NamedDict has no key {key!r}")
 
     def __setattr__(self, key, value):
         self[key] = value
