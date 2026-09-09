@@ -536,7 +536,8 @@ def render_markdown_file(
     rendered = add_blank_targets(rendered)
     rendered = rewrite_image_srcs(rendered, doc.path, Path("dist") / "assets")
     rendered = wrap_sections(rendered)
-    rendered = rendered.replace("<table>", '<table class="table table-sm table-bordered">')
+    rendered = rendered.replace('<table>', '<div class="table-responsive"><table class="table table-sm table-bordered">')
+    rendered = rendered.replace('</table>', '</table></div>')
 
     return f'<article class="doc-file" data-source="{html.escape(doc.path.name)}">{rendered}</article>'
 
