@@ -26,7 +26,7 @@ from jsonargparse import CLI
 
 from graphviz import Digraph as _Digraph
 from dataclasses import dataclass, field, replace, InitVar
-from ion import BBox, NamedDict, logging, pformat, unpack_padding
+from ion import BBox, NamedDict, String, logging, pformat, unpack_padding
 from ion.web import svg_add_layers, svg_interpolate_curve
 
 
@@ -35,6 +35,13 @@ __all__ = [
     'load_graph', 'test_graph', 'render_graph',
 ]
 
+# shared default styles
+DEFAULTS = NamedDict(
+    fill = '#ffffff',
+    stroke = '#374151',
+    font = 'Helvetica',
+    font_size = 10.0,
+)
 
 @dataclass
 class Node:
@@ -68,13 +75,14 @@ class Node:
     below: str = None
 
     # styles
-    fill: str = '#ffffff'
-    stroke: str = '#374151'
     style: InitVar[dict] = {}
     shape: str = 'box'
+    fill: str = DEFAULTS.fill
+    stroke: str = DEFAULTS.stroke
+    stroke_width: float = None
     rounded: bool = True
     bold: bool = False
-    font: str = 'Helvetica'
+    font: str = DEFAULTS.font
     font_size: float = None
 
     # sizing
@@ -84,18 +92,38 @@ class Node:
     padding: dict = field(default_factory=dict)
 
     # coords
-    x: float = 0.0 
-    y: float = 0.0
+    x: float = None
+    y: float = None
     px: float = None
     py: float = None
 
     def __post_init__(self, style: dict) -> None:
         """Post-initalization attribute validation."""
-        if self.label is None: self.label = self.name
-        for k,v in style.items(): setattr(self, k, v)
-        self.padding = NamedDict(self.padding)
-        self.margin = NamedDict(self.margin)
-  
+        if style and isinstance(style, str):
+            if style == 'invis' or style == 'hidden':
+                self.fill = None
+                self.stroke = None
+                self.margin = dict(x=0, y=0, top=0)
+                self.padding = dict(self.margin)
+        elif style and isinstance(style, dict):
+            for k,v in style.items(): 
+                setattr(self, k, v)
+
+        # default label font size
+        if self.font_size is None:
+            if self.cluster:
+                self.font_size = DEFAULTS.font_size * 1.4
+            else:
+                self.font_size = DEFAULTS.font_size
+
+        # default border line width
+        if self.stroke_width is None:
+            if self.cluster: 
+                self.stroke_width = 2.0
+            else: 
+                self.stroke_width = 1.5
+
+        # init padding + margins
         def init_pad(pad, x=0, y=0, t=None):
             """Init padding/margin dicts"""
             if t is None: t = y
@@ -111,17 +139,27 @@ class Node:
                 if isinstance(v, str):
                     pad[k] = pad[v]
 
-        # init spacing
-        if self.cluster:
-            init_pad(self.padding, x=0.20, y=0.18, t=0.5) # 0.75
+        # padding defaults
+        if self.padding is None:
+            self.padding = NamedDict()
+            init_pad(self.padding)
         else:
-            init_pad(self.padding, x=0.14, y=0.18)
+            self.padding = NamedDict(self.padding)
+            if self.cluster:
+                init_pad(self.padding, x=0.20, y=0.18, t=0.5) # 0.75
+            else:
+                init_pad(self.padding, x=0.14, y=0.18)
             
-        init_pad(self.margin, x=0.2, y=0.1)
-
-        # default font sizes
-        if self.font_size is None:
-            self.font_size = 12.0 if self.cluster else 10.0
+        # margin defaults
+        if self.margin is None:
+            self.margin = NamedDict()
+            init_pad(self.margin)
+        else:
+            self.margin = NamedDict(self.margin)
+            if self.cluster:
+                init_pad(self.margin, x=0.1, y=0.1)
+            else:
+                init_pad(self.margin, x=0.15, y=0.1)
 
         # placement references
         if self.align:
@@ -134,10 +172,57 @@ class Node:
                 elif tok == 'after': self.after = True
                 #else: self.align = tok
 
+    def find_node(self, name: str, ports=False, required=False, recursive=True) -> Node:
+        """Recursively searches for a node or port within the cluster"""
+        if self.name == name:
+            return self
+            
+        if ports and ':' in name:
+            id, port = name.split(':')
+            if self.name == id and port in self.anchors:
+                return self, port, *self.anchors[port]
+
+        if self.cluster:
+            for node in self.nodes:
+                found = node.find_node(name, ports=ports, recursive=recursive)
+                if found: return found
+                
+        if required:
+            raise ValueError(f"Couldn't find node '{name}' {'under'
+                             if recursive else 'in'} {self.name}")
+
+        return None
+
+    @staticmethod
+    def Multiline(text: str, line_break: float=5.0, left_margin: float=5.0) -> str:
+        """Convert a node label with multiple lines (\n) into an HTML table."""
+        lines = text.splitlines() or [text]
+        rows = []
+
+        for i, line in enumerate(lines):
+            rows.append(f'''
+                <TR>
+                    <TD WIDTH="{left_margin}"></TD>
+                    <TD ALIGN="CENTER" VALIGN="MIDDLE">{String.escape_html(line)}</TD>
+                </TR>'''
+            )
+            if i != len(lines) - 1:
+                rows.append(f'    <TR><TD HEIGHT="{line_break}"></TD></TR>')
+
+        return "<\n  <TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"0\" CELLSPACING=\"0\">\n" + \
+            "\n".join(rows) + \
+            "\n  </TABLE>\n>"
+
     @property
     def cluster(self) -> bool:
         """Determine if this node is a cluster."""
         return isinstance(self, Cluster)
+
+    @property
+    def centered(self) -> bool:
+        """Return true if this node has center alignment."""
+        if not self.align: return False
+        return 'center' in self.align
 
     @property
     def size(self) -> tuple[float, float]:
@@ -157,7 +242,8 @@ class Node:
     @property
     def global_pos(self) -> tuple[float, float]:
         """Returns location in global layout coordinates."""
-        return self.px, self.py
+        if self.placed: return self.px, self.py
+        return self.x or 0.0, self.y or 0.0
 
     @property
     def global_bbox(self) -> BBox:
@@ -175,9 +261,15 @@ class Node:
         Returns Graphviz style string from attributes.
         @see https://graphviz.org/docs/attr-types/style
         """
-        styles = ['filled']
+        styles = []
+
+        if not self.fill and not self.stroke and not self.label:
+            styles.append('invis')
+
+        if self.fill: styles.append('filled')
         if self.rounded: styles.append('rounded')
         if self.bold: styles.append('bold')
+
         return ','.join(styles)
 
 
@@ -190,43 +282,72 @@ class Edge:
     Attributes:
         src: Source node name.
         dst: Destination node name.
+        dir: Arrow direction (foward, back, both, none)
         label: Edge label.
         stroke: Edge line color.
         dashed: Whether the edge is dashed.
         radius: for curved lines (either float or tuple(rx,ry))
         ortho: 'auto', 'horizontal', 'vertical' for initial direction,
-               and optional offset factor if specified as tuple(axis, offset)
-               with offset scale [0,1] between points (0.5 being the midpoint)
+               and offset or scale [0,1] between points (0.5=midpoint)
     """
     src: str
     dst: str
     label: str = ''
-    stroke: str = '#374151'
+    
+    # label styles
+    font: str = DEFAULTS.font
+    font_size: float = DEFAULTS.font_size
+
+    # line styles 
+    dir: str='forward'
     dashed: bool = False
     radius: float = 0.0
-    ortho: str = None
+    stroke: str = DEFAULTS.stroke
+    stroke_width: float = 1.3
+    arrow_size: float = 0.8
 
-    def __post_init__(self) -> None:
+    # ortho connectors
+    ortho: str | dict = None
+    axis: InitVar[str] = 'auto'
+    offset: InitVar[float] = None
+    scale: InitVar[float] = None
+
+    def __post_init__(self, axis: str, offset: float, scale: float, **kwargs) -> None:
         if self.ortho:
             if isinstance(self.ortho, str):
-                self.ortho = (self.ortho, None)
+                self.ortho = NamedDict(axis=self.ortho, offset=offset, scale=scale)
             elif isinstance(self.ortho, bool):
-                self.ortho = ('auto', None)
-            elif isinstance(self.ortho, (tuple, list, set)):
-                if len(self.ortho) != 2 or not isinstance(self.ortho[0], str) or not isinstance(self.ortho[1], (int, float)):
-                    raise ValueError(f"Unrecognized format of ortho attribute for edge '{self.src} -> {self.dst}' ({self.ortho})")
+                self.ortho = NamedDict(axis=axis, offset=offset, scale=scale)
+            elif isinstance(self.ortho, dict):
+                self.ortho = NamedDict(self.ortho)
+                self.ortho.setdefault('axis', axis)
+                self.ortho.setdefault('offset', offset)
+                self.ortho.setdefault('scale', scale)
             else:
                 raise TypeError(f"Unsupported type of ortho attribute for edge '{self.src} -> {self.dst}' with ortho={self.ortho} (was type {type(self.ortho)}, expected str or tuple)")
 
             axis = ['auto', 'horizontal', 'vertical']
+            maps = dict(x='horizontal', h='horizontal', horiz='horizontal',
+                        y='vertical', v='vertical', vert='vertical')
+            
+            self.ortho.axis = maps.get(self.ortho.axis, self.ortho.axis)
 
-            if self.ortho[0] == 'none':
+            if self.ortho.axis == 'none':
                 self.ortho = None
-            elif self.ortho[0] not in axis:
+            elif self.ortho.axis not in axis:
                 raise ValueError(f"Unrecognized ortho axis specified for edge '{edge.src} -> {edge.dst}' ({edge.ortho} - expected axis={axis})")
 
-            if self.ortho[1] is None: # default to midpoint offset
-                self.ortho = (self.ortho[0], 0.5) 
+            if self.ortho.scale is None: 
+                if self.ortho.offset is None:
+                    self.ortho.scale = 0.5 # default to midpoint offset
+                else:
+                    self.ortho.scale = 0.0
+
+            if self.ortho.offset is None: 
+                self.ortho.offset = 0.0
+
+        if self.dir is None:
+            self.dir = 'none'
 
     @property
     def styles(self):
@@ -256,24 +377,16 @@ class Cluster(Node):
         """Construct graph instance with this cluster as root"""
         return Digraph('G', root=self)
 
-    def find_node(self, name: str, recursive=True, required=False) -> Node:
-        """Recursively searches for a node within the cluster"""
-        for node in self.nodes:
-            if node.name == name:
-                return node
-            if node.cluster and recursive:
-                found = node.find_node(name)
-                if found: return found
-        if required:
-            raise ValueError(f"Couldn't find node '{name}' {'under'
-                             if recursive else 'in'} {self.name}")
 
-        return None
-
-
-def POS(x: float=0.0, y: float=0.0, dpi: float=72.0):
+def POS(x: float=0.0, y: float=0.0, dpi: float=72.0) -> str:
     """Constructs the 'pos' string provided to Graphviz."""
     return f"{x * dpi},{y * dpi}!"
+
+def PORT(node: str | Node, port: str, graph=True) -> str:
+    """Constructs name:port string of anchor point."""
+    name = node.name if isinstance(node,Node) else node
+    delim = '__' if graph else ':'
+    return f"{name}{delim}{port}"
 
 
 #################
@@ -309,8 +422,18 @@ class GridLayout:
     def local_layout(self, node: Node, parent: Cluster=None) -> None:
         """Apply auto-layout within the local top-down coordinate space."""
         if node.cluster:
+            min_y = None
+            for child in node.nodes:
+                if child.y is not None:
+                    if min_y is not None:
+                        min_y = min(min_y, child.y)
+                    else:
+                        min_y = child.y
             for child in node.nodes:
                 self.local_layout(child, node)
+            if min_y is not None and min_y < 0:
+                for child in node.nodes:
+                    child.y += -min_y
 
         if not node.width or not node.height:
             node.width, node.height = self.resolve_size(node)
@@ -335,13 +458,16 @@ class GridLayout:
             # relative placement
             if dir == 'after':
                 node.x = peer.x + peer.width + peer.margin.right + node.margin.left
-                if not node.y: node.y = peer.y
+                if node.y is None: node.y = peer.y
             elif dir == 'below':
                 node.y = peer.y + peer.height + peer.margin.bottom + node.margin.top
-                if not node.x and node.align != 'center': node.x = peer.x
+                if node.x is None and not node.centered: node.x = peer.x
 
             log.debug(f"Placement ref '{node.name}' {dir} '{peer.name}' "
-                    f"{peer.local_bbox} -> ({node.x:.1f}, {node.y:.1f})")
+                    f"{peer.local_bbox} -> ({node.x or 0.0:.1f}, {node.y or 0.0:.1f})")
+
+        node.x = node.x or 0.0
+        node.y = node.y or 0.0
 
     def global_layout(self, node: Node, parent: Cluster=None):
         """Promote local layout from relative to absolute global coordinates."""
@@ -366,12 +492,16 @@ class GridLayout:
 
     def align_node(self, node: Node, parent: Cluster=None):
         """Adjust centering relative to parent or peers."""
-        if not parent or not node.align or not 'center' in node.align:
+        if not parent or not node.centered:
             return
 
         def align_peer(name):
             peer = parent.find_node(name, required=True)
             node.x = peer.x + (peer.width - node.width) / 2.0
+            log_align(peer)
+
+        def log_align(peer):
+            log.debug(f"Centered node '{node.name}' with '{peer.name}'  {node.align}")
 
         for ref in node.align:
             if ref not in ['center', 'after', 'below', 'parent', 'owner']:
@@ -389,6 +519,7 @@ class GridLayout:
 
         center = parent.width - parent.padding.left - parent.padding.right
         node.x = (center - node.width) / 2.0 
+        log_align(parent)
 
     @staticmethod
     def resolve_size(node: Node) -> BBox:
@@ -434,13 +565,6 @@ class Digraph(_Digraph):
             outputorder='edgesfirst',
         )
 
-        self.edge_attr.update(
-            dir='forward',
-            arrowsize='0.8',
-            penwidth='1.3',
-            constraint='false',
-        )
-
         self.invis_attr = dict(
             style='invis',
             shape='point', 
@@ -463,8 +587,9 @@ class Digraph(_Digraph):
             fillcolor=node.fill,
             fontname=node.font,
             fontsize=str(node.font_size),
+            penwidth = str(node.stroke_width),
             margin=f'{node.padding.x},{node.padding.y}', # label margin
-            pos=POS(*(node.global_pos if node.placed else node.local_pos)),
+            pos=POS(*node.global_pos),
             pin='true',
         )
 
@@ -482,21 +607,47 @@ class Digraph(_Digraph):
         via the `radius` and `ortho` attributes for mixing line rendering modes within a graph.
         """
         graph = graph or self
-        attrs = {
-            'dir': 'forward',
-            'arrowsize': '0.8',
-            'penwidth': '1.3',
-            'constraint': 'false',
-            'color': edge.stroke,
-            'style': edge.styles,
-        }
+        extra = bool(edge.radius or edge.ortho)
+        attrs = dict(
+            dir = edge.dir,
+            constraint = 'false',
+            fontname=edge.font,
+            fontsize=str(edge.font_size),
+            arrowsize = str(edge.arrow_size),
+            penwidth = str(edge.stroke_width),
+            color = edge.stroke,
+            style = edge.styles,
+        )
 
         if edge.label:
-            attrs['label'] = edge.label
+            attrs['label'] = f"""<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD>{edge.label}</TD></TR>
+            </TABLE>
+            >""" #  BGCOLOR="#ffffff"
 
         # lookup src and dst nodes
-        src = self.root.find_node(edge.src)
-        dst = self.root.find_node(edge.dst)
+        def resolve_port(key, update_edge):
+            ref = getattr(edge, key)
+            if ':' in ref:
+                name, port = ref.split(':')
+            else:
+                name = ref
+                port = None
+            node = self.root.find_node(name)
+            if not node: return None, None, None, None
+            if not port: return node, None, node.px, node.py
+            if port not in node.anchors:
+                angle = String.parse_float(port, None)
+                if not angle: return None, None, None, None
+                self.add_anchors(node, angle=angle, graph=graph)
+                update_edge = True
+            if node.cluster: update_edge = True
+            if update_edge: setattr(edge, key, PORT(node, port))
+            return node, port, *node.anchors[port]
+
+        src, src_port, sx, sy = resolve_port('src', extra)
+        dst, dst_port, dx, dy = resolve_port('dst', extra)
 
         if not src or not dst:
             raise ValueError(f"Could not find {'src' if not src else 'dst'} node for edge '{edge.src} -> {edge.dst}'")
@@ -505,11 +656,11 @@ class Digraph(_Digraph):
         # to form interpolated line segments that appear continuous
         if edge.radius:
             seg_names = [edge.src]
-            seg_interp = 0.1
+            seg_interp = 0.0
 
             while seg_interp < 0.95:
                 seg_name = f'__curve_{edge.src}_{edge.dst}_{seg_interp}'
-                cx, cy = svg_interpolate_curve(src.px, src.py, dst.px, dst.py, 
+                cx, cy = svg_interpolate_curve(sx, sy, dx, dy, 
                                                seg_interp, edge.radius)
 
                 graph.node(seg_name, pos=POS(cx,cy), **self.invis_attr)
@@ -525,25 +676,25 @@ class Digraph(_Digraph):
             # stepwise 3-line connectors with 'auto', 'horizontal', or 'vertical' initial axis
             # if the initial axis is 'auto', direction will be selected from the slope
             # offset is a scaling factor in terms of the position delta (0.5 being the midpoint)
-            axis, offset = edge.ortho
-            
-            x1 = src.px + ((dst.px - src.px) * offset)
-            y1 = src.py + ((dst.py - src.py) * offset)
+            if edge.ortho.axis == 'auto':
+                edge.ortho.axis = 'horizontal' if (abs(dx - sx) >= abs(dy - sy)) else 'vertical'
 
-            if axis == 'auto':
-                axis = 'horizontal' if (abs(dst.px - src.px) >= abs(dst.py - src.py)) else 'vertical'
+            x1 = sx + ((dx - sx) * edge.ortho.scale)
+            y1 = sy + ((dy - sy) * edge.ortho.scale)
 
-            if axis == 'horizontal':
-                b1_pos = POS(x1, src.py)
-                b2_pos = POS(x1, dst.py)
-            elif axis == 'vertical':
-                b1_pos = POS(src.px, y1)
-                b2_pos = POS(dst.px, y1)
+            if edge.ortho.axis == 'horizontal':
+                x1 += edge.ortho.offset
+                b1_pos = POS(x1, sy)
+                b2_pos = POS(x1, dy)
+            elif edge.ortho.axis == 'vertical':
+                y1 += edge.ortho.offset
+                b1_pos = POS(sx, y1)
+                b2_pos = POS(dx, y1)
             else:
                 raise ValueError(f"Unrecognized ortho axis specified for edge '{edge.src} -> {edge.dst}' ({edge.ortho})")
 
             log.debug(f"Adding ortho line connector for edge '{edge.src} -> {edge.dst}'\n\n{
-                pformat(dict(axis=axis, offset=offset, src=(src.px, src.py), pt1=b1_pos, pt2=b2_pos, dst=(dst.px, dst.py)))}\n")
+                pformat(dict(**edge.ortho, src=POS(sx, sy), pt1=b1_pos, pt2=b2_pos, dst=POS(dx, dy)))}\n")
 
             b1 = f"__ortho_{edge.src}_{edge.dst}_1"
             b2 = f"__ortho_{edge.src}_{edge.dst}_2"
@@ -561,20 +712,12 @@ class Digraph(_Digraph):
 
         return edge
 
-    def add_cluster(self, cluster: Cluster, graph: Digraph=None, edges: bool=True, anchors: bool=True) -> Cluster:
+    def add_cluster(self, cluster: Cluster, graph: Digraph=None, edges: bool=True) -> Cluster:
         """Add a cluster to the graph and its children, edges, and anchors."""
         with (graph or self).subgraph(name=f"cluster_{cluster.name}") as sg:
-            if anchors: # invisible node anchor points
-                cluster.anchors = NamedDict(
-                    min=cluster.global_bbox.min, 
-                    max=cluster.global_bbox.max
-                )
-                    
-                for key, pt in cluster.anchors.items():
-                    sg.node(f"__cluster_anchor_{key}_{cluster.name}", 
-                            pos=POS(*pt), **self.invis_attr)
-                            #width='0.1', height='0.1', shape='point', 
-                            #fillcolor=cluster.fill, pin='true', label='')
+            # invisible node anchor points
+            if edges:
+                self.add_anchors(cluster, graph=sg)
 
             # add child nodes + subclusters
             for child in cluster.nodes:
@@ -588,6 +731,54 @@ class Digraph(_Digraph):
                     self.add_edge(edge)
 
         return cluster
+
+    def add_anchors(self, node: Node, graph: Digraph=None, angle: float=None) -> dict:
+        """Add invisible anchor ports around node perimeter."""        
+        if node.cluster:
+            for child in node.nodes:
+                self.add_anchors(child, graph=graph)
+
+        #if hasattr(node, 'anchors') and node.anchors: 
+        #    return node.anchors
+
+        if not node.placed: 
+            return None
+
+        bbox = node.global_bbox
+
+        if not node.cluster:
+            bbox = bbox.translate(-node.width / 2.0, node.height / 2.0)
+
+        mx = (bbox.x1 + bbox.x2) / 2.0
+        my = (bbox.y1 + bbox.y2) / 2.0 #bbox.y1 - (bbox.height / 2.0)
+
+        if angle is None:
+            node.anchors = NamedDict(
+                n = (mx, bbox.y1),
+                w = (bbox.x1, my),
+                e = (bbox.x2, my),
+                s = (mx, bbox.y2),
+                nw = (bbox.x1, bbox.y1),
+                ne = (bbox.x2, bbox.y1),
+                se = (bbox.x2, bbox.y2),
+                sw = (bbox.x1, bbox.y2),
+            )
+        else:
+            if angle == int(angle): angle_key = str(int(angle))
+            else: angle_key = str(angle)
+            node.anchors[angle_key] = bbox.polar(180 - angle)
+            log.debug(f"Adding port anchor '{node.name}:{angle_key}' {node.anchors[angle_key]}")
+
+        if graph is None:
+            return node.anchors
+
+        for port, pt in node.anchors.items():
+            if angle is not None and port != angle_key: continue
+            graph.node(PORT(node, port), pos=POS(*pt), **self.invis_attr)
+                    #width='0.05', height='0.05', shape='point', 
+                    #fillcolor=node.fill, pin='true', label='')
+
+        return node.anchors
 
     def add_tree(self, root: Cluster, layout: bool=True) -> Cluster:
         """Place and emit a nested cluster tree."""
@@ -612,6 +803,7 @@ class Digraph(_Digraph):
             clusters = [cluster]
             for node in cluster.nodes:
                 if not node.cluster: continue
+                if 'invis' in node.styles: continue
                 clusters.extend(gather(node))
             return clusters
 
