@@ -61,7 +61,7 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
     # set default styles
     if rect_style is None:
         rect_style = {
-            'stroke': 'none', #'#d1d5db',
+            'stroke': '#d1d5db',
             'stroke-width': '1.5',
             'fill-opacity': '1.0', #'0.12',
         }
@@ -143,13 +143,28 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
         # add title label
         label = getattr(layer, 'label', '')
         fsize = getattr(layer, 'font_size', font_size)
+        fname = getattr(layer, 'font_family', None)
         style = text_style | {'font-size': f'{fsize}px'}
 
-        if not label: 
+        if not label:
             continue
 
+        if fname:
+            style['font-family'] = fname
+        
+        if getattr(layer, 'bold', False):
+            style['font-weight'] = '900'
+
+        if hasattr(layer, 'padding'):
+            layer_pad = layer.padding.get('top', layer.padding.get('y', None))
+            if layer_pad is None: layer_pad = text_padding
+            layer_pad = max(layer_pad * 72 * 0.5 - fsize * 0.5, 8.0)
+        else:
+            layer_pad = text_padding
+
+        lines = str(label).split('\n')
         cx = (bbox.x1 + bbox.x2) / 2.0
-        cy = bbox.y1 + text_padding + fsize * 0.8
+        cy = bbox.y1 + layer_pad + fsize * 0.8
 
         text = ET.Element(svg_tag('text'), {
             'x': f'{cx:.2f}',
@@ -158,9 +173,17 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
             'dominant-baseline': 'hanging',
             'class': 'cluster-label',
         })
-
         text.set('style', css_styles(style))
-        text.text = label
+
+        line_height = 1.5 * fsize
+
+        for i, line in enumerate(lines):
+            tspan = ET.SubElement(text, svg_tag('tspan'), {
+                'x': f'{cx:.2f}',
+                'dy': '0' if i == 0 else f'{line_height:.2f}px',
+            })
+            tspan.text = line
+
         insert_el.insert(insert_at, text)
         insert_at += 1
 
