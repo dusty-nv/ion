@@ -80,32 +80,51 @@ class String:
             raise last_error
 
     @staticmethod
-    def parse_int(text, *default, min=None, max=None, range=(), **kwargs):
+    def parse_number(text, *default, type=float, range=(), **kwargs):
         """
-        Parse an int from text, either returning the default value
+        Parse an number from text, either returning the default value
         if an error occurs, or raising an exception if no default
         was provided.  The value can optionally be limited to a range.
         """
-        for val in default:
-            kwargs.setdefault('default', val)
+        min = kwargs.pop('min', None)
+        max = kwargs.pop('max', None)
 
         if range and len(range) == 2:
             min, max = range
 
+        for value in default:
+            kwargs.setdefault('default', value)
+
         try:
-            val = kwargs.get('type', int)(text)
+            value = type(text)
         except Exception as error:
             if 'default' in kwargs:
                 return kwargs.get('default')
             else:
                 raise error
 
-        if min is not None and val < min:
-            val = min
-        if max is not None and val > max:
-            val = max
+        if min is not None and value < min: 
+            value = min
+        if max is not None and value > max: 
+            value = max
 
-        return val
+        return value
+
+    @staticmethod
+    def parse_int(text, *default, **kwargs):
+        """
+        Parse an int from text (@see String.parse_number() for details)
+        Returns either the parsed int, a default, or throws an exception.
+        """
+        return String.parse_number(text, *default, type=int, **kwargs)
+
+    @staticmethod
+    def parse_float(text, *default, **kwargs):
+        """
+        Parse an float from text (@see String.parse_number() for details)
+        Returns either the parsed int, a default, or throws an exception.
+        """
+        return String.parse_number(text, *default, type=float, **kwargs)
 
     @staticmethod
     def parse_bool(value, default=None, **kwargs):
