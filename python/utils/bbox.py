@@ -98,6 +98,54 @@ class BBox:
             self.x2 + right, self.y2 + bottom,
         )
 
+    def polar(self, angle: float, radius: float=None) -> tuple[float,float]:
+        """
+        Return a point in polar direction from the rectangle center.
+
+        If `radius` is provided, return the point at that distance from the
+        rectangle center along the given angle. If `radius` is None, return 
+        the point where the ray from the center at the given angle intersects 
+        the rectangle boundary.
+
+        Angle is measured in degrees and reflective of the cardinal directions
+        with a clockwise progession, with 0 at north, 90 at east, 180 at south,
+        and 270 at west.
+
+        Args:
+            angle: Direction in degrees (cardinal directions, clockwise)
+            radius: Optional distance from the center.
+
+        Returns:
+            (x, y) coordinates of the computed point.
+        """
+        angle = float(angle)
+        cx = (self.x1 + self.x2) / 2.0
+        cy = (self.y1 + self.y2) / 2.0
+        th = math.radians(angle)
+
+        th = math.radians(angle)
+        dx = math.sin(th)
+        dy = -math.cos(th)
+
+        if radius is not None:
+            return cx + radius * dx, cy + radius * dy
+
+        eps = 1e-12
+        candidates = []
+
+        if abs(dx) > eps:
+            candidates.append((self.x1 - cx) / dx)
+            candidates.append((self.x2 - cx) / dx)
+
+        if abs(dy) > eps:
+            candidates.append((self.y1 - cy) / dy)
+            candidates.append((self.y2 - cy) / dy)
+
+        candidates = [t for t in candidates if t > 0]
+        t = min(candidates)
+
+        return cx + t * dx, cy + t * dy
+
     def rotate(self, angle: float, cx: float=0.0, cy: float=0.0) -> "BBox":
         """
         Return the axis-aligned bounding box rotated by `angle` degrees.
