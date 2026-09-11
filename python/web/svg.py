@@ -1,13 +1,19 @@
 """SVG rendering + manipulation routines."""
 import math
+import shutil
+import subprocess
+
+from pathlib import Path
+from typing import Optional
 
 from xml.etree import ElementTree as ET
 from ion import unpack_padding, logging 
 
+
 SVG = "http://www.w3.org/2000/svg"
 log = logging.getLogger(__name__)
 
-__all__ = ['svg_tag', 'svg_viewbox', 'svg_pad_canvas', 
+__all__ = ['svg_convert', 'svg_tag', 'svg_viewbox', 'svg_pad_canvas', 
            'svg_add_layers', 'svg_interpolate_curve']
 
 
@@ -234,3 +240,128 @@ def svg_interpolate_curve(x1: float, y1: float, x2: float, y2: float,
     offset = bulge * (radius[0] * nx + radius[1] * ny)
     return (x + nx * offset, y + ny * offset)
 
+
+def svg_convert(
+    input: str | Path,
+    output: Optional[str | Path] = None,
+    *,
+    dpi_x: Optional[float] = None,
+    dpi_y: Optional[float] = None,
+    x_zoom: Optional[float] = None,
+    y_zoom: Optional[float] = None,
+    zoom: Optional[float] = None,
+    width: Optional[str] = None,
+    height: Optional[str] = None,
+    top: Optional[str] = None,
+    left: Optional[str] = None,
+    page_width: Optional[str] = None,
+    page_height: Optional[str] = None,
+    format: str = "png",
+    export_id: Optional[str] = None,
+    accept_language: Optional[str] = None,
+    keep_aspect_ratio: bool = False,
+    background_color: Optional[str] = None,
+    stylesheet: Optional[str | Path] = None,
+    unlimited: bool = False,
+) -> bytes:
+    """
+    Convert an SVG using rsvg-convert.
+
+    Parameters
+    ----------
+    input : str | Path
+        Input SVG filename.
+    output : str | Path | None, optional
+        Output filename. If omitted, output is returned as bytes on stdout.
+    dpi_x, dpi_y : float, optional
+        Pixels per inch for X and Y.
+    x_zoom, y_zoom : float, optional
+        Horizontal and vertical zoom factors.
+    zoom : float, optional
+        Uniform zoom factor.
+    width, height : str, optional
+        Output width and height.
+    top, left : str, optional
+        Page offsets.
+    page_width, page_height : str, optional
+        Output page dimensions.
+    format : str, default "png"
+        Output format: png, pdf, pdf1.7, pdf1.6, pdf1.5, pdf1.4, ps, eps, svg.
+    export_id : str, optional
+        SVG object id to export.
+    accept_language : str, optional
+        Accepted languages, e.g. "es-MX,de,en".
+    keep_aspect_ratio : bool, default False
+        Preserve aspect ratio.
+    background_color : str, optional
+        CSS color for background.
+    stylesheet : str | Path, optional
+        CSS stylesheet filename.
+    unlimited : bool, default False
+        Allow huge SVG files.
+
+    Returns
+    -------
+    bytes
+        Converted output if output is None, otherwise b"".
+
+    Raises
+    ------
+    FileNotFoundError
+        If rsvg-convert is not installed.
+    RsvgConvertError
+        If conversion fails.
+    """
+    if shutil.which("rsvg-convert") is None:
+        raise FileNotFoundError("Please 'apt install librsvg2-bin'")
+
+    input = str(input)
+    cmd = ["rsvg-convert"]
+
+    def add_opt(flag: str, value):
+        if value is not None:
+            cmd.extend([flag, str(value)])
+
+    add_opt("-d", dpi_x)
+    add_opt("-p", dpi_y)
+    add_opt("-x", x_zoom)
+    add_opt("-y", y_zoom)
+    add_opt("-z", zoom)
+    add_opt("-w", width)
+    add_opt("-h", height)
+    add_opt("--top", top)
+    add_opt("--left", left)
+    add_opt("--page-width", page_width)
+    add_opt("--page-height", page_height)
+    add_opt("-f", format)
+    add_opt("-i", export_id)
+    add_opt("-l", accept_language)
+    add_opt("-b", background_color)
+    add_opt("-s", stylesheet)
+    if keep_aspect_ratio:
+        cmd.append("-a")
+    if unlimited:
+        cmd.append("-u")
+
+    cmd.append(input)
+
+    if output is not None:
+        cmd.extend(["-o", str(output)])
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"rsvg-convert failed with code {result.returncode}: "
+                f"{result.stderr.strip() or result.stdout.strip()}"
+            )
+        return b""
+
+    result = subprocess.run(cmd, capture_output=True)
+    if result.returncode != 0:
+        stderr = result.stderr.decode("utf-8", errors="replace").strip()
+        stdout = result.stdout.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(
+            f"rsvg-convert failed with code {result.returncode}: "
+            f"{stderr or stdout}"
+        )
+
+    return result.stdout
