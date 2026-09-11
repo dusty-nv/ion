@@ -132,7 +132,12 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
                 style[key.replace('_','-')] = value
 
         if layer.rounded:
-            style['rx'] = style['ry'] = '10'
+            if not isinstance(layer.rounded, bool) and \
+               isinstance(layer.rounded, (int,float)):
+                radius = layer.rounded
+            else:
+                radius = 10
+            style['rx'] = style['ry'] = str(radius)
 
         # add bounding shape
         rect = ET.Element(svg_tag('rect'), rect_attrs)
@@ -142,29 +147,33 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
 
         # add title label
         label = getattr(layer, 'label', '')
-        fsize = getattr(layer, 'font_size', font_size)
-        fname = getattr(layer, 'font_family', None)
-        style = text_style | {'font-size': f'{fsize}px'}
 
         if not label:
             continue
 
-        if fname:
-            style['font-family'] = fname
+        
+        layer_font_name = getattr(layer, 'font_family', None)
+        layer_font_size = getattr(layer, 'font_size', font_size)
+        layer_style = text_style | {'font-size': f'{layer_font_size}px'}
+        line_height = 1.5 * layer_font_size
+
+        if layer_font_name:
+            layer_style['font-family'] = layer_font_name
         
         if getattr(layer, 'bold', False):
-            style['font-weight'] = '900'
+            layer_style['font-weight'] = '900'
 
         if hasattr(layer, 'padding'):
             layer_pad = layer.padding.get('top', layer.padding.get('y', None))
             if layer_pad is None: layer_pad = text_padding
-            layer_pad = max(layer_pad * 72 * 0.5 - fsize * 0.5, 8.0)
+            layer_pad = max(layer_pad * 72 * 0.5 - layer_font_size * 0.5, 8.0)
         else:
             layer_pad = text_padding
 
         lines = str(label).split('\n')
         cx = (bbox.x1 + bbox.x2) / 2.0
-        cy = bbox.y1 + layer_pad + fsize * 0.8
+        #cy = bbox.y1 + layer_font_size * 1.5
+        cy = bbox.y1 + layer_pad + layer_font_size * 0.8
 
         text = ET.Element(svg_tag('text'), {
             'x': f'{cx:.2f}',
@@ -173,9 +182,8 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
             'dominant-baseline': 'hanging',
             'class': 'cluster-label',
         })
-        text.set('style', css_styles(style))
-
-        line_height = 1.5 * fsize
+        
+        text.set('style', css_styles(layer_style))
 
         for i, line in enumerate(lines):
             tspan = ET.SubElement(text, svg_tag('tspan'), {
