@@ -39,10 +39,29 @@ __all__ = [
 # shared default styles
 DEFAULTS = NamedDict(
     fill = '#f7f7f7',
-    stroke = '#505765', #'#374151', '#6b7280'
-    font_color = '#363a44', #'#111827',
+    stroke = '#565e6d', #374151
+    font_color = '#393d48', #363a44
     font_size = 10.0,
     font = 'Helvetica',
+
+    cluster = dict(
+        font_size = 14.0,
+        font_color = '#555b6b', 
+        stroke_width = 2.0,
+        margin = dict(x=0.1, y=0.1),
+        padding = dict(x=0.20, y=0.18, top=0.5),
+    ),
+
+    node = dict(
+        margin = dict(x=0.15, y=0.1),
+        padding = dict(x=0.14, y=0.18),
+        stroke_width = 1.25,
+    ),
+
+    edge = dict(
+        arrow_size = 0.8,
+        stroke_width = 1.3,
+    ),
 )
 
 @dataclass
@@ -85,8 +104,8 @@ class Node:
     rounded: bool = True
     bold: bool = False
     font: str = DEFAULTS.font
-    font_size: float = None # n=10, c=14
-    font_color: str = DEFAULTS.font_color
+    font_size: float = None
+    font_color: str = None
 
     # sizing
     width: float = None
@@ -125,16 +144,23 @@ class Node:
         # default label font size
         if self.font_size is None:
             if self.cluster:
-                self.font_size = DEFAULTS.font_size * 1.4
+                self.font_size = DEFAULTS.cluster.font_size
             else:
                 self.font_size = DEFAULTS.font_size
+
+        # default label font color
+        if self.font_color is None:
+            if self.cluster:
+                self.font_color = DEFAULTS.cluster.font_color
+            else:
+                self.font_color = DEFAULTS.font_color
 
         # default border line width
         if self.stroke_width is None:
             if self.cluster: 
-                self.stroke_width = 2.0
+                self.stroke_width = DEFAULTS.cluster.stroke_width
             else: 
-                self.stroke_width = 1.25
+                self.stroke_width = DEFAULTS.node.stroke_width
 
         # change empty fill/stroke to 'none'
         if not self.stroke_width or self.stroke is None:
@@ -144,11 +170,11 @@ class Node:
             self.fill = 'none'
 
         # init padding + margins
-        def init_pad(pad, x=0, y=0, t=None):
+        def init_pad(pad, x=0, y=0, top=None):
             """Init padding/margin dicts"""
-            if t is None: t = y
+            if top is None: top = y
 
-            pad.setdefault('top', pad.get('y', t))
+            pad.setdefault('top', pad.get('y', top))
             pad.setdefault('x', x)
             pad.setdefault('y', y)
             pad.setdefault('left', pad.x)
@@ -166,9 +192,9 @@ class Node:
         else:
             self.padding = NamedDict(self.padding)
             if self.cluster:
-                init_pad(self.padding, x=0.20, y=0.18, t=0.5) # 0.75
+                init_pad(self.padding, **DEFAULTS.cluster.padding)
             else:
-                init_pad(self.padding, x=0.14, y=0.18)
+                init_pad(self.padding, **DEFAULTS.node.padding)
             
         # margin defaults
         if self.margin is None:
@@ -177,9 +203,9 @@ class Node:
         else:
             self.margin = NamedDict(self.margin)
             if self.cluster:
-                init_pad(self.margin, x=0.1, y=0.1)
+                init_pad(self.margin, **DEFAULTS.cluster.margin)
             else:
-                init_pad(self.margin, x=0.15, y=0.1)
+                init_pad(self.margin, **DEFAULTS.node.margin)
 
         # placement references
         if self.align:
@@ -349,8 +375,8 @@ class Edge:
     dashed: bool = False
     radius: float = 0.0
     stroke: str = DEFAULTS.stroke
-    stroke_width: float = 1.3
-    arrow_size: float = 0.8
+    stroke_width: float = DEFAULTS.edge.stroke_width
+    arrow_size: float = DEFAULTS.edge.arrow_size
 
     # ortho connectors
     ortho: str | dict = None
