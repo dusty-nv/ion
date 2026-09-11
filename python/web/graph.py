@@ -23,6 +23,7 @@ import subprocess
 from pathlib import Path
 from typing import Literal
 from jsonargparse import CLI
+from textwrap import indent, dedent
 
 from graphviz import Digraph as _Digraph
 from dataclasses import dataclass, field, replace, InitVar
@@ -37,10 +38,11 @@ __all__ = [
 
 # shared default styles
 DEFAULTS = NamedDict(
-    fill = '#ffffff',
-    stroke = '#374151',
-    font = 'Helvetica',
+    fill = '#f7f7f7',
+    stroke = '#505765', #'#374151', '#6b7280'
+    font_color = '#363a44', #'#111827',
     font_size = 10.0,
+    font = 'Helvetica',
 )
 
 @dataclass
@@ -83,7 +85,8 @@ class Node:
     rounded: bool = True
     bold: bool = False
     font: str = DEFAULTS.font
-    font_size: float = None
+    font_size: float = None # n=10, c=14
+    font_color: str = DEFAULTS.font_color
 
     # sizing
     width: float = None
@@ -103,11 +106,21 @@ class Node:
             if style == 'invis' or style == 'hidden':
                 self.fill = None
                 self.stroke = None
-                self.margin = dict(x=0, y=0, top=0)
-                self.padding = dict(self.margin)
+                if not self.margin:
+                    self.margin = dict(x=0, y=0, top=0)
+                if not self.padding:
+                    self.padding = dict(x=0, y=0, top=0)
         elif style and isinstance(style, dict):
             for k,v in style.items(): 
-                setattr(self, k, v)
+                attr = getattr(self, k, None)
+                if isinstance(attr, dict) and attr:
+                    setattr(self, k, v | attr)
+                else:
+                    setattr(self, k, v)
+
+        # text-only shapes
+        if self.shape is None:
+            self.shape = 'plain'
 
         # default label font size
         if self.font_size is None:
@@ -121,7 +134,14 @@ class Node:
             if self.cluster: 
                 self.stroke_width = 2.0
             else: 
-                self.stroke_width = 1.5
+                self.stroke_width = 1.25
+
+        # change empty fill/stroke to 'none'
+        if not self.stroke_width or self.stroke is None:
+            self.stroke = 'none'
+
+        if not self.fill:
+            self.fill = 'none'
 
         # init padding + margins
         def init_pad(pad, x=0, y=0, t=None):
@@ -194,24 +214,46 @@ class Node:
         return None
 
     @staticmethod
-    def Multiline(text: str, line_break: float=5.0, left_margin: float=5.0) -> str:
+    def Multiline(text: str, line_break: float=5.0, margin: float=10.0, width: float=None, escape: bool=True) -> str:
         """Convert a node label with multiple lines (\n) into an HTML table."""
         lines = text.splitlines() or [text]
         rows = []
 
-        for i, line in enumerate(lines):
-            rows.append(f'''
-                <TR>
-                    <TD WIDTH="{left_margin}"></TD>
-                    <TD ALIGN="CENTER" VALIGN="MIDDLE">{String.escape_html(line)}</TD>
-                </TR>'''
-            )
-            if i != len(lines) - 1:
-                rows.append(f'    <TR><TD HEIGHT="{line_break}"></TD></TR>')
+        if width is not None:
+            widths = f"WIDTH=\"{width}\""
+        else:
+            widths = ''
 
-        return "<\n  <TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"0\" CELLSPACING=\"0\">\n" + \
-            "\n".join(rows) + \
-            "\n  </TABLE>\n>"
+        if margin:
+            spacer = f'<TD WIDTH="{margin}"></TD>\n' + ' ' * 20
+        else:
+            spacer = ''
+
+        def fmt(text):
+            return indent(dedent(text), '    ')
+
+        header = f'<\n  <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0" {widths}>\n'
+
+        for i, line in enumerate(lines):
+            if escape:
+                line = String.escape_html(line)
+                
+            rows.append(fmt(f'''
+                <TR>
+                    {spacer}<TD ALIGN="CENTER" VALIGN="MIDDLE" {widths}>{line}</TD>
+                </TR>'''
+            ))
+
+            if i != len(lines) - 1:
+                rows.append(fmt(f'''
+                    <TR>
+                        <TD HEIGHT="{line_break}"></TD>
+                    </TR>'''
+                ))
+
+        html = header + "\n".join(rows) + "\n  </TABLE>\n>"
+        log.debug(f"Generated multi-line HTML label:  {html}")
+        return html
 
     @property
     def cluster(self) -> bool:
@@ -263,7 +305,9 @@ class Node:
         """
         styles = []
 
-        if not self.fill and not self.stroke and not self.label:
+        if (not self.fill or self.fill == 'none') and \
+           (not self.stroke or self.stroke == 'none') and \
+           (not self.label):
             styles.append('invis')
 
         if self.fill: styles.append('filled')
@@ -293,10 +337,12 @@ class Edge:
     src: str
     dst: str
     label: str = ''
-    
+    label_pos: dict = field(default_factory=dict)
+
     # label styles
     font: str = DEFAULTS.font
     font_size: float = DEFAULTS.font_size
+    font_color: str = DEFAULTS.font_color
 
     # line styles 
     dir: str='forward'
@@ -313,6 +359,14 @@ class Edge:
     scale: InitVar[float] = None
 
     def __post_init__(self, axis: str, offset: float, scale: float, **kwargs) -> None:
+        self.label_pos = NamedDict(self.label_pos)
+        self.label_pos.setdefault('side', 'head')
+        self.label_pos.setdefault('angle', 0.0)
+        self.label_pos.setdefault('radius', 0.0)
+        
+        if self.dir is None:
+            self.dir = 'none'
+
         if self.ortho:
             if isinstance(self.ortho, str):
                 self.ortho = NamedDict(axis=self.ortho, offset=offset, scale=scale)
@@ -345,9 +399,6 @@ class Edge:
 
             if self.ortho.offset is None: 
                 self.ortho.offset = 0.0
-
-        if self.dir is None:
-            self.dir = 'none'
 
     @property
     def styles(self):
@@ -436,7 +487,9 @@ class GridLayout:
                     child.y += -min_y
 
         if not node.width or not node.height:
-            node.width, node.height = self.resolve_size(node)
+            width, height = self.resolve_size(node)
+            if not node.width: node.width = width
+            if not node.height: node.height = height
             log.debug(f"Resolved size '{node.name}' {node.size}")
 
         for dir in ('after', 'below'):
@@ -587,6 +640,7 @@ class Digraph(_Digraph):
             fillcolor=node.fill,
             fontname=node.font,
             fontsize=str(node.font_size),
+            fontcolor=str(node.font_color),
             penwidth = str(node.stroke_width),
             margin=f'{node.padding.x},{node.padding.y}', # label margin
             pos=POS(*node.global_pos),
@@ -613,6 +667,7 @@ class Digraph(_Digraph):
             constraint = 'false',
             fontname=edge.font,
             fontsize=str(edge.font_size),
+            fontcolor=str(edge.font_color),
             arrowsize = str(edge.arrow_size),
             penwidth = str(edge.stroke_width),
             color = edge.stroke,
@@ -620,11 +675,13 @@ class Digraph(_Digraph):
         )
 
         if edge.label:
-            attrs['label'] = f"""<
+            attrs['labelangle'] = str(edge.label_pos.angle)
+            attrs['labeldistance'] = str(edge.label_pos.radius)
+            attrs[f'{edge.label_pos.side}label'] = f"""<
             <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
                 <TR><TD>{edge.label}</TD></TR>
             </TABLE>
-            >""" #  BGCOLOR="#ffffff"
+            >"""
 
         # lookup src and dst nodes
         def resolve_port(key, update_edge):
@@ -800,10 +857,10 @@ class Digraph(_Digraph):
         svg = Digraph.subpipe(self, format='svg')
 
         def gather(cluster: Cluster):
-            clusters = [cluster]
+            if 'invis' in cluster.styles: clusters = []
+            else: clusters = [cluster]
             for node in cluster.nodes:
                 if not node.cluster: continue
-                if 'invis' in node.styles: continue
                 clusters.extend(gather(node))
             return clusters
 
