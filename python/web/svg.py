@@ -157,17 +157,21 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
         if not label:
             continue
 
-        
+        # collate text styles
         layer_font_name = getattr(layer, 'font_family', None)
         layer_font_size = getattr(layer, 'font_size', font_size)
-        layer_style = text_style | {'font-size': f'{layer_font_size}px'}
-        line_height = 1.5 * layer_font_size
+        layer_font_color = getattr(layer, 'font_color', None)
+
+        style = text_style | {'font-size': f'{layer_font_size}px'}
 
         if layer_font_name:
-            layer_style['font-family'] = layer_font_name
+            style['font-family'] = layer_font_name
         
+        if layer_font_color: 
+            style['fill'] = layer_font_color
+
         if getattr(layer, 'bold', False):
-            layer_style['font-weight'] = '900'
+            style['font-weight'] = '900'
 
         if hasattr(layer, 'padding'):
             layer_pad = layer.padding.get('top', layer.padding.get('y', None))
@@ -176,11 +180,13 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
         else:
             layer_pad = text_padding
 
+        # split multi-line labels
         lines = str(label).split('\n')
-        cx = (bbox.x1 + bbox.x2) / 2.0
-        #cy = bbox.y1 + layer_font_size * 1.5
-        cy = bbox.y1 + layer_pad + layer_font_size * 0.8
+        line_height = 1.5 * layer_font_size
 
+        cx = (bbox.x1 + bbox.x2) / 2.0
+        cy = bbox.y1 + layer_pad + layer_font_size * 0.8
+        
         text = ET.Element(svg_tag('text'), {
             'x': f'{cx:.2f}',
             'y': f'{cy:.2f}',
@@ -189,8 +195,9 @@ def svg_add_layers(svg: str, layers, *, insert: str=None,
             'class': 'cluster-label',
         })
         
-        text.set('style', css_styles(layer_style))
+        text.set('style', css_styles(style))
 
+        # <tspan> for each line of text
         for i, line in enumerate(lines):
             tspan = ET.SubElement(text, svg_tag('tspan'), {
                 'x': f'{cx:.2f}',
@@ -245,8 +252,7 @@ def svg_convert(
     input: str | Path,
     output: Optional[str | Path] = None,
     *,
-    dpi_x: Optional[float] = None,
-    dpi_y: Optional[float] = None,
+    dpi: Optional[float|tuple] = None,
     x_zoom: Optional[float] = None,
     y_zoom: Optional[float] = None,
     zoom: Optional[float] = None,
@@ -312,41 +318,47 @@ def svg_convert(
     RsvgConvertError
         If conversion fails.
     """
-    if shutil.which("rsvg-convert") is None:
-        raise FileNotFoundError("Please 'apt install librsvg2-bin'")
+    if shutil.which('rsvg-convert') is None:
+        raise FileNotFoundError("Please 'apt install librsvg2-bin' before using svg_convert()")
 
     input = str(input)
-    cmd = ["rsvg-convert"]
+    cmd = ['rsvg-convert']
 
     def add_opt(flag: str, value):
         if value is not None:
             cmd.extend([flag, str(value)])
 
-    add_opt("-d", dpi_x)
-    add_opt("-p", dpi_y)
-    add_opt("-x", x_zoom)
-    add_opt("-y", y_zoom)
-    add_opt("-z", zoom)
-    add_opt("-w", width)
-    add_opt("-h", height)
-    add_opt("--top", top)
-    add_opt("--left", left)
-    add_opt("--page-width", page_width)
-    add_opt("--page-height", page_height)
-    add_opt("-f", format)
-    add_opt("-i", export_id)
-    add_opt("-l", accept_language)
-    add_opt("-b", background_color)
-    add_opt("-s", stylesheet)
+    if isinstance(dpi, (tuple,list,set)):
+        dpi_x, dpi_y = dpi
+    else:
+        dpi_x = dpi_y = dpi
+
+    add_opt('-d', dpi_x)
+    add_opt('-p', dpi_y)
+    add_opt('-x', x_zoom)
+    add_opt('-y', y_zoom)
+    add_opt('-z', zoom)
+    add_opt('-w', width)
+    add_opt('-h', height)
+    add_opt('--top', top)
+    add_opt('--left', left)
+    add_opt('--page-width', page_width)
+    add_opt('--page-height', page_height)
+    add_opt('-f', format)
+    add_opt('-i', export_id)
+    add_opt('-l', accept_language)
+    add_opt('-b', background_color)
+    add_opt('-s', stylesheet)
+
     if keep_aspect_ratio:
-        cmd.append("-a")
+        cmd.append('-a')
     if unlimited:
-        cmd.append("-u")
+        cmd.append('-u')
 
     cmd.append(input)
 
     if output is not None:
-        cmd.extend(["-o", str(output)])
+        cmd.extend(['-o', str(output)])
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
             raise RuntimeError(
@@ -357,8 +369,8 @@ def svg_convert(
 
     result = subprocess.run(cmd, capture_output=True)
     if result.returncode != 0:
-        stderr = result.stderr.decode("utf-8", errors="replace").strip()
-        stdout = result.stdout.decode("utf-8", errors="replace").strip()
+        stderr = result.stderr.decode('utf-8', errors='replace').strip()
+        stdout = result.stdout.decode('utf-8', errors='replace').strip()
         raise RuntimeError(
             f"rsvg-convert failed with code {result.returncode}: "
             f"{stderr or stdout}"
