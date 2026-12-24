@@ -18,6 +18,7 @@ def main():
     parser = ArgumentParser(description="Deploy web services & site builder")
     parser.add_argument('--config', action='config')
     parser.add_class_arguments(SiteBuilder, 'build')
+    parser.add_class_arguments(Webserver, 'server')
     logging.arg_parser(parser, prefix='log.')
 
     cfg = parser.parse_args()
@@ -35,8 +36,14 @@ def main():
     if cfg.build.mode != SiteBuilder.OFF:
         builder = SiteBuilder(**vars(cfg.build))
         builder.build()
-        #bundler.watch()
 
+        if cfg.build.mode == SiteBuilder.WATCH: 
+            builder.watch_async()
+
+    if cfg.server.mode != Webserver.OFF:
+        cfg.server.mounts.setdefault('/', builder.outputs['root'])
+        server = Webserver(**vars(cfg.server))
+        server.run()
 
 if __name__ == "__main__":
     main()

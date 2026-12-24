@@ -1,74 +1,102 @@
 """
-FastAPI + uvicorn server for local web development and site building.
-
-    uvicorn ion.web:app --reload
-    python -m ion.web.server
-
-See the auth & bundler modules for configuring login test credentials, 
-configuring mounted directories, and defining additional endpoint routes.
+Modular webserver and REST API host for local web development and site building.
 """
 import os
 import sys
 import uvicorn
 
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from fastapi.staticfiles import StaticFiles
-from jsonargparse import ArgumentParser
-
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 from ion import logging, pformat
-from ion.web import SiteBuilder
+from enum import Enum
 
 
 class Webserver:
     """
-    Configure web hosting environment and create server application.
+    Configure web hosting environment and instantiate local webserver.
+    In STATIC mode, a simple http.server mounts static web content.
+    In DYNAMIC mode, a dynamic FastAPI webapp + Unicorn serves endpoint routes.
+    See the ion.web.auth module for configuring gated login credentials.
     """
-    def __init__(self, mounts={}, routers=[], builder=True, watch=True, **kwargs):
+    class Mode(str, Enum):
+        off = 'off'         # disable webserver
+        static = 'static'   # simple http.server
+        dynamic = 'dynamic' # FastAPI / uvicorn
+
+    OFF = Mode.off
+    STATIC = Mode.static
+    DYNAMIC = Mode.dynamic
+
+    def __init__(self, mode: Mode=Mode.off, host: str='127.0.0.1', port: int=8000,
+                 mounts: dict = {}, routes: list = [], **kwargs):
         """
-        Initialize a FastAPI app instance – adding routes, endpoints, and mounted
-        directories that are defined.  By default the SiteBuilder will bundle and
-        distribute the served contents, and watch for modifications to recompile.
+        Configure a webserver environment for serving static web content with http.server
+        or a dynamic webapp with FastAPI + uvicorn and user-defined routes & endpoints.
+
+        Args:
+            mode: Use 'off' to disable, 'static' for file serving, or 'dynamic' for webapps.
+            host: Network host address to bind.
+            port: Network host port to bind.
+            mounts: Mounted directories from web route -> host path mappings.
+            routes: API request endpoint routers.
         """
-        self.app = FastAPI()
-        self.log = logging.getLogger('uvicorn.error')  # https://stackoverflow.com/a/77007723
+        self.mode = mode
+        self.host = host
+        self.port = port
+        self.mounts = mounts
 
-        # include subrouters
-        for router in site_routers.values():
-            app.include_router(router)
+        # dynamic webapp instance
+        if self.mode == Webserver.DYNAMIC:
+            self.app = FastAPI()
+            
+            for router in routes.values():
+                app.include_router(router)
 
-        # setup mounts containing data and static files
-        for k,v in mounts.items():
-            app.mount(k, StaticFiles(directory=v, html=True))
+            for k,v in mounts.items():
+                app.mount(k, StaticFiles(directory=v, html=True))
 
-        # dump configured server environment
-        log.info(f"Server configuration:\n\n{pformat(dict(mounts=mounts))}\n")
-
-        # start the site bundler
-        if builder:
-            self.builder = SiteBuilder(**kwargs)
-            if watch: builder.watch_async()
+            # https://stackoverflow.com/a/77007723
+            self.log = logging.getLogger('uvicorn.error')
         else:
-            self.builder = False
+            self.log = logging.getLogger('ion.web.server')  
+                        
+        self.log.info(f"Server configuration:\n\n{str(self)}\n")
 
-    def run_uvicorn(self, **kwargs):
+    def run(self, **kwargs):
         """ 
-        Start uvicorn WSGI instance serving the FastAPI app endpoints. 
-        Note that this function does not return until termination.
-
-        Any kwargs are passed to `uvicorn.run()`, and by default
-        the host address is set to `127.0.0.1:8000`.
+        Start http.server or uvicorn WSGI instance depending on mode.
+        Any kwargs are passed to `uvicorn.run()` or `http.server`
         """
-        kwargs.setdefault('host', '127.0.0.1')
-        kwargs.setdefault('port', 8000)
+        host = kwargs.pop('host', self.host)
+        port = kwargs.pop('port', self.port)
 
-        uvicorn.run(app, host='127.0.0.1', port=8000)
+        if self.mode == Webserver.STATIC:
+            dir = self.mounts.setdefault('/', os.getcwd())
+            log = self.log
+
+            class HTTPRequestHandler(SimpleHTTPRequestHandler):
+                def __init__(self, *args, **kwargs):
+                    super().__init__(*args, directory=dir, **kwargs)
+
+                def log_message(self, format, *args):
+                    msg = f"{self.client_address[0]}:{self.client_address[1]} – {(format % args).translate(self._control_char_table)}"
+                    if getattr(self, '_log_is_error', False): log.error(msg)
+                    else: log.info(msg)
+
+            httpd = HTTPServer((host, port), HTTPRequestHandler, **kwargs)
+            log.info(f"Serving {dir} @ http://{host}:{port}")
+            httpd.serve_forever()
+            
+        elif self.mode == Webserver.DYNAMIC:
+            uvicorn.run(app, host=host, port=port, **kwargs)
 
     @staticmethod
     def auto_instance(modules=['uvicorn'], **kwargs):
         """
-        Automatically initialize a Webserver app if launched by one of
+        Automatically initialize a FastAPI app if launched by one of
         the specified modules (or any module if `modules=None`), then
-        returning a `(webserver, app)` tuple that uvicorn/ect can run.
+        returning a `(webserver, app)` tuple that uvicorn can run.
         """
         if modules:
             try: mod = os.path.basename(sys.modules['__main__'].__file__) 
@@ -78,27 +106,12 @@ class Webserver:
         instance = WebServer(**kwargs)
         return instance, instance.app 
 
-    @staticmethod
-    def arg_parser(parser=None, **kwargs):
+    def __str__(self):
         """
-        Construct command-line arguments that get used by `ion.web` entrypoint,
-        or by other modules that want to add these options to their CLI parsers.
+        Generate string representation of builder configuration state.
         """
-        if parser is None:
-            parser = ArgumentParser(description="Run uvicorn webserver", **kwargs)
-            parser.add_argument('--host', type=str, default='127.0.0.1')
-            parser.add_argument('--port', type=int, default=8000)
-
-        return parser
-
-    @staticmethod
-    def main(args):
-        """
-        Launch the server from CLI arguments populated by above.
-        This function does not return until process termination.
-        """
-        server = Webserver()
-        server.run_uvicorn(**args)
+        return pformat(dict(mode=self.mode, host=self.host, 
+                            port=self.port, mounts = self.mounts))
 
 
 # app global (only start from uvicorn)
@@ -108,4 +121,4 @@ webserver, app = Webserver.auto_instance()
 if __name__ == '__main__':
     if webserver is None:
         webserver, app = Webserver.auto_instance(None)
-        webserver.run_uvicorn()
+        webserver.run()
