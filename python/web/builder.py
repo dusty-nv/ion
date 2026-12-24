@@ -66,8 +66,8 @@ class SiteBuilder:
         along with media & assets that are prepared for distribution on the server.
 
         Args:
-            mode:    Builder mode — use 'off' to disable, 'on' to build once,
-                     or 'watch' to rebuild when source files are modified.
+            mode:    Use 'off' to disable, 'on' to build once, 
+                     or 'watch' to rebuild on source modifications.
             inputs:  Source directory path(s) or content specifications.
                      HTML, CSS, JS, Markdown, and asset directories may be included.
             outputs: Output destination path(s) for the generated site or bundled assets.
@@ -565,27 +565,25 @@ class SiteBuilder:
 
         if self.inotify is None:
             self.inotify = INotify()
-            
-            for source in self.sources.values():
-                subdirs = [os.path.join(source, x) for x in os.listdir(source)]
-                subdirs = [x for x in subdirs if os.path.isdir(x)] + [source]
+            descriptors = []
 
-                for dir in subdirs:
-                    self.inotify.add_watch(dir, 
+            #subdirs = [os.path.join(source, x) for x in os.listdir(source)]
+            #subdirs = [x for x in subdirs if os.path.isdir(x)] + [source]
+
+            for sources in self.sources.values():
+                for source in sources.values():
+                    descriptors.append(source)
+                    self.inotify.add_watch(source, 
                         INotifyFlags.CREATE | INotifyFlags.MODIFY | INotifyFlags.DELETE |
                         INotifyFlags.MOVED_TO | INotifyFlags.MOVED_FROM
                     )
 
-            log.info(f"Bundler watching these source directories for changes:\n\n{pformat(list(self.sources.values()))}\n")
+            log.info(f"Builder watching these sources for changes:\n\n{pformat(descriptors)}\n")
 
         while True:
             events = self.inotify.read(timeout=timeout)
-
-            if events:
-                self.build()
-
-            if timeout is not None:
-                return
+            if events: self.build()
+            if timeout is not None: return
 
     def watch_async(self):
         """
@@ -597,6 +595,7 @@ class SiteBuilder:
 
         self.thread = threading.Thread(target=self.watch, daemon=True)
         self.thread.start()
+        time.sleep(0.25)
 
     def __str__(self):
         """
