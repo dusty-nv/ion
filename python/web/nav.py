@@ -3,21 +3,22 @@ import re
 
 from pathlib import Path
 from .url import slugify
-from ion import logging, NamedDict, String
 from html import escape as escape_html
-
+from ion import logging, pformat, NamedDict, String
 
 HEADING_RE = re.compile(r'<h([1-6])([^>]*)>(.*?)</h\1>', re.S)
 SKIP_BLOCK_RE = re.compile(r'(<(pre|code|script|style)\b.*?>.*?</\2>)', re.S | re.I)
 
 
-def extract_headings(tokens, headings: list[dict] = [], slugs: dict[str, int] = {}, index: int=0) -> dict:
+def extract_headings(tokens, headings: list[dict]=None, slugs: dict[str, int]=None, index: int=0) -> dict:
     """
     Extract section headings from a parsed markdown-it token stream,
     assign them unique IDs and insert them into the list of headings.
     """
+    headings = headings or []
+    slugs = slugs or {}
     order = 0
-    
+        
     for i, tok in enumerate(tokens):
         if tok.type != 'heading_open':
             continue
@@ -30,7 +31,8 @@ def extract_headings(tokens, headings: list[dict] = [], slugs: dict[str, int] = 
         id = tok.meta.get('id', None)
         short = tok.meta.get('short_title', tok.meta.get('short-title', None))
         title = inline.content.strip()
-        level = int(tok.tag[1])
+        nav_level = int(tok.meta.get('nav_level', tok.meta.get('nav-level', tok.tag[1])))
+        level = int(tok.meta.get('level', nav_level)) 
         slug = id or slugify(short or title, used=slugs)
         anchor = id or file_anchor(index, slug)
         classes = tok.meta.get('class', tok.meta.get('classes', None))
@@ -41,13 +43,19 @@ def extract_headings(tokens, headings: list[dict] = [], slugs: dict[str, int] = 
 
         tok.attrSet('id', anchor)
         
-        headings.append(NamedDict(level=level, classes=classes,  
-                title=title, short_title=short, slug=slug,
-                file_index=index, order=order, anchor=anchor))
+        headings.append(NamedDict(level=level, nav_level=nav_level,  
+            classes=classes, title=title, short_title=short,
+            slug=slug, file_index=index, order=order, anchor=anchor))
 
         order += 1
 
     return headings
+
+def find_heading(headings: list[dict], id: str) -> dict:
+    for heading in headings:
+        if heading['anchor'] == id:
+            return heading
+    raise RuntimeError(f"Could not find heading with id='{id}'")
 
 def build_nav(headings: list[NamedDict]) -> str:
     if not headings:
@@ -62,12 +70,12 @@ def build_nav(headings: list[NamedDict]) -> str:
     # This version assumes levels are real heading levels (h2/h3/etc).
     # It normalizes them so the first heading becomes level 1.
 
-    min_level = min(h["level"] for h in headings)
+    min_level = min(h["nav_level"] for h in headings)
     norm = []
     for h in headings:
         norm.append({
             **h,
-            "level": h["level"] - min_level + 1,
+            "nav_level": h["nav_level"] - min_level + 1,
         })
 
     def render(items, start_index=0):
@@ -76,14 +84,14 @@ def build_nav(headings: list[NamedDict]) -> str:
 
         while i < len(items):
             h = items[i]
-            level = h["level"]
+            level = h["nav_level"]
             title = escape_html(h.get("short_title") or h["title"])
             anchor = escape_html(h["anchor"])
 
             # Find children: all immediately following headings with greater level
             children = []
             j = i + 1
-            while j < len(items) and items[j]["level"] > level:
+            while j < len(items) and items[j]["nav_level"] > level:
                 children.append(items[j])
                 j += 1
 
@@ -171,7 +179,7 @@ def build_toc(headings: list[dict]) -> str:
     rows.append("</div></section>")
     return '\n'.join(rows)
 
-def wrap_sections(html: str) -> str:
+def wrap_sections(html: str, headings: list[dict]) -> str:
     out = []
     pos = 0
     stack = []
@@ -180,12 +188,12 @@ def wrap_sections(html: str) -> str:
         chunk_start, chunk_end = skip.start(), skip.end()
         chunk = html[pos:chunk_start]
 
-        out.append(wrap_heading_region(chunk, stack))
-
+        out.append(wrap_heading_region(chunk, stack, headings))
         out.append(skip.group(1))
+
         pos = chunk_end
 
-    out.append(wrap_heading_region(html[pos:], stack))
+    out.append(wrap_heading_region(html[pos:], stack, headings))
 
     while stack:
         out.append('</section>')
@@ -193,14 +201,25 @@ def wrap_sections(html: str) -> str:
 
     return "".join(out)
 
-def wrap_heading_region(text: str, stack: list[int]) -> str:
+def wrap_heading_region(text: str, stack: list[int], headings: list[dict]) -> str:
     out = []
     pos = 0
 
     for m in HEADING_RE.finditer(text):
-        level = int(m.group(1))
+        try:
+            id = m.group(0).split('id="')[1].split('"')[0]
+            heading = find_heading(headings, id)
+        except Exception as err:
+            raise RuntimeError(f"{err}\nHeading HTML: {m.group(0)}")
+
+        if heading['level'] != heading['nav_level']:
+            level = heading['level']
+        else:
+            level = int(m.group(1))
 
         out.append(text[pos:m.start()])
+
+        log.info(f"LEVEL {level} {m.group(0)} {m.group(1)} {text[pos:m.start()]}")
 
         while stack and stack[-1] >= level:
             out.append('</section>')

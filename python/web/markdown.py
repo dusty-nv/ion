@@ -69,8 +69,8 @@ def config_markdown() -> MarkdownIt:
     log.debug(f"markdown-it configuration:\n\n{pformat(dump_markdown_config(md))}\n")
     return md
 
-def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = {}, 
-                    index: int=0, slugs: dict[str, int] = {}, headings: list[dict] = []):
+def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = None, 
+                    index: int=0, slugs: dict[str, int] = None, headings: list[dict] = None):
     """
     Load & render a Markdown file to HTML, returning a dictionary containing 
     metadata along with the rendered HTML and navigation + TOC structure.
@@ -86,7 +86,7 @@ def render_markdown(input: str | Path, md: MarkdownIt = None, env: dict = {},
     html = md.renderer.render(tokens, md.options, env)
     html = external_link_targets(html)
     html = copy_image_assets(html, doc.path, Path('dist') / 'assets')
-    html = wrap_sections(html)
+    html = wrap_sections(html, headings)
     html = html.replace('<table>', '<div class="table-responsive"><table class="table table-sm table-bordered">')
     html = html.replace('</table>', '</table></div>')
     html = f'<article class="doc-file" data-source="{escape_url(Path(doc.path).name)}">{html}</article>'
