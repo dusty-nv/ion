@@ -1,7 +1,8 @@
 /************************************************************************
  * Multimedia figure & caption layouts
  ************************************************************************/
-figure.figure-sm, figure.figure-md, figure.figure-lg, figure.figure-xl {
+figure.figure-sm, figure.figure-md, figure.figure-lg, 
+figure.figure-xm, figure.figure-xl, figure.figure-full {
   max-width: 75%;
   height: auto;
   display: block;
@@ -11,10 +12,14 @@ figure.figure-sm, figure.figure-md, figure.figure-lg, figure.figure-xl {
 figure.figure-sm { max-width: 60%; }
 figure.figure-md { max-width: 75%; }
 figure.figure-lg { max-width: 85%; }
+figure.figure-xm { max-width: 90%; }
 figure.figure-xl { max-width: 95%; }
+figure.figure-full { max-width: 100%; }
 
 @media (max-width: 991.98px) {
-  figure.figure-md, figure.figure-lg, figure.figure-xl { 
+  figure.figure-md, figure.figure-lg, 
+  figure.figure-xm, figure.figure-xl, 
+  figure.figure-full { 
     max-width: 95%; 
   }
 
@@ -56,5 +61,10 @@ figure.figure-fit video {
 }
 
 figure.figure-fit figcaption {
+  width: 100%;
+}
+
+/* full-width figures */
+figure.figure-full img, figure.figure-full video {
   width: 100%;
 }

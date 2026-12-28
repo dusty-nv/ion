@@ -6,6 +6,8 @@
   --shadow-md: 5px 5px 15px 0px rgba(0, 0, 0, 0.5);
   --shadow-sm: 5px 5px 10px 0px rgba(0, 0, 0, 0.25);
   --shadow-xs: 5px 5px 5px 0px rgba(0, 0, 0, 0.15);
+  --shadow-ms: 5px 5px 2px 0px rgba(0, 0, 0, 0.2);
+  --shadow-ns: 5px 5px 2px 0px rgba(0, 0, 0, 0.1);
 }
 
 /* drop shadows in various sizes */
