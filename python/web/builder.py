@@ -118,11 +118,8 @@ class SiteBuilder:
             build_outputs[source_dir] = output_dir
 
         for ext in self.EXTENSIONS:
-            if ext not in self.sources or not self.sources[ext]: 
-                continue
-
             outputs = self.build_sources(
-                sources=self.sources[ext], 
+                sources=self.sources.get(ext, {}),
                 outputs=self.output_path(ext=ext),
                 filters=self.filters + [f'=*.{ext}'],
                 **build_context
@@ -141,7 +138,7 @@ class SiteBuilder:
         log.info(f"Done building, generated {len(self.flatten(build_outputs))} files:\n\n{pformat(build_outputs)}\n")
         return build_outputs
 
-    def build_sources(self, sources: dict={}, outputs: str|dict=None, filters: list[str]=[], **kwargs):
+    def build_sources(self, sources: dict={}, outputs: str|dict=None, filters: list=[], **kwargs):
         """
         Apply jinja templates to build sources and generate outputs for distribution.
         Any kwargs are forwarded to template parameters referenced by project configs. 
@@ -150,9 +147,21 @@ class SiteBuilder:
         source_map = {}
         output_map = {}
 
+        filters = to_list(filters, copy=True)
+
+        if not sources: 
+            return source_map
+
         for resource, path in sources.items():
-            path = Path(path) #name = path.stem
+            path = Path(path) 
             source_map[resource] = path.read_text(encoding='utf-8')
+
+            if resource != path.name and path.name not in source_map: 
+                source_map[path.name] = source_map[resource]
+                for filter in filters:
+                    if filter.endswith(resource):
+                        filters.append(f"{filter[0]}{path.name}")
+                        break
 
         env = jinja2.Environment(
             loader = DictLoader(source_map),
@@ -160,7 +169,7 @@ class SiteBuilder:
             autoescape=jinja2.select_autoescape()
         )
 
-        templates = env.list_templates(filter_func=lambda x: self.filter(x, to_list(filters)))
+        templates = env.list_templates(filter_func=lambda x: self.filter(x, filters))
 
         if not templates:
             return output_map
@@ -201,8 +210,7 @@ class SiteBuilder:
             'PAGE_CSS': md.css,
         }
 
-        templates = to_list(md.doc.meta.get('templates', 
-            md.doc.meta.get('template', 'ion/web.html')))
+        templates = to_list(md.doc.meta.get('templates', md.doc.meta.get('template', 'ion/web.html')))
 
         for template in templates: 
             if template not in self.sources.html:
@@ -255,7 +263,7 @@ class SiteBuilder:
         Determine what ancillary and intermediate build sources should be filtered
         from the final output, based on the input specifications and blacklist.
         """
-        exclude = to_list(blacklist, copy=True) + [f'-{PACKAGE_NAME}/*']
+        filters = to_list(blacklist, copy=True) + [f"-{PACKAGE_NAME}/*"]
 
         # check if this resource resides under a specified input directory
         def is_input(resource, path):
@@ -276,10 +284,10 @@ class SiteBuilder:
         for ext, targets in sources.items():
             for resource, path in targets.items():
                 if is_input(resource, path): continue
-                if resource in exclude or path in exclude: continue
-                exclude.append(resource)
+                if resource in filters or path in filters: continue
+                filters.append(f"-{resource}")
 
-        return exclude
+        return filters
 
     def filter(self, path, filters):
         """
@@ -419,7 +427,7 @@ class SiteBuilder:
                             if resource:
                                 name = os.path.join(resource, match.name) 
                             else:
-                                name = match.name # f'{resource}::{match.name}'
+                                name = os.path.relpath(str(match), rpath) # match.name f'{resource}::{match.name}'
                             if match.is_file():
                                 output.setdefault(match.suffix[1:], {})[name] = str(match)
                 else:
@@ -565,20 +573,28 @@ class SiteBuilder:
 
         if self.inotify is None:
             self.inotify = INotify()
-            descriptors = []
+            paths = self.inputs.copy()
 
             #subdirs = [os.path.join(source, x) for x in os.listdir(source)]
             #subdirs = [x for x in subdirs if os.path.isdir(x)] + [source]
 
             for sources in self.sources.values():
                 for source in sources.values():
-                    descriptors.append(source)
-                    self.inotify.add_watch(source, 
+                    paths.append(source)
+
+            for path in paths:
+                if path.endswith('*'):
+                    path = path[:-1]
+                    
+                try:
+                    self.inotify.add_watch(path, 
                         INotifyFlags.CREATE | INotifyFlags.MODIFY | INotifyFlags.DELETE |
                         INotifyFlags.MOVED_TO | INotifyFlags.MOVED_FROM
                     )
+                except Exception as err:
+                    log.error(f"Builder failed to watch path: {path}\n\t{err}")
 
-            log.info(f"Builder watching these sources for changes:\n\n{pformat(descriptors)}\n")
+            log.info(f"Builder watching these sources for changes:\n\n{pformat(paths)}\n")
 
         while True:
             events = self.inotify.read(timeout=timeout)
