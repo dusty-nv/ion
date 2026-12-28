@@ -7,7 +7,7 @@ import uvicorn
 
 from fastapi import FastAPI, APIRouter
 from fastapi.staticfiles import StaticFiles
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from ion import logging, pformat
 from enum import Enum
 
@@ -84,7 +84,7 @@ class Webserver:
                     if getattr(self, '_log_is_error', False): log.error(msg)
                     else: log.info(msg)
 
-            httpd = HTTPServer((host, port), HTTPRequestHandler, **kwargs)
+            httpd = ThreadingHTTPServer((host, port), HTTPRequestHandler, **kwargs)
             log.info(f"Serving {dir} @ http://{host}:{port}")
             httpd.serve_forever()
             
