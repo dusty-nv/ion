@@ -5,7 +5,15 @@
  
 {% include "ion/filters.css" %}
 
+{% include "ion/blocks.css" %}
+
+{% include "ion/breaks.css" %}
+
 {% include "ion/text.css" %}
+
+{% include "ion/lists.css" %}
+
+{% include "ion/tables.css" %}
 
 {% include "ion/images.css" %}
 
@@ -19,9 +27,14 @@
 
 {% include "ion/admons.css" %}
 
+{% include "ion/quotes.css" %}
+
+{% include "ion/subpanels.css" %}
+
 {{ HIGHLIGHT_CSS }}
 
 @media screen {
   {% include "ion/panels.css" %}
+  {% include "ion/sections.css" %}
   {% include "ion/navtree.css" %}
 }

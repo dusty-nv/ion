@@ -1,0 +1,17 @@
+/**************************************************************************
+ * Nested subpanels that typically contain other blocks
+ **************************************************************************/
+.subpanel { 
+  background: var(--block-bg-g); 
+  padding: 0.5em 0.5em 0.1em 0.75em; 
+  margin-bottom: 10px;
+}
+
+.subpanel.fit {
+  width: fit-content;
+  padding-right: 1em;
+}
+
+.subpanel.detent {
+  ul, ol { padding-left: 0.97em; }
+}

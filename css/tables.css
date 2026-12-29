@@ -1,0 +1,15 @@
+/************************************************************************
+ * Table layout & formatting (<th> <tr> <td>)
+ ************************************************************************/
+.table > thead > tr > th {
+  background-color: #3c495c;
+  color: var(--bs-body-color);
+  font-size: 1.075rem;
+  padding: 0.3rem 0.25rem;
+  border: 1px solid #4c5a6e;
+  border-bottom: 2px solid #758baa;
+}
+
+.table > tbody > tr > td {
+  padding: 0.25rem 0.35rem 0.25rem 0.6rem;
+}

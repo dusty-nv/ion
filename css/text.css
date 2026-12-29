@@ -13,3 +13,103 @@ h1, h2, h3, h4, h5, h6 {
 @media (max-width: 991.98px) {
   .section > p + ul { padding-right: 2.5rem; }
 }
+
+/* text body & link colors */
+[data-bs-theme="light"], [data-bs-theme="dark"] {
+  --text-body: var(--bs-body-color); /*#dee2e6;*/
+  --text-link: var(--bs-link-color); /*#6ea8fe;*/
+  --text-dim: #d1d5d9;  
+}
+
+/* adjustable brightness */
+
+span.bright   { filter: brightness(110%); }
+span.brighter { filter: brightness(120%); }
+span.lighter  { filter: brightness(95%); }
+span.light    { filter: brightness(90%); }
+span.dim      { filter: brightness(85%); }
+span.dimmed   { filter: brightness(80%); }
+span.dimmer   { filter: brightness(70%); }
+span.faint    { filter: brightness(60%); }
+span.fainter  { filter: brightness(50%); }
+
+/* subheadings */
+.subhead {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  text-transform: none;
+  /*padding-left: 1rem;
+  text-decoration: underline;
+  color: color-mix(in srgb, currentColor 90%, black);*/
+}
+
+.subhead2 { font-size: 2rem; }
+.subhead3 { font-size: 1.75rem; }
+.subhead4 { font-size: 1.5rem; }
+
+.subhead2, .subhead3, .subhead4 {
+  margin-bottom: 0.25rem;
+}
+
+/* faux heading */
+.heading-text {
+  font-size: 1.5rem;
+  text-transform: none;
+}
+
+/* smaller / dimmer */
+.smaller-text {
+  font-size: 0.9em; 
+  margin-left: 0.6em; 
+  margin-right: 0.3em;
+  opacity: 90%;
+}
+
+/* orange text */
+.highlight-text {
+  color: #cc9975; /*#cc9166; #6ea8fe;*/
+}
+
+/* pre wrapping */
+pre.wrap {
+  white-space: pre-wrap;
+  line-height: 170%;
+  font-size: 0.89em;
+  margin-top: 0.75rem;
+  word-spacing: -0.05em;
+  letter-spacing: 0.01em;
+  color: oklch(from var(--bs-body-color) calc(l * 0.97) c h);
+}
+
+/* center element */
+.centered {
+  display: block; 
+  margin: 0 auto;
+}
+
+/* monospace */
+.monospace { 
+  font-family: monospace; 
+}
+
+code, .monospace {
+  color: var(--bs-body-color);
+  font-size: 0.88em;
+  word-spacing: -0.2em;
+}
+
+div.monotitle { 
+  font-size: 1.25em; 
+  filter: brightness(90%); 
+  margin-top: 0.5rem;
+}
+
+/* link formatting */
+a code { color: inherit; }
+a { text-decoration: none; }
+
+/*a strong, a.bold { text-decoration: underline; }*/
+
+
+
+

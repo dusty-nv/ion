@@ -1,0 +1,19 @@
+/************************************************************************
+ * Horizontal rule section / line breaks
+ ************************************************************************/
+hr.subsection-break {
+  margin-top: 1.5em;
+}
+
+hr.minibreak {
+  max-width: 66%;
+  margin-top: 1.5em;
+  margin-left: 16.6666667%;
+  margin-bottom: 1.5em;
+}
+
+hr.microbreak {
+  margin-top: -0.2em;
+  margin-bottom: 0.5em;
+  filter: brightness(50%);
+}

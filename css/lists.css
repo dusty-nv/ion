@@ -1,0 +1,9 @@
+/************************************************************************
+ * Ordered / unordered list and list item formatting (<ol> <ul> <li>)
+ ************************************************************************/
+.list-link-marker li::marker { 
+  color: var(--bs-link-color); 
+}
+
+/*ul { list-style-type: "▸ "; }*/
+

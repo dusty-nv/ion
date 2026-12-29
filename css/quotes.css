@@ -1,0 +1,83 @@
+/************************************************************************
+ * Block quotes & nested block quotes 
+ ************************************************************************/
+blockquote {
+  margin: 1rem 0;
+  padding: 0 1em 1em 1em;
+  color: var(--text-dim);
+  background: var(--block-bg-t);
+  box-shadow: var(--shadow-ms);
+  border: 1px solid #303539;
+  border-radius: 2px;
+}
+
+blockquote > blockquote {
+  background: var(--block-bg-b);
+  box-shadow: var(--shadow-ns);
+}
+
+blockquote > p {
+  margin: 0;
+  padding-top: 1rem;
+}
+
+blockquote:has(p) {
+  padding-bottom: 0;
+}
+
+blockquote > p:only-child {
+  padding-bottom: 1rem;
+}
+
+blockquote > pre > p:last-of-type {
+  margin-bottom: 0;
+}
+
+blockquote > blockquote:last-of-type {
+  margin-bottom: 1.0rem;
+}
+
+blockquote > ul, blockquote > ol {
+  padding-left: 1.25rem;
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+
+blockquote > pre {
+  margin-top: 1.25rem;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  line-height: 165%;
+}
+
+/* mini quote blocks */
+blockquote.miniquote { 
+  width: fit-content; 
+  box-shadow: var(--shadow-ns); 
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+blockquote.miniquote > p {
+  padding-top: 0.5rem;
+  padding-bottom: 0.6rem;
+}
+
+blockquote.miniquote.centered {
+  display: block; 
+  margin: 1rem auto;
+}
+
+blockquote.miniquote ul, blockquote.miniquote ol {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+}
+
+/* nested blockquotes */
+blockquote .inner-block {
+  background: var(--block-bg-f); 
+  border-top: 1px solid var(--block-bg-b);
+  border-bottom: 1px solid var(--block-bg-b);
+  margin: 0 -1em; 
+  padding: 1rem 1rem 0.25rem 1rem; 
+}
