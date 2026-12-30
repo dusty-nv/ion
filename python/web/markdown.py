@@ -55,7 +55,13 @@ def config_markdown() -> MarkdownIt:
     md.use(superscript_plugin)
     md.use(sub_plugin)
     md.use(admon_plugin)
+
+    # custom markdown -> div containers
     md.use(container_plugin, name='image-grid')
+    md.use(container_plugin, name='image-grid-2')
+    md.use(container_plugin, name='image-grid-3')
+    md.use(container_plugin, name='image-grid-4')
+
     md.use(container_plugin, name='subhead')
 
     # plugins that reshape inline elements
