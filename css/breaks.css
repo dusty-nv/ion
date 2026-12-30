@@ -1,15 +1,22 @@
 /************************************************************************
  * Horizontal rule section / line breaks
  ************************************************************************/
-hr.subsection-break {
-  margin-top: 1.5em;
+hr.section-break, hr.nanobreak {
+  opacity: 100%;
+  margin: 20px 0 10px 0;
+  border-top: 2px solid  rgba(222, 226, 230, 0.075); /* #dee2e6 --bs-body-color */
+  border-bottom: 2px solid rgba(22, 26, 30, 0.1);
+  /*box-shadow: 0px 2px 3px 0px rgba(0, 0, 0, 0.2);*/
+}
+
+hr.nanobreak {
+  max-width: 33%;
+  margin: 1em 0 1em 33%;
 }
 
 hr.minibreak {
   max-width: 66%;
-  margin-top: 1.5em;
-  margin-left: 16.6666667%;
-  margin-bottom: 1.5em;
+  margin: 2rem 0 1.0rem 16.6666667%;
 }
 
 hr.microbreak {

@@ -46,12 +46,19 @@ img.float-left, video.float-left, .zoom-crop.float-left {
 }
 
 /* columnar image grid */
-.image-grid p {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-  gap: 16px;
-  margin: 24px 0 24px 0;
+.image-grid, .image-grid-2, .image-grid-3, .image-grid-4 {
+  p, &:not(:has(p)) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    align-items: center;
+    margin: 24px 0 24px 0;
+    gap: 16px;
+  }
 }
+
+.image-grid-2 p, .image-grid-2:not(:has(p)) { grid-template-columns: repeat(2, 1fr); }
+.image-grid-3 p, .image-grid-3:not(:has(p)) { grid-template-columns: repeat(3, 1fr); }
+.image-grid-4 p, .image-grid-4:not(:has(p)) { grid-template-columns: repeat(4, 1fr); }
 
 .image-grid .zoom-crop {
   display: block;

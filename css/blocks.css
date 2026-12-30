@@ -2,16 +2,20 @@
  * Block item formatting themes & layout
  **************************************************************************/
  [data-bs-theme="light"], [data-bs-theme="dark"] {
+  --block-line: oklch(from var(--bs-tertiary-bg) calc(l * 1.40) c h);
   --block-bg-a: oklch(from var(--bs-tertiary-bg) calc(l * 1.35) c h);
   --block-bg-b: oklch(from var(--bs-tertiary-bg) calc(l * 1.25) c h);
   --block-bg-c: oklch(from var(--bs-tertiary-bg) calc(l * 1.20) c h);
   --block-bg-d: oklch(from var(--bs-tertiary-bg) calc(l * 1.15) c h);
-  --block-bg-e: oklch(from var(--bs-tertiary-bg) calc(l * 1.12) c h);
+  --block-bg-e: oklch(from var(--bs-tertiary-bg) calc(l * 1.125) c h);
   --block-bg-f: oklch(from var(--bs-tertiary-bg) calc(l * 1.08) c h);
   --block-bg-g: oklch(from var(--bs-tertiary-bg) calc(l * 1.05) c h);
   --block-bg-i: oklch(from var(--bs-tertiary-bg) calc(l * 1.065) c h);
-  --block-bg-t: var(--bs-tertiary-bg);
-  --block-line: oklch(from var(--bs-tertiary-bg) calc(l * 1.40) c h);
+  --block-bg-s: oklch(from var(--bs-tertiary-bg) calc(l * 1.025) c h);
+  --block-bg-t: oklch(from var(--bs-tertiary-bg) calc(l * 1.00) c h);
+  --block-bg-u: oklch(from var(--bs-tertiary-bg) calc(l * 0.95) c h);
+  --block-bg-v: oklch(from var(--bs-tertiary-bg) calc(l * 0.90) c h);
+  --block-margin: 10px;
 }
 
 /* assignable block & subpanel colors */
@@ -28,27 +32,68 @@ blockquote, .ref-content, .ref-header,
   &.phi     { background: var(--block-bg-f); }
   &.gamma   { background: var(--block-bg-g); }
   &.iota    { background: var(--block-bg-i); }
+  &.tau     { background: var(--block-bg-t); }
 
-  &.transparent { background: none; }
+  /* transparent body (text layout only) */
+  &.transparent { background: none; border: none; }
 
+  /* subtle dimmed text inside blocks */
+  p { color: oklch(from var(--text-color) calc(l * 0.975) c h); }
+
+  /* inset / embossed borders */
   &.light-border-bottom   { border-bottom: 3px solid var(--block-bg-b); }
   &.lighter-border-bottom { border-bottom: 3px solid var(--block-bg-a); }
+  &.light-border-top      { border-top: 2px solid var(--block-bg-c); }
+  &.lighter-border-top    { border-top: 2px solid var(--block-bg-a); }
+  &.dim-border-top        { border-top: 2px solid var(--block-bg-b); }
+  &.dark-border-top       { border-top: 3px solid var(--block-bg-g); }
   &.dark-border-bottom    { border-bottom: 3px solid var(--block-bg-g); }
+  &.darker-border-top     { border-top: 3px solid var(--bs-tertiary-bg); }
   &.darker-border-bottom  { border-bottom: 3px solid var(--bs-tertiary-bg); }
+  
+  /* auto borders */
+  &.borders {
+    border-top-style: solid; border-bottom-style: solid;
+    border-top-width: 2px; border-bottom-width: 3px;
+    border-top-color: var(--block-bg-d); 
+    border-bottom-color: var(--block-bg-t); 
 
-  &.light-border-top    { border-top: 2px solid var(--block-bg-c); }
-  &.lighter-border-top  { border-top: 2px solid var(--block-bg-a); }
-  &.dim-border-top      { border-top: 2px solid var(--block-bg-b); }
-  &.dark-border-top     { border-top: 3px solid var(--block-bg-g); }
-  &.darker-border-top   { border-top: 3px solid var(--bs-tertiary-bg); }
+    &:has(+ .borders.no-gap) {
+      border-bottom-color: var(--block-bg-s);
+    }
+
+    &.alpha, &.beta, &.sigma {
+      border-top-color: var(--block-bg-a);
+      border-bottom-color: var(--block-bg-g);
+
+      &:has(+ .borders.no-gap) { 
+        &.alpha { border-bottom-color: var(--block-bg-b); } 
+        &.beta  { border-bottom-color: var(--block-bg-c); } 
+        &.sigma { border-bottom-color: var(--block-bg-f); } 
+      }
+    }
+
+    &.delta {
+      border-top-color: var(--block-bg-b);
+      border-bottom-color: var(--block-bg-g);
+      &:has(+ .borders.no-gap) { 
+        border-bottom-color: var(--block-bg-f);
+      }
+    }
+
+    &.tau {
+      border-top-color: var(--block-bg-f); 
+      border-bottom-color: var(--block-bg-u);
+    }
+  }
 }
 
 /* titled item reference blocks */
 .ref-content {
   background: var(--block-bg-g); 
+  border-bottom: 2px solid var(--block-bg-t);
   padding: 0.5em 0.5em 0.1em 0.75em;
-  margin-top: 0;
-  margin-bottom: 0;
+  margin-bottom: var(--block-margin);
 }
 
 .ref-header {
@@ -56,7 +101,7 @@ blockquote, .ref-content, .ref-header,
   border-top: 2px solid var(--block-bg-a);
   border-bottom: 3px solid var(--block-bg-g);
   padding: 0.45em 0.5em 0.6em 0.75em;
-  margin: 1em 0 0 0;
+  /*margin: 12px 0 0 0;*/
   font-weight: bold;
 }
 
@@ -64,9 +109,11 @@ blockquote, .ref-content, .ref-header,
   margin-bottom: 0;
 }
 
-.header-block {
-  background: var(--block-bg-b);
-  margin: -0.5em -0.5em 0.5em -0.75em; 
-  padding-bottom: 0.75em;
-  padding-top: 0.5em;
+.ref-subhead {
+  font-size: 0.96em;
+  margin-bottom: 0.75rem;
 }
+
+/* sequential header spacing */
+:heading + .ref-header    { margin-top: 20px; }
+.ref-header + .ref-header { margin-top: var(--block-margin); }

@@ -4,7 +4,7 @@
 .subpanel { 
   background: var(--block-bg-g); 
   padding: 0.5em 0.5em 0.1em 0.75em; 
-  margin-bottom: 10px;
+  margin-bottom: var(--block-margin);
 }
 
 .subpanel.fit {
@@ -15,3 +15,34 @@
 .subpanel.detent {
   ul, ol { padding-left: 0.97em; }
 }
+
+/*.subpanel > p:last-of-type {
+  margin-bottom: 0;
+}*/
+
+.subpanel:has(+ .subpanel) {
+  margin-bottom: 8px;
+}
+
+.subpanel:has(+ .subpanel.no-gap) {
+  margin-bottom: 0;
+}
+
+/* nested content inside subpanels */
+.subpanel .ref-content:last-child {
+  margin-bottom: 12px;
+}
+
+.subpanel .ref-content, .subpanel.tao .ref-content,
+.subpanel.iota .ref-content, .subpanel.gamma .ref-content {
+  background: var(--block-bg-e);
+}
+
+.subpanel.phi .ref-content {
+  background: var(--block-bg-d);
+}
+
+/* spacing headers and blocks at the top of sections */
+.subpanel > .subhead2 + .ref-header { margin-top: 16px; }
+.subpanel > .subhead3 + .ref-header { margin-top: 12px; }
+.subpanel > .subhead4 + .ref-header { margin-top: 10px; }

@@ -16,22 +16,24 @@ h1, h2, h3, h4, h5, h6 {
 
 /* text body & link colors */
 [data-bs-theme="light"], [data-bs-theme="dark"] {
-  --text-body: var(--bs-body-color); /*#dee2e6;*/
-  --text-link: var(--bs-link-color); /*#6ea8fe;*/
+  --text-color: var(--bs-body-color); /*#dee2e6;*/
+  --link-color: var(--bs-link-color); /*#6ea8fe;*/
+  --link-dim: oklch(from var(--bs-link-color) calc(l * 0.8) c h);
   --text-dim: #d1d5d9;  
 }
 
 /* adjustable brightness */
-
-span.bright   { filter: brightness(110%); }
-span.brighter { filter: brightness(120%); }
-span.lighter  { filter: brightness(95%); }
-span.light    { filter: brightness(90%); }
-span.dim      { filter: brightness(85%); }
-span.dimmed   { filter: brightness(80%); }
-span.dimmer   { filter: brightness(70%); }
-span.faint    { filter: brightness(60%); }
-span.fainter  { filter: brightness(50%); }
+div, span {
+  &.bright   { filter: brightness(110%); }
+  &.brighter { filter: brightness(120%); }
+  &.lighter  { filter: brightness(95%); }
+  &.light    { filter: brightness(90%); }
+  &.dim      { filter: brightness(85%); }
+  &.dimmed   { filter: brightness(80%); }
+  &.dimmer   { filter: brightness(70%); }
+  &.faint    { filter: brightness(60%); }
+  &.fainter  { filter: brightness(50%); }
+}
 
 /* subheadings */
 .subhead {
@@ -84,17 +86,18 @@ pre.wrap {
 /* center element */
 .centered {
   display: block; 
-  margin: 0 auto;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* monospace */
-.monospace { 
+.monospace, span.timestamp { 
   font-family: monospace; 
 }
 
-code, .monospace {
+code, .monospace, span.timestamp {
   color: var(--bs-body-color);
-  font-size: 0.88em;
+  font-size: 0.8875em;
   word-spacing: -0.2em;
 }
 
@@ -109,6 +112,20 @@ a code { color: inherit; }
 a { text-decoration: none; }
 
 /*a strong, a.bold { text-decoration: underline; }*/
+
+/* timestamps / date strings */
+span.timestamp {
+  font-size: 0.9em; 
+  font-weight: 600;
+  color: oklch(from var(--text-color) calc(l * 0.95) c h);
+  
+  &.block { 
+    margin: 0 0.5ch 0 -0.25em;
+    padding: 0.3em 0.6em 0.325em 0.75em; 
+    background: rgba(255,255,255,6%);
+    color: oklch(from var(--text-color) calc(l * 0.975) c h);
+  }
+}
 
 
 
