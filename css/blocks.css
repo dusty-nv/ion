@@ -1,7 +1,7 @@
 /**************************************************************************
  * Block item formatting themes & layout
  **************************************************************************/
- [data-bs-theme="light"], [data-bs-theme="dark"] {
+[data-bs-theme="light"], [data-bs-theme="dark"] {
   --block-line: oklch(from var(--bs-tertiary-bg) calc(l * 1.40) c h);
   --block-bg-a: oklch(from var(--bs-tertiary-bg) calc(l * 1.35) c h);
   --block-bg-b: oklch(from var(--bs-tertiary-bg) calc(l * 1.25) c h);

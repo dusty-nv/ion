@@ -19,15 +19,19 @@ img {
  * have "clear: both" applied in text.css, so images won't
  * wrap past headings unless manually overridden
  */
-img.float-right, video.float-right, .zoom-crop.float-right {
-  float: right;
-  margin-left: var(--float-pad);
+img:not(figure img), img:not(figure video), .zoom-crop {
+  
+  &.float-left {
+    float: left;
+    margin-left: var(--float-pad);
+  }
+
+  &.float-right {
+    float: right;
+    margin-left: var(--float-pad);
+  }
 }
 
-img.float-left, video.float-left, .zoom-crop.float-left {
-  float: left;
-  margin-right: var(--float-pad);
-}
 
 /* inline zoom magnification with clipping/cropping wrapper */
 .zoom-crop {

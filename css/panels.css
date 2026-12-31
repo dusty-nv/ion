@@ -37,6 +37,7 @@
   --panel-pad-h1: var(--panel-pad);
   --panel-pad-h2: 20px;
   --panel-pad-h3: 16px;
+  --panel-radius: 16px;
   --panel-shadow: var(--shadow-md);
 }
 
